@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.env
+*.log
+uploads/
+.pnpm-store/
+
+# npm is the only package manager — commit package-lock.json, never pnpm/yarn lockfiles
+pnpm-lock.yaml
+yarn.lock

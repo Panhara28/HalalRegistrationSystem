@@ -1,0 +1,14 @@
+node_modules
+.next
+out
+build
+.git
+.gitignore
+*.log
+*.tsbuildinfo
+next-env.d.ts
+.vercel
+.DS_Store
+.env
+.env.*
+!.env.example

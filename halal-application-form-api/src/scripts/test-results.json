@@ -1,0 +1,626 @@
+[
+  {
+    "area": "Admin Pages",
+    "name": "GET /",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "area": "Admin Pages",
+    "name": "GET /auth/login",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "area": "Admin Pages",
+    "name": "GET /dashboard",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "area": "Admin Pages",
+    "name": "GET /requests",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "area": "Admin Pages",
+    "name": "GET /applications",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "area": "Admin Pages",
+    "name": "GET /review-queue",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "area": "Admin Pages",
+    "name": "GET /activities-log",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "area": "Admin Pages",
+    "name": "GET /reports",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "area": "Admin Pages",
+    "name": "GET /external-users",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "area": "Admin Pages",
+    "name": "GET /administrators",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "area": "Admin Pages",
+    "name": "GET /administrators/create",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "area": "Admin Pages",
+    "name": "GET /role-permission",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "area": "Admin Pages",
+    "name": "GET /role-permission/add",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "area": "Admin Pages",
+    "name": "GET /role-permission/assign",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "area": "Admin Pages",
+    "name": "GET /profile",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "area": "External Pages",
+    "name": "GET /en",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "area": "External Pages",
+    "name": "GET /km",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "area": "External Pages",
+    "name": "GET /en/auth/login",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "area": "External Pages",
+    "name": "GET /en/auth/register",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "area": "External Pages",
+    "name": "GET /en/auth/otp",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "area": "External Pages",
+    "name": "GET /en/auth/forgot-password",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "area": "External Pages",
+    "name": "GET /en/dashboard",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "area": "External Pages",
+    "name": "GET /en/profile",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "area": "External Pages",
+    "name": "GET /en/applications",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "area": "External Pages",
+    "name": "GET /en/applications/requests/new",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "area": "Auth",
+    "name": "admin-login success: chhouk.titpanhara@moc.gov.kh",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "area": "Auth",
+    "name": "admin-login success: moc-admin@moc.gov.kh",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "area": "Auth",
+    "name": "admin-login success: halal-officer-1@moc.gov.kh",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "area": "Auth",
+    "name": "admin-login success: halal-officer-2@moc.gov.kh",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "area": "Auth",
+    "name": "admin-login success: halal-officer-3@moc.gov.kh",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "area": "Auth",
+    "name": "admin-login success: office-1-officer@moc.gov.kh",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "area": "Auth",
+    "name": "admin-login success: office-2-officer@moc.gov.kh",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "area": "Auth",
+    "name": "admin-login success: office-3-officer@moc.gov.kh",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "area": "Auth",
+    "name": "admin-login success: halal-expert-1@moc.gov.kh",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "area": "Auth",
+    "name": "admin-login wrong password rejected",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "area": "Auth",
+    "name": "admin-login unknown email rejected",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "area": "Auth",
+    "name": "applicant login (seed demo account)",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "area": "Applicant Auth",
+    "name": "register new applicant",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "area": "Applicant Auth",
+    "name": "register duplicate email rejected",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "area": "Applicant Auth",
+    "name": "verify-otp wrong code rejected",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "area": "Applicant Auth",
+    "name": "verify-otp correct code succeeds + auto-login",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "area": "Applicant Auth",
+    "name": "login with new applicant credentials",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "area": "Reference Data",
+    "name": "GET /provinces",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "area": "Reference Data",
+    "name": "GET /nationalities",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "area": "Reference Data",
+    "name": "GET /admin/departments (as admin)",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "area": "Request Lifecycle",
+    "name": "applicant: saveDraft NEW_HALAL_CERT",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "area": "Request Lifecycle",
+    "name": "applicant: getMyRequests lists draft",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "area": "Request Lifecycle",
+    "name": "applicant: submit DRAFT -> REQUEST",
+    "status": "FAIL",
+    "detail": "HTTP 200 msg=Please select the applicant type (Person or Legal Entity)."
+  },
+  {
+    "area": "Request Lifecycle",
+    "name": "verify status is REQUEST after submit (via applicant's own view, which never auto-flips)",
+    "status": "FAIL",
+    "detail": "status=DRAFT"
+  },
+  {
+    "area": "Request Lifecycle",
+    "name": "reviewer (intake dept) opens -> flips to REVIEWING + logs REVIEW",
+    "status": "FAIL",
+    "detail": "status=undefined"
+  },
+  {
+    "area": "Request Lifecycle",
+    "name": "tracking log has SUBMIT + REVIEW entries",
+    "status": "FAIL",
+    "detail": "missing SUBMIT"
+  },
+  {
+    "area": "Request Lifecycle",
+    "name": "reviewer: RETURN with field remark",
+    "status": "FAIL",
+    "detail": "HTTP 200 msg=You are not authorized to act on this request."
+  },
+  {
+    "area": "Request Lifecycle",
+    "name": "applicant: resubmit RETURNED -> REQUEST",
+    "status": "FAIL",
+    "detail": "HTTP 200 msg=Please select the applicant type (Person or Legal Entity)."
+  },
+  {
+    "area": "Request Lifecycle",
+    "name": "resubmit lands back in REVIEWING (per submit() logic)",
+    "status": "FAIL",
+    "detail": "status=undefined"
+  },
+  {
+    "area": "Request Lifecycle",
+    "name": "reviewer: ALLOCATE to Office 1",
+    "status": "FAIL",
+    "detail": "HTTP 200 msg=You are not authorized to act on this request."
+  },
+  {
+    "area": "Request Lifecycle",
+    "name": "Office 1 reviewer: ASSIGN to office-1-officer (real id)",
+    "status": "FAIL",
+    "detail": "HTTP 200 msg=You are not authorized to act on this request."
+  },
+  {
+    "area": "Request Lifecycle",
+    "name": "Office 2 reviewer CANNOT act on Office 1's record (dept scoping)",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "area": "Request Lifecycle",
+    "name": "Office 1 reviewer: APPROVE -> AWAITING_PAYMENT",
+    "status": "FAIL",
+    "detail": "HTTP 200 msg=You are not authorized to act on this request."
+  },
+  {
+    "area": "Request Lifecycle",
+    "name": "applicant: confirmPayment -> EXPERT_REVIEW + expert_review_status PENDING_REVIEW",
+    "status": "FAIL",
+    "detail": "HTTP 200 msg=Request not found or not awaiting payment."
+  },
+  {
+    "area": "Request Lifecycle",
+    "name": "verify auto-assigned to a Halal Expert + PENDING_REVIEW",
+    "status": "FAIL",
+    "detail": "status=DRAFT"
+  },
+  {
+    "area": "Request Lifecycle",
+    "name": "reviewer CANNOT act at EXPERT_REVIEW stage",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "area": "Request Lifecycle",
+    "name": "assigned expert opens record -> flips to REVIEWING + logs REVIEW",
+    "status": "FAIL",
+    "detail": "expert_review_status=undefined"
+  },
+  {
+    "area": "Request Lifecycle",
+    "name": "tracking now includes 2x REVIEW + CONFIRM_PAYMENT + ASSIGN",
+    "status": "FAIL",
+    "detail": "expected 2 REVIEW entries"
+  },
+  {
+    "area": "Request Lifecycle",
+    "name": "assigned expert: EXPERT_APPROVE -> APPROVED",
+    "status": "FAIL",
+    "detail": "HTTP 200 msg=Halal Experts have read-only access to requests."
+  },
+  {
+    "area": "Request Lifecycle",
+    "name": "final: expert_review_status cleared to null on APPROVED",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "area": "Reject Flow",
+    "name": "applicant: create + submit second request",
+    "status": "FAIL",
+    "detail": "HTTP 200"
+  },
+  {
+    "area": "Reject Flow",
+    "name": "reviewer opens then REJECTs",
+    "status": "FAIL",
+    "detail": "HTTP 200 msg=You are not authorized to act on this request."
+  },
+  {
+    "area": "Reject Flow",
+    "name": "REJECTED record can no longer be acted on",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "area": "Application Flow",
+    "name": "check-name available",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "area": "Application Flow",
+    "name": "submit -> REQUEST + cert_id absent",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "area": "Application Flow",
+    "name": "resolve created application id via getMyApplications",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "area": "Application Flow",
+    "name": "duplicate name rejected",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "area": "Application Flow",
+    "name": "reviewer opens -> REVIEWING",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "area": "Application Flow",
+    "name": "reviewer: APPROVE -> APPROVED + cert_id minted",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "area": "Admin CRUD",
+    "name": "GET /admin/administrators (list)",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "area": "Admin CRUD",
+    "name": "POST /admin/administrators (create reviewer)",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "area": "Admin CRUD",
+    "name": "PUT /admin/administrators/:id/role",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "area": "Admin CRUD",
+    "name": "reviewer FORBIDDEN from creating administrators",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "area": "Admin CRUD",
+    "name": "GET /admin/roles (list)",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "area": "Admin CRUD",
+    "name": "GET /admin/applicants (external users list)",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "area": "Admin CRUD",
+    "name": "GET /admin/users?department_id=... (assign picker)",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "area": "Admin CRUD",
+    "name": "GET /admin/profile (self)",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "area": "Activities Log",
+    "name": "GET /admin/request-tracking (global feed)",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "area": "Activities Log",
+    "name": "GET /admin/application-tracking (global feed)",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "area": "Role & Permission",
+    "name": "POST /admin/roles (create custom role)",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "area": "Role & Permission",
+    "name": "GET /admin/roles/:id",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "area": "Role & Permission",
+    "name": "PUT /admin/roles/:id/details",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "area": "Role & Permission",
+    "name": "PUT /admin/roles/:id/permissions",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "area": "Role & Permission",
+    "name": "reviewer FORBIDDEN from creating roles",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "area": "Role & Permission",
+    "name": "DELETE /admin/roles/:id",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "area": "Boundaries",
+    "name": "applicant token rejected on admin-only endpoint",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "area": "Boundaries",
+    "name": "admin token rejected on applicant-only endpoint",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "area": "Boundaries",
+    "name": "no token rejected on protected endpoint",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "area": "Boundaries",
+    "name": "malformed token rejected",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "area": "Boundaries",
+    "name": "applicant cannot read another applicant's request by id",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "area": "Draft Mutation",
+    "name": "applications: saveDraft then delete",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "area": "Draft Mutation",
+    "name": "requests: saveDraft then delete",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "area": "Draft Mutation",
+    "name": "deleted request no longer retrievable",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "area": "Admin Pages",
+    "name": "GET /requests/6ab8a68053815f1a5cf49b5a",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "area": "Admin Pages",
+    "name": "GET /applications/6ab8a68153815f1a5cf49bb8",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "area": "External Pages",
+    "name": "GET /en/applications/6ab8a68053815f1a5cf49b5a",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "area": "External Pages",
+    "name": "GET /en/applications/requests/new/NEW_HALAL_CERT",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "area": "File Upload",
+    "name": "POST /files/upload",
+    "status": "PASS",
+    "detail": ""
+  },
+  {
+    "area": "File Upload",
+    "name": "GET /files/:id/download",
+    "status": "PASS",
+    "detail": ""
+  }
+]

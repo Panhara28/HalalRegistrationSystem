@@ -1,0 +1,5 @@
+# Commits to skip in `git blame` (bulk reformatting).
+# Enable locally with: git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# Format the codebase with Prettier
+8a5e791b441e6d7843e7456e712db6d9f682a294

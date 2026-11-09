@@ -1,0 +1,45 @@
+import { Document, model, Schema, Types } from "mongoose";
+
+// Same shape as application-tracking.model.ts, scoped to requests.
+export interface IRequestTracking {
+  ref_id: Types.ObjectId;
+  status: string;
+  description?: string;
+  from_department: Types.ObjectId | null;
+  to_department: Types.ObjectId | null;
+  from_user: Types.ObjectId | null;
+  to_user: Types.ObjectId | null;
+  // Files the Halal Expert attached to their Pass / Fail / Re-Audit decision. Staff only
+  // — not part of the applicant's timeline (getMyRequestTimeline).
+  attachments?: { file: Types.ObjectId; name: string; mimetype?: string | null }[];
+}
+
+export type RequestTrackingDocument = Document & IRequestTracking;
+
+const schema = new Schema(
+  {
+    ref_id: { type: Types.ObjectId, required: true, ref: "requests" },
+    status: { type: String, required: true },
+    description: { type: String, default: null },
+    from_department: { type: Types.ObjectId, ref: "departments", default: null },
+    to_department: { type: Types.ObjectId, ref: "departments", default: null },
+    from_user: { type: Types.ObjectId, ref: "users", default: null },
+    to_user: { type: Types.ObjectId, ref: "users", default: null },
+    attachments: {
+      type: [
+        new Schema(
+          {
+            file: { type: Types.ObjectId, ref: "files", required: true },
+            name: { type: String, required: true },
+            mimetype: { type: String, default: null },
+          },
+          { _id: false },
+        ),
+      ],
+      default: [],
+    },
+  },
+  { timestamps: true },
+);
+
+export default model<RequestTrackingDocument>("request-tracking", schema, "request-tracking");

@@ -1,0 +1,8 @@
+dist
+node_modules
+uploads
+assets
+package-lock.json
+*.md
+src/scripts/data
+src/scripts/test-results.json

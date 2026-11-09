@@ -1,0 +1,71 @@
+import request from "supertest";
+import { beforeEach, describe, expect, it } from "vitest";
+import app from "../../src/app";
+import ApplicationModel from "../../src/models/application.model";
+import { APP_STATUS, ROLES } from "../../src/utils/constants";
+import { useDatabase } from "../helpers/db";
+import {
+  bearer,
+  createApplicant,
+  createDepartment,
+  createRequest,
+  createUser,
+  seedDefaultRoles,
+} from "../helpers/factories";
+
+useDatabase();
+
+// ?request_types= narrows every list to one kind of request.
+describe("request type filter", () => {
+  let applicant: Awaited<ReturnType<typeof createApplicant>>;
+  let admin: Awaited<ReturnType<typeof createUser>>;
+
+  beforeEach(async () => {
+    await seedDefaultRoles();
+    applicant = await createApplicant();
+    admin = await createUser(ROLES.ADMIN, (await createDepartment())._id);
+    const mine = { applicant: applicant.applicant._id, status: APP_STATUS.EXPERT_REVIEW };
+    await createRequest({ ...mine, single_id: "NEW-1", request_types: "NEW_REQUEST" });
+    await createRequest({ ...mine, single_id: "AMEND-1", request_types: "AMENDMENT_REQUEST" });
+    await createRequest({ ...mine, single_id: "AUDIT-1", request_types: "RE_AUDIT_REQUEST" });
+    await ApplicationModel.collection.insertOne({
+      single_id: "APP-1",
+      applicant: applicant.applicant._id,
+      status: APP_STATUS.EXPERT_REVIEW,
+      createdAt: new Date(),
+    });
+  });
+
+  const ids = (records: { single_id: string }[]) => records.map((r) => r.single_id).sort();
+
+  it("filters the applicant's own list, leaving out applications", async () => {
+    const all = await request(app).get("/v1/my-records").set(bearer(applicant.token));
+    const audit = await request(app)
+      .get("/v1/my-records?request_types=RE_AUDIT_REQUEST")
+      .set(bearer(applicant.token));
+
+    expect(ids(all.body.data.records)).toEqual(["AMEND-1", "APP-1", "AUDIT-1", "NEW-1"]);
+    expect(ids(audit.body.data.records)).toEqual(["AUDIT-1"]);
+    expect(audit.body.data.total).toBe(1);
+  });
+
+  it("filters the admin request and decided lists", async () => {
+    const requests = await request(app)
+      .get("/v1/admin/requests?request_types=AMENDMENT_REQUEST")
+      .set(bearer(admin.token));
+    const decided = await request(app)
+      .get("/v1/admin/decided-records?request_types=NEW_REQUEST")
+      .set(bearer(admin.token));
+
+    expect(ids(requests.body.data.requests)).toEqual(["AMEND-1"]);
+    expect(ids(decided.body.data.records)).toEqual(["NEW-1"]);
+  });
+
+  it("ignores a value that isn't a request type", async () => {
+    const res = await request(app)
+      .get("/v1/my-records?request_types=BOGUS")
+      .set(bearer(applicant.token));
+
+    expect(res.body.data.records).toHaveLength(4);
+  });
+});

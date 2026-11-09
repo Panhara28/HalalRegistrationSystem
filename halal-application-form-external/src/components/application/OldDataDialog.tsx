@@ -1,0 +1,234 @@
+"use client";
+
+// Read-only view of what a certificate looked like before an approved renewal
+// or amendment replaced it (the history entry's `previous_reference`).
+
+import { useEffect, useState } from "react";
+import { FileText, X } from "lucide-react";
+import { apiDownload } from "@/lib/api";
+import { downloadRequestFile } from "@/lib/domain-api";
+import {
+  DOCUMENT_CHECKLIST_ITEMS,
+  HALAL_CERT_STEPS,
+  flattenBusinessRows,
+  formatAddress,
+  productDisplayName,
+  type BusinessEntry,
+  type FieldConfig,
+} from "@/lib/halal-cert-fields";
+
+function parseJson<T>(raw: unknown, fallback: T): T {
+  try {
+    return JSON.parse(String(raw ?? "")) as T;
+  } catch {
+    return fallback;
+  }
+}
+
+function valueOf(field: FieldConfig, raw: unknown, km: boolean): string {
+  if (raw == null || raw === "") return "-";
+  if (field.type === "address") return formatAddress(raw, km) || "-";
+  if (field.type === "business_types") {
+    const rows = flattenBusinessRows(parseJson<BusinessEntry[]>(raw, []));
+    return (
+      rows
+        .map((p) => {
+          const category = p.food_category
+            ? km
+              ? p.food_category.name_kh || p.food_category.name_en
+              : p.food_category.name_en
+            : "";
+          return `${productDisplayName(p) || "-"}${category ? ` (${category})` : ""}`;
+        })
+        .join("\n") || "-"
+    );
+  }
+  if (field.type === "document_checklist") {
+    const docs = parseJson<{ filesByItem?: Record<string, unknown[]> }>(raw, {});
+    const files = Object.values(docs.filesByItem ?? {}).reduce((n, f) => n + (f?.length ?? 0), 0);
+    return km ? `${files} ឯកសារ` : `${files} file(s)`;
+  }
+  return String(raw);
+}
+
+type DocFile = { _id: string; original_name?: string; filename?: string; mimetype?: string };
+
+// A file from the old record: opens in a new tab, or downloads.
+function OldFileRow({ file }: { file: DocFile }) {
+  const name = file.original_name || file.filename || "file";
+  const open = async (download: boolean) => {
+    // Opened first so the browser doesn't block the tab after the download.
+    const tab = download ? null : window.open("", "_blank");
+    try {
+      const blob = await downloadRequestFile(file._id);
+      const url = URL.createObjectURL(blob);
+      if (download) {
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = name;
+        a.click();
+      } else if (tab) {
+        tab.location.href = url;
+      }
+    } catch {
+      tab?.close();
+    }
+  };
+  return (
+    <li className="flex items-center gap-2 rounded-md border border-slate-200 px-2 py-1 text-sm">
+      <FileText className="h-4 w-4 flex-shrink-0 text-blue-500" />
+      <span className="min-w-0 flex-1 truncate text-slate-700">{name}</span>
+      <button type="button" onClick={() => void open(false)} className="text-xs text-blue-600 hover:underline">
+        View
+      </button>
+      <button type="button" onClick={() => void open(true)} className="text-xs text-blue-600 hover:underline">
+        Download
+      </button>
+    </li>
+  );
+}
+
+// The certificate as it was before the change, shown inline.
+function OldCertificate({ path, km }: { path: string; km: boolean }) {
+  const [url, setUrl] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let objectUrl: string | null = null;
+    apiDownload(path)
+      .then((blob) => {
+        objectUrl = URL.createObjectURL(new Blob([blob], { type: "application/pdf" }));
+        setUrl(objectUrl);
+      })
+      .catch(() => setFailed(true));
+    return () => {
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [path]);
+  return (
+    <section className="rounded-lg border border-slate-200">
+      <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-4 py-2">
+        <h3 className="text-sm font-semibold text-slate-800">
+          {km ? "វិញ្ញាបនបត្រចាស់" : "Old certificate"}
+        </h3>
+        {url && (
+          <a href={url} download="old-halal-certificate.pdf" className="text-xs text-blue-600 hover:underline">
+            {km ? "ទាញយក" : "Download"}
+          </a>
+        )}
+      </div>
+      <div className="p-3">
+        {failed ? (
+          <p className="text-sm text-red-600">
+            {km ? "មិនអាចបើកវិញ្ញាបនបត្របានទេ។" : "Could not load the old certificate."}
+          </p>
+        ) : url ? (
+          <iframe
+            src={`${url}#toolbar=0`}
+            title="Old halal certificate"
+            className="h-[60vh] w-full rounded-md border border-slate-200"
+          />
+        ) : (
+          <p className="text-sm text-slate-500">{km ? "កំពុងផ្ទុក..." : "Loading..."}</p>
+        )}
+      </div>
+    </section>
+  );
+}
+
+export default function OldDataDialog({
+  title,
+  reference,
+  locale,
+  certificatePath,
+  onClose,
+}: {
+  title: string;
+  reference: Record<string, unknown>;
+  locale: string;
+  // Where the old certificate PDF is served from (when one had been issued).
+  certificatePath?: string;
+  onClose: () => void;
+}) {
+  const km = locale === "km";
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+      onClick={onClose}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-xl bg-white p-5 shadow-xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="flex items-start justify-between gap-3">
+          <h2 className="text-base font-semibold text-slate-900">{title}</h2>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+        <div className="mt-4 space-y-4">
+          {certificatePath && <OldCertificate path={certificatePath} km={km} />}
+          {HALAL_CERT_STEPS.map((step, idx) => {
+            const fields = step.fields.filter(
+              (f) => reference[f.key] !== undefined && reference[f.key] !== "",
+            );
+            if (!fields.length) return null;
+            return (
+              <section key={step.step} className="rounded-lg border border-slate-200">
+                <h3 className="border-b border-slate-200 bg-slate-50 px-4 py-2 text-sm font-semibold text-slate-800">
+                  {idx + 1}. {km ? step.titleKm : step.titleEn}
+                </h3>
+                <dl className="grid grid-cols-1 gap-x-6 gap-y-3 px-4 py-3 sm:grid-cols-2">
+                  {fields.map((f) =>
+                    f.type === "document_checklist" ? (
+                      <div key={f.key} className="sm:col-span-2">
+                        <dt className="text-xs text-slate-500">{km ? f.labelKm : f.labelEn}</dt>
+                        <dd className="mt-1 space-y-2">
+                          {(() => {
+                            const docs = parseJson<{ filesByItem?: Record<string, DocFile[]> }>(
+                              reference[f.key],
+                              {},
+                            );
+                            const rows = DOCUMENT_CHECKLIST_ITEMS.filter(
+                              (item) => docs.filesByItem?.[String(item.no)]?.length,
+                            );
+                            if (!rows.length) return <span className="text-sm text-slate-500">-</span>;
+                            return rows.map((item) => (
+                              <div key={item.no}>
+                                <p className="text-sm text-slate-700">
+                                  {item.no}. {km ? item.labelKm : item.labelEn}
+                                </p>
+                                <ul className="ml-4 mt-1 space-y-1">
+                                  {docs.filesByItem![String(item.no)]!.map((file) => (
+                                    <OldFileRow key={file._id} file={file} />
+                                  ))}
+                                </ul>
+                              </div>
+                            ));
+                          })()}
+                        </dd>
+                      </div>
+                    ) : (
+                      <div key={f.key} className={f.type === "business_types" ? "sm:col-span-2" : ""}>
+                        <dt className="text-xs text-slate-500">{km ? f.labelKm : f.labelEn}</dt>
+                        <dd className="mt-0.5 whitespace-pre-wrap text-sm font-medium text-slate-800">
+                          {valueOf(f, reference[f.key], km)}
+                        </dd>
+                      </div>
+                    ),
+                  )}
+                </dl>
+              </section>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}

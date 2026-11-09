@@ -1,9 +1,0 @@
-[submodule "halal-application-form-admin"]
-	path = halal-application-form-admin
-	url = https://github.com/Hannn69/halal-application-form-admin
-[submodule "halal-application-form-api"]
-	path = halal-application-form-api
-	url = https://github.com/Hannn69/halal-application-form-api
-[submodule "halal-application-form-external"]
-	path = halal-application-form-external
-	url = https://github.com/Hannn69/halal-application-form-external
