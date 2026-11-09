@@ -11,25 +11,17 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 RUN npm run build
 
-FROM node:22-slim AS prod-deps
-WORKDIR /app
-COPY package.json package-lock.json ./
-RUN npm ci --omit=dev
-
 FROM node:22-slim AS runner
 WORKDIR /app
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
-RUN apt-get update \
-  && apt-get install -y --no-install-recommends fontconfig fonts-dejavu-core \
-  && rm -rf /var/lib/apt/lists/*
-COPY --from=prod-deps /app/node_modules ./node_modules
-COPY --from=build /app/.next ./.next
+RUN apt-get update   && apt-get install -y --no-install-recommends fontconfig fonts-dejavu-core   && rm -rf /var/lib/apt/lists/*
+# Standalone output: server.js plus only the node_modules it uses (next.config.ts
+# is already compiled in, so the next-intl plugin / SWC aren't needed at runtime).
+COPY --from=build /app/.next/standalone ./
+COPY --from=build /app/.next/static ./.next/static
 COPY --from=build /app/public ./public
-COPY --from=build /app/messages ./messages
-COPY --from=build /app/src/i18n ./src/i18n
-COPY --from=build /app/next.config.ts /app/i18n.config.ts /app/tsconfig.json ./
-COPY package.json docker-entrypoint.sh ./
+COPY docker-entrypoint.sh ./
 # HALAL_API_ORIGIN is read at request time by src/proxy.ts, not baked in
 # here — next.config.ts's rewrites() only runs once at build time, so it
 # can't see a runtime env var. .next/ read-only -> cache to tmpfs.

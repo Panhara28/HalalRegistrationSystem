@@ -1,4 +1,8 @@
 #!/bin/sh
 set -e
+# Container rootfs is read-only; only /tmp is writable (tmpfs).
 mkdir -p /tmp/next-cache
-exec node_modules/.bin/next start -p "${PORT:-3000}" -H "${HOSTNAME:-0.0.0.0}"
+# server.js listens on PORT/HOSTNAME. Docker sets HOSTNAME to the container id,
+# so it's forced to all interfaces here.
+export PORT="${PORT:-3000}" HOSTNAME=0.0.0.0
+exec node server.js

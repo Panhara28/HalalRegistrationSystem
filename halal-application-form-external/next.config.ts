@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import path from "node:path";
 import createNextIntlPlugin from "next-intl/plugin";
 
 const withNextIntl = createNextIntlPlugin();
@@ -18,6 +19,11 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // Self-contained server (node server.js): the production image doesn't load
+  // next.config.ts or the next-intl plugin at runtime, so it needs no SWC
+  // native binary and runs on a read-only filesystem with a noexec /tmp.
+  output: "standalone",
+  outputFileTracingRoot: path.join(__dirname),
   poweredByHeader: false,
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
