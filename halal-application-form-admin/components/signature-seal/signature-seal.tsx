@@ -101,6 +101,20 @@ function ImageField({
 
   const pick = async (file: File | undefined) => {
     if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      onError(km ? "សូមជ្រើសរើសឯកសាររូបភាព។" : "Please choose an image file.");
+      if (input.current) input.current.value = "";
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      onError(
+        km
+          ? "ឯកសារធំពេក។ ទំហំអតិបរមា 10 MB។"
+          : "File is too large. The limit is 10 MB.",
+      );
+      if (input.current) input.current.value = "";
+      return;
+    }
     setUploading(true);
     onError(null);
     try {
@@ -113,7 +127,7 @@ function ImageField({
       if (!res.data) throw new Error("Upload failed");
       onChange({ _id: res.data._id, name: res.data.original_name ?? file.name });
     } catch (e) {
-      onError(e instanceof Error ? e.message : km ? "មិនអាចផ្ទុកឡើងបានទេ។" : "Could not upload.");
+      onError(e instanceof Error && !/413/.test(e.message) ? e.message : km ? "មិនអាចផ្ទុកឡើងបានទេ។" : "Could not upload.");
     } finally {
       setUploading(false);
       if (input.current) input.current.value = "";
