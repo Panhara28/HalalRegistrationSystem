@@ -11,8 +11,10 @@ export interface IFile {
   path?: string | null;
   // Which driver holds the bytes (utils/file-storage.ts). Files from before
   // this field existed are on disk.
-  storage?: "disk" | "gridfs";
+  storage?: "disk" | "gridfs" | "moc";
   storage_id?: Types.ObjectId | null;
+  // "moc" files: the media slug in MOC Object Storage (used to download it).
+  remote_id?: string | null;
   mimetype?: string;
   size?: number;
   single_id?: string | null;
@@ -32,8 +34,9 @@ const schema = new Schema(
     filename: { type: String, required: true },
     original_name: { type: String, required: true },
     path: { type: String, default: null },
-    storage: { type: String, enum: ["disk", "gridfs"], default: "disk" },
+    storage: { type: String, enum: ["disk", "gridfs", "moc"], default: "disk" },
     storage_id: { type: Schema.Types.ObjectId, default: null },
+    remote_id: { type: String, default: null },
     mimetype: { type: String },
     size: { type: Number },
     single_id: { type: String, default: null },
