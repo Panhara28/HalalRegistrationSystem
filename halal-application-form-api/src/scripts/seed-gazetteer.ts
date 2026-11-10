@@ -45,14 +45,22 @@ export async function seedGazetteer() {
   const data: Gazetteer = JSON.parse(
     fs.readFileSync(path.join(__dirname, "data", "cambodia-gazetteer.json"), "utf8"),
   );
+  // Some communes carry generated "Phum 1 / ភូមិ ១" entries instead of real
+  // village names; don't show those in the dropdown.
+  const isPlaceholder = (r: GazetteerRecord) =>
+    /^Phum\s*\d+$/i.test(r.name_en.trim()) || /^ភូមិ\s*[\d០-៩]+$/.test(r.name_kh.trim());
+  const villages = data.villages.filter((r) => !isPlaceholder(r));
   const removed =
     (await replaceAll(ProvinceModel, data.provinces)) +
     (await replaceAll(DistrictModel, data.districts)) +
     (await replaceAll(CommuneModel, data.communes)) +
-    (await replaceAll(VillageModel, data.villages));
+    (await replaceAll(VillageModel, villages));
   console.log(
     `Gazetteer seeded: ${data.provinces.length} provinces, ${data.districts.length} districts, ` +
-      `${data.communes.length} communes, ${data.villages.length} villages` +
+      `${data.communes.length} communes, ${villages.length} villages` +
+      (data.villages.length !== villages.length
+        ? ` (skipped ${data.villages.length - villages.length} generated placeholder villages)`
+        : "") +
       (removed ? ` (removed ${removed} entries not in the dataset).` : "."),
   );
 }
