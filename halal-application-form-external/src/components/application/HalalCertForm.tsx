@@ -440,6 +440,16 @@ export default function HalalCertForm({
     const uploadKey = `${type}-${productIndex}`;
     setUploadingProduct((p) => ({ ...p, [uploadKey]: true }));
     setImagePickerTarget(null);
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      showErrorToast("Only JPEG, PNG or WEBP images are allowed");
+      setUploadingProduct((p) => ({ ...p, [uploadKey]: false }));
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      showErrorToast("Image must be 10 MB or smaller");
+      setUploadingProduct((p) => ({ ...p, [uploadKey]: false }));
+      return;
+    }
     const previewUrl = URL.createObjectURL(file);
     try {
       const uploaded = await uploadRequestFile(file, "product-images", `product_image_${type}`);
@@ -450,9 +460,9 @@ export default function HalalCertForm({
           i === productIndex ? { ...p, imageId: uploaded._id, imageName: file.name } : p,
         ),
       }));
-    } catch {
+    } catch (err) {
       URL.revokeObjectURL(previewUrl);
-      showErrorToast("Image upload failed");
+      showErrorToast(err instanceof Error && err.message ? err.message : "Image upload failed");
     } finally {
       setUploadingProduct((p) => ({ ...p, [uploadKey]: false }));
     }
@@ -1911,7 +1921,7 @@ export default function HalalCertForm({
       <input
         ref={fileInputRef}
         type="file"
-        accept="image/*"
+        accept="image/jpeg,image/png,image/webp"
         multiple
         className="sr-only"
         onChange={handlePickerFileChange}
@@ -1919,7 +1929,7 @@ export default function HalalCertForm({
       <input
         ref={cameraInputRef}
         type="file"
-        accept="image/*"
+        accept="image/jpeg,image/png,image/webp"
         capture="environment"
         className="sr-only"
         onChange={handlePickerFileChange}
