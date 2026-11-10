@@ -220,11 +220,8 @@ const ADDRESS_LABELS: Record<string, string> = {
 
 function isCompleteAddress(raw: unknown): boolean {
   const a = parseJson<Record<string, { code?: unknown } | undefined>>(raw, {});
-  return (
-    ["province", "district", "commune", "village"].every((k) => a[k]?.code) &&
-    !!String(a.street ?? "").trim() &&
-    !!String(a.house_no ?? "").trim()
-  );
+  // Street and house number are optional.
+  return ["province", "district", "commune", "village"].every((k) => a[k]?.code);
 }
 
 type DocChecklistData = { checked: number[]; filesByItem: Record<string, unknown[]> };

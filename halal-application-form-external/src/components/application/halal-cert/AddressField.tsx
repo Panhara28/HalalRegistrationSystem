@@ -94,11 +94,12 @@ export default function AddressField({ value, onChange, onBlur, disabled, showEr
           ),
     );
 
-  const label = (text: string, locked: boolean) => (
+  const label = (text: string, locked: boolean, required = true) => (
     <label
       className={cn("mb-1 block text-xs font-medium", locked ? "text-slate-400" : "text-slate-600")}
     >
-      {text} <span className={locked ? "text-red-300" : "text-red-500"}>*</span>
+      {text}{" "}
+      {required && <span className={locked ? "text-red-300" : "text-red-500"}>*</span>}
     </label>
   );
 
@@ -144,25 +145,25 @@ export default function AddressField({ value, onChange, onBlur, disabled, showEr
         );
       })}
       <div>
-        {label(km ? "ផ្លូវ" : "Street", detailsLocked)}
+        {label(km ? "ផ្លូវ" : "Street", detailsLocked, false)}
         <input
           type="text"
           value={address.street}
           placeholder={km ? "ផ្លូវ" : "Street"}
           disabled={detailsLocked}
           onChange={(e) => update({ ...address, street: e.target.value })}
-          className={inputClass(!address.street.trim(), detailsLocked)}
+          className={inputClass(false, detailsLocked)}
         />
       </div>
       <div>
-        {label(km ? "ផ្ទះលេខ/អគារលេខ" : "House/Building No.", detailsLocked)}
+        {label(km ? "ផ្ទះលេខ/អគារលេខ" : "House/Building No.", detailsLocked, false)}
         <input
           type="text"
           value={address.house_no}
           placeholder={km ? "លេខ" : "No."}
           disabled={detailsLocked}
           onChange={(e) => update({ ...address, house_no: e.target.value })}
-          className={inputClass(!address.house_no.trim(), detailsLocked)}
+          className={inputClass(false, detailsLocked)}
         />
       </div>
     </div>

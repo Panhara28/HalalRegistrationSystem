@@ -835,9 +835,7 @@ export function addressError(raw: unknown, km: boolean): string {
     !a.province ||
     !a.district ||
     !a.commune ||
-    !a.village ||
-    !a.street.trim() ||
-    !a.house_no.trim()
+    !a.village
   ) {
     return km ? "សូមបំពេញអាសយដ្ឋានឱ្យបានពេញលេញ" : "Complete every part of the address";
   }
