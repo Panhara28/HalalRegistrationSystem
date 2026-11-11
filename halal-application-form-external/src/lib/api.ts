@@ -156,7 +156,7 @@ async function refreshAccessToken() {
   if (!refreshToken) return false;
 
   try {
-    const response = await performApiFetch<unknown>("/refresh-token", {
+    const response = await performApiFetch<unknown>("/v1/refresh-token", {
       method: "POST",
       auth: false,
       headers: {
