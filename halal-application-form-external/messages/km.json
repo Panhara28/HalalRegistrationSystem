@@ -44,8 +44,8 @@
     "login": {
       "title": "សូមស្វាគមន៍",
       "subtitle": "មកកាន់ប្រព័ន្ធចុះបញ្ជីវិញ្ញាបនបត្រហាឡាលកម្ពុជា",
-      "username": "ឈ្មោះគណនី",
-      "usernamePlaceholder": "បញ្ចូលឈ្មោះគណនី",
+      "username": "អ៊ីមែល",
+      "usernamePlaceholder": "បញ្ចូលអ៊ីមែល",
       "password": "ពាក្យសម្ងាត់",
       "passwordPlaceholder": "បញ្ចូលពាក្យសម្ងាត់",
       "rememberMe": "ចងចាំខ្ញុំ",

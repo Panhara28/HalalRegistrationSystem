@@ -8,8 +8,12 @@ import { signAccessToken, signRefreshToken } from "./token.util";
 // session controller since it's a different collection.
 export const login = async (req: Request, res: Response) => {
   try {
-    const { email, password } = req.body;
-    const user = await UserModel.findOne({ email }).select("+password").populate("department");
+    const { email, username, password } = req.body;
+    // Accept either an email or a username as the login identifier.
+    const identifier = String(email ?? username ?? "").trim();
+    const user = await UserModel.findOne({
+      $or: [{ email: identifier.toLowerCase() }, { email: identifier }, { username: identifier }],
+    }).select("+password").populate("department");
     if (!user || !user.password) {
       return CommonUtil.fail(res, 0, "Invalid email or password", null, 401);
     }
