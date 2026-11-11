@@ -37,7 +37,7 @@ export function LoginForm() {
       const result = await apiFetch<unknown>("/v1/auth/login", {
         method: "POST",
         auth: false,
-        body: JSON.stringify({ email: formData.username, password: formData.password }),
+        body: JSON.stringify({ email: formData.username.trim(), password: formData.password }),
       });
       saveAuthSession(result as ApiEnvelope<unknown>, formData.rememberMe);
       showSuccessToast(t("successToast"));
@@ -68,7 +68,7 @@ export function LoginForm() {
             <User className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 h-5 w-5" />
             <Input
               id="username"
-              type="text"
+              type="email"
               required
               className="pl-10"
               placeholder={t("usernamePlaceholder")}
