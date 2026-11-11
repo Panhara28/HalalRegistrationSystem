@@ -90,6 +90,13 @@ export default function AgreementDialog({
             <p className="text-base font-bold">{AGREEMENT.title}</p>
             <p className="font-bold">{AGREEMENT.subtitle}</p>
           </div>
+          <div className="space-y-1">
+            {AGREEMENT.preamble.map((p, i) => (
+              <p key={i} className="indent-8 break-words">
+                {p}
+              </p>
+            ))}
+          </div>
           {AGREEMENT.articles.map((article) => (
             <section key={article.no} className="space-y-2">
               <h3 className="font-bold">
