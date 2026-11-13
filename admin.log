@@ -6,19 +6,8 @@
 - Local:         http://localhost:3000
 - Network:       http://192.168.56.1:3000
 - Environments: .env
-✓ Ready in 8.3s
-✓ Running next.config.js took 209ms
-  Turbopack has seen frequent file updates and is waiting for the filesystem to settle (0.5s elapsed so far; last modified: "\\\\?\\D:\\moc-project\\HalalRegistrationSystem\\halal-application-form-admin\\node_modules\\next\\dist\\esm\\shared\\lib\\i18n").
+✓ Ready in 11.7s
+✓ Running next.config.js took 258ms
 - Experiments (use with caution):
   · proxyClientMaxBodySize: "12mb"
 
-✓ Generated AGENTS.md for AI agents. Set `agentRules: false` in next.config to disable.
-  Turbopack has seen frequent file updates and is waiting for the filesystem to settle (0.5s elapsed so far; last modified: "\\\\?\\D:\\moc-project\\HalalRegistrationSystem\\halal-application-form-admin\\node_modules\\next\\dist\\esm\\shared\\lib\\segment-cache").
-○ Compiling /dashboard ...
-  Turbopack has seen frequent file updates and is waiting for the filesystem to settle (0.5s elapsed so far; last modified: "\\\\?\\D:\\moc-project\\HalalRegistrationSystem\\halal-application-form-admin\\node_modules\\nanoid\\non-secure").
-  Turbopack has seen frequent file updates and is waiting for the filesystem to settle (0.5s elapsed so far; last modified: "\\\\?\\D:\\moc-project\\HalalRegistrationSystem\\halal-application-form-admin\\node_modules\\get-nonce").
- GET /dashboard 200 in 29.4s (next.js: 28.8s, proxy.ts: 16ms, application-code: 606ms)
- GET /auth/login 200 in 1200ms (next.js: 1101ms, proxy.ts: 23ms, application-code: 76ms)
- GET /auth/login 200 in 87ms (next.js: 24ms, proxy.ts: 10ms, application-code: 53ms)
-[browser] Image with src "/images/bg-test.jpg" has "fill" but is missing "sizes" prop. Please add it to improve page performance. Read more: https://nextjs.org/docs/api-reference/next/image#sizes
- GET /applications 200 in 1002ms (next.js: 928ms, proxy.ts: 14ms, application-code: 60ms)

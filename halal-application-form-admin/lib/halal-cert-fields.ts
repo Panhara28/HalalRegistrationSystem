@@ -335,7 +335,7 @@ export const HALAL_CERT_STEPS: StepConfig[] = [
         type: "text",
         required: true,
       },
-      { key: "ad_email", labelKm: "អុីម៉ែល", labelEn: "Email", type: "email", required: true },
+      { key: "ad_email", labelKm: "អុីម៉ែល", labelEn: "Email", type: "email" },
     ],
   },
   {
@@ -378,7 +378,7 @@ export const HALAL_CERT_STEPS: StepConfig[] = [
         type: "number",
       },
       { key: "ci_phone", labelKm: "លេខទូរស័ព្ទ", labelEn: "Phone", type: "text", required: true },
-      { key: "ci_email", labelKm: "អុីម៉ែល", labelEn: "Email", type: "email", required: true },
+      { key: "ci_email", labelKm: "អុីម៉ែល", labelEn: "Email", type: "email" },
       { key: "ci_website", labelKm: "គេហទំព័រ", labelEn: "Website", type: "text" },
     ],
   },
@@ -758,7 +758,11 @@ export function getHalalCertSteps(
   section?: string | null,
 ): StepConfig[] {
   if (requestType === A && isAmendSection(section)) {
-    return section === "G" ? [stepOf("G")] : [stepOf(section), AMENDMENT_DOCS_STEP];
+    // The applicant's details (A) are always shown and editable alongside the
+    // section being amended.
+    if (section === "A") return [stepOf("A"), AMENDMENT_DOCS_STEP];
+    if (section === "G") return [stepOf("A"), stepOf("G")];
+    return [stepOf("A"), stepOf(section), AMENDMENT_DOCS_STEP];
   }
   return requestType === A ? AMENDMENT_STEPS : HALAL_CERT_STEPS;
 }
@@ -825,7 +829,7 @@ export function addressError(raw: unknown, km: boolean): string {
     !a.province ||
     !a.district ||
     !a.commune ||
-    !a.village
+    !(a.village?.code || a.village?.name_en || a.village?.name_kh)
   ) {
     return km ? "សូមបំពេញអាសយដ្ឋានឱ្យបានពេញលេញ" : "Complete every part of the address";
   }

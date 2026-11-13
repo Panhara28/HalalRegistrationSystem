@@ -90,9 +90,9 @@ const COMPANY_SIZE_FEE_KHR: Record<CompanySize, number> = {
 };
 const COMPANY_SIZE_LABEL: Record<CompanySize, { km: string; en: string }> = {
   MICRO_BUSINESS: { km: "សហគ្រាសធុនមីក្រូ", en: "Micro Enterprise" },
-  SMALL_BUSINESS: { km: "សិប្បកម្ម អាជីវកម្មខ្នាតតូច", en: "Small Industry/Business" },
-  MEDIUM_BUSINESS: { km: "សិប្បកម្ម អាជីវកម្មខ្នាតមធ្យម", en: "Medium Industry/Business" },
-  LARGE_BUSINESS: { km: "សិប្បកម្ម អាជីវកម្មខ្នាតធំ", en: "Large Industry/Business" },
+  SMALL_BUSINESS: { km: "អាជីវកម្មខ្នាតតូច", en: "Small Industry/Business" },
+  MEDIUM_BUSINESS: { km: "អាជីវកម្មខ្នាតមធ្យម", en: "Medium Industry/Business" },
+  LARGE_BUSINESS: { km: "អាជីវកម្មខ្នាតធំ", en: "Large Industry/Business" },
 };
 
 // Embedded instead of fetched from /public: some browser extensions (e.g.
@@ -159,6 +159,32 @@ function fakeValueFor(field: FieldConfig, categories: FoodCategoryRef[] = []): s
   if (field.key.includes("phone")) return "012 345 678";
   if (field.key.includes("website")) return "https://example.com";
   return `Sample ${field.labelEn}`;
+}
+
+// Address fields that can copy the Production Information (C) address.
+const SAME_AS_PRODUCTION: Record<string, string> = {
+  packInfo_address: "D",
+  si_address: "E",
+};
+
+const KHMER_STEP_LETTERS: Record<string, string> = {
+  A: "ក",
+  B: "ខ",
+  C: "គ",
+  D: "ឃ",
+  E: "ង",
+  F: "ច",
+  G: "ឆ",
+};
+// Section numbers/letters as shown in the step list: "1 A." -> "១ ក." in Khmer.
+const stepLetter = (letter: string, km: boolean) =>
+  km ? (KHMER_STEP_LETTERS[letter] ?? letter) : letter;
+const stepNumber = (n: number, km: boolean) =>
+  km ? String(n).replace(/\d/g, (d) => "០១២៣៤៥៦៧៨៩"[Number(d)]) : String(n);
+
+// Khmer digits (០-៩) -> Latin, so number boxes accepts the Khmer keyboard.
+function khmerToLatinDigits(v: string): string {
+  return v.replace(/[០-៩]/g, (c) => String(c.charCodeAt(0) - 0x17e0));
 }
 
 function numberFieldMessage(field: FieldConfig, raw: string, km: boolean): string {
@@ -256,6 +282,10 @@ export default function HalalCertForm({
       .catch(() => showErrorToast("Failed to load food categories."));
   }, []);
   const [touched, setTouched] = useState<Record<string, boolean>>({});
+  // "Same as Production Information" boxes on the Packaging (D) and Storage (E)
+  // addresses, keyed by the address field. Unset = ticked when the saved
+  // address already equals the production one.
+  const [sameAsProduction, setSameAsProduction] = useState<Record<string, boolean>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   // Company size: picked up front for a new halal cert application — the
   // applicant pays the certification fee at submission instead of admin
@@ -372,6 +402,24 @@ export default function HalalCertForm({
             }
           }
         }
+        // An amendment draft saved before the applicant's details (A) were part
+        // of it has none: start them from the certificate's current data.
+        if (draftSection && requestType === HALAL_REQUEST_TYPES.AMENDMENT) {
+          const current = (data.certificate_snapshot?.reference ?? {}) as Record<string, unknown>;
+          const applicantStep = getHalalCertSteps(requestType, draftSection)[0];
+          for (const field of applicantStep.fields) {
+            if (
+              restored[applicantStep.step][field.key] === undefined &&
+              current[field.key] != null
+            ) {
+              restored[applicantStep.step][field.key] = String(current[field.key]);
+            }
+          }
+          if (reference[REF_KEYS.applicantType] === undefined) {
+            const type = current[REF_KEYS.applicantType];
+            if (type === "PERSON" || type === "LEGAL_ENTITY") setApplicantType(type);
+          }
+        }
         setSectionData(restored);
         const savedType = reference[REF_KEYS.applicantType];
         if (savedType === "PERSON" || savedType === "LEGAL_ENTITY") setApplicantType(savedType);
@@ -402,6 +450,27 @@ export default function HalalCertForm({
     }));
 
   const getField = (stepKey: string, fieldKey: string) => sectionData[stepKey]?.[fieldKey] ?? "";
+
+  const productionAddress = getField("C", "proInfo_address");
+  const isSameAsProduction = (fieldKey: string) =>
+    sameAsProduction[fieldKey] ??
+    (productionAddress !== "" &&
+      getField(SAME_AS_PRODUCTION[fieldKey], fieldKey) === productionAddress);
+  // While ticked, the Packaging / Storage address follows the Production one.
+  useEffect(() => {
+    for (const [fieldKey, stepKey] of Object.entries(SAME_AS_PRODUCTION)) {
+      if (sameAsProduction[fieldKey] && getField(stepKey, fieldKey) !== productionAddress) {
+        setField(stepKey, fieldKey, productionAddress);
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sameAsProduction, productionAddress]);
+
+  const toggleSameAsProduction = (stepKey: string, fieldKey: string, checked: boolean) => {
+    setSameAsProduction((p) => ({ ...p, [fieldKey]: checked }));
+    // Ticking copies the Production address; unticking clears it.
+    setField(stepKey, fieldKey, checked ? productionAddress : "");
+  };
 
   // Business types helpers (Step F)
   const getBusinessData = (): BusinessEntry[] => {
@@ -1025,17 +1094,22 @@ export default function HalalCertForm({
   const sectionHasChanges =
     !section ||
     !baseline ||
-    (section === "A" && applicantType !== baseline[REF_KEYS.applicantType]) ||
-    STEPS[0].fields.some((field) => {
-      let value: string = getField(STEPS[0].step, field.key);
-      // Saved grouped and without empty rows, as buildDraftBody saves it.
-      if (field.key === "tb_business_data" && value) {
-        try {
-          value = JSON.stringify(groupBusinessRows(flattenBusinessRows(JSON.parse(value))));
-        } catch {}
-      }
-      return normalized(value) !== normalized(baseline[field.key]);
-    });
+    // The applicant's details (A) are editable in every amendment.
+    String(applicantType ?? "") !== String(baseline[REF_KEYS.applicantType] ?? "") ||
+    // Every step except the amendment's own supporting documents (unless the
+    // documents step is the one being amended).
+    STEPS.filter((s) => section === "G" || s.step !== docStepKey).some((s) =>
+      s.fields.some((field) => {
+        let value: string = getField(s.step, field.key);
+        // Saved grouped and without empty rows, as buildDraftBody saves it.
+        if (field.key === "tb_business_data" && value) {
+          try {
+            value = JSON.stringify(groupBusinessRows(flattenBusinessRows(JSON.parse(value))));
+          } catch {}
+        }
+        return normalized(value) !== normalized(baseline[field.key]);
+      }),
+    );
 
   const handleSubmit = async () => {
     for (let i = 0; i < STEPS.length; i++) touchStep(i);
@@ -1060,6 +1134,12 @@ export default function HalalCertForm({
     if (!sectionHasChanges) {
       setOpenStep(0);
       window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+    // A returned application being resubmitted already carries the agreement
+    // the applicant accepted the first time, so don't ask again.
+    if (isResubmit) {
+      void submitAfterAgreement();
       return;
     }
     // Last step before sending: the applicant reads and accepts the agreement.
@@ -1944,11 +2024,37 @@ export default function HalalCertForm({
                     <span>{fieldRemark}</span>
                   </p>
                 )}
+                {SAME_AS_PRODUCTION[field.key] && (
+                  <label
+                    className={cn(
+                      "mb-2 flex w-fit items-center gap-2 text-sm",
+                      fieldIsLocked
+                        ? "cursor-not-allowed text-slate-400"
+                        : "cursor-pointer text-slate-700",
+                    )}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={isSameAsProduction(field.key)}
+                      disabled={fieldIsLocked}
+                      onChange={(e) =>
+                        toggleSameAsProduction(step.step, field.key, e.target.checked)
+                      }
+                      className="h-4 w-4 rounded border-slate-300"
+                    />
+                    {locale === "km"
+                      ? "អាស័យដ្ឋានដូចព័ត៌មានផលិតកម្ម"
+                      : "Address same as Production Information"}
+                  </label>
+                )}
                 <AddressField
                   value={value}
                   onChange={(raw) => !fieldIsLocked && setField(step.step, field.key, raw)}
                   onBlur={() => !fieldIsLocked && setTouched((p) => ({ ...p, [key]: true }))}
-                  disabled={fieldIsLocked}
+                  disabled={
+                    fieldIsLocked ||
+                    (!!SAME_AS_PRODUCTION[field.key] && isSameAsProduction(field.key))
+                  }
                   showErrors={!!error}
                 />
                 {!fieldIsLocked && error && <p className="mt-1 text-xs text-red-600">{error}</p>}
@@ -2031,11 +2137,24 @@ export default function HalalCertForm({
                 </select>
               ) : (
                 <input
-                  type={field.type}
+                  // Number fields are plain text boxes (no spinner arrows) that take
+                  // Khmer digits and store them as Latin digits.
+                  type={field.type === "number" ? "text" : field.type}
+                  inputMode={field.type === "number" ? "numeric" : undefined}
+                  maxLength={field.key === "ad_age" ? 3 : undefined}
                   value={value}
                   min={field.type === "number" ? (field.min ?? 0) : undefined}
                   max={field.type === "number" ? field.max : undefined}
-                  onChange={(e) => !isLocked && setField(step.step, field.key, e.target.value)}
+                  onChange={(e) =>
+                    !isLocked &&
+                    setField(
+                      step.step,
+                      field.key,
+                      field.type === "number"
+                        ? khmerToLatinDigits(e.target.value).replace(/\D/g, "")
+                        : e.target.value,
+                    )
+                  }
                   onBlur={() => !isLocked && setTouched((p) => ({ ...p, [key]: true }))}
                   disabled={isLocked}
                   className={cn(
@@ -2492,7 +2611,7 @@ export default function HalalCertForm({
                       ) : complete && !isOpen && needsFixCount === 0 ? (
                         <Check className="h-3.5 w-3.5" />
                       ) : (
-                        index + 1
+                        stepNumber(index + 1, locale === "km")
                       )}
                     </span>
                     <span
@@ -2501,7 +2620,8 @@ export default function HalalCertForm({
                         isOpen ? "text-slate-900" : "text-slate-700",
                       )}
                     >
-                      {step.step}. {locale === "km" ? step.titleKm : step.titleEn}
+                      {stepLetter(step.step, locale === "km")}.{" "}
+                      {locale === "km" ? step.titleKm : step.titleEn}
                     </span>
                     {needsFixCount > 0 && (
                       <span

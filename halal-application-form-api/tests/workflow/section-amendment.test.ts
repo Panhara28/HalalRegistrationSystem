@@ -360,6 +360,30 @@ describe("section amendment", () => {
     expect(reference.amend_section).toBeUndefined();
   });
 
+  it("lets the applicant edit their own details in any section amendment", async () => {
+    // The applicant's details (A) ride along with the section being amended.
+    expect(
+      (
+        await startAmendment({
+          proInfo_manager_name: "New Manager",
+          ad_full_name: "Renamed Applicant",
+        })
+      ).body.status,
+    ).toBe(1);
+    expect((await submit()).body.status).toBe(1);
+    expect((await act(admin.token, "APPROVE", {})).body.status).toBe(1);
+
+    const reference = (await reload()).reference as Record<string, unknown>;
+    expect(reference.ad_full_name).toBe("Renamed Applicant");
+    expect(reference.proInfo_manager_name).toBe("New Manager");
+    expect(reference.ci_company_name).toBe("Original Co");
+  });
+
+  it("counts a change to only the applicant's details as a change", async () => {
+    expect((await startAmendment({ ad_full_name: "Renamed Applicant" })).body.status).toBe(1);
+    expect((await submit()).body.status).toBe(1);
+  });
+
   it("refuses an amendment while Oknha or Cabinet are still signing the certificate", async () => {
     await RequestModel.updateOne(
       { _id: certificate._id },

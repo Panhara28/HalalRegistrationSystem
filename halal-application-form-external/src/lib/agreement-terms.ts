@@ -29,11 +29,9 @@ export const AGREEMENT = {
   subtitle: "សម្រាប់ការប្រើវិញ្ញាបនបត្របញ្ជាក់បច្ចេកទេសស្តង់ដាផលិតផលហាឡាលកម្ពុជា",
   // The opening paragraph: plain text and { blank } slots the dialog fills in
   // (party B's name, the certificate's number and dates once known; dotted
-  // otherwise). Party A's address is left dotted, as in the original.
+  // otherwise). Party A's (the committee's) address is fixed text.
   preamble: [
-    "កិច្ចព្រមព្រៀងនេះធ្វើឡើងរវាង គណៈកម្មាធិការត្រួតពិនិត្យផលិតផលហាឡាលកម្ពុជា «គ.ត.ផ.ហ.ក.» ដែលមានអាសយដ្ឋាននៅ",
-    { blank: "address" },
-    "ហៅថាភាគី (ក) និងភាគីម្ខាងទៀតគឺ",
+    "កិច្ចព្រមព្រៀងនេះធ្វើឡើងរវាង គណៈកម្មាធិការត្រួតពិនិត្យផលិតផលហាឡាលកម្ពុជា «គ.ត.ផ.ហ.ក.» ដែលមានអាសយដ្ឋាននៅ ១៩-៦១ មហាវិថីសហព័ន្ធរុស្ស៊ី ភូមិទ្រុងមាន់ សង្កាត់អូរបែកក្អម ខណ្ឌសែនសុខ រាជធានីភ្នំពេញ ព្រះរាជាណាចក្រកម្ពុជា ហៅថាភាគី (ក) និងភាគីម្ខាងទៀតគឺ",
     { blank: "party" },
     "ដែលបានទទួលវិញ្ញាបនបត្របញ្ជាក់បច្ចេកទេសស្តង់ដាផលិតផលហាឡាលកម្ពុជា លេខ:",
     { blank: "certNo" },
@@ -42,7 +40,7 @@ export const AGREEMENT = {
     "មានសុពលភាពដល់",
     { blank: "to" },
     "ហៅថាភាគី (ខ)។",
-  ] as Array<string | { blank: "address" | "party" | "certNo" | "from" | "to" }>,
+  ] as Array<string | { blank: "party" | "certNo" | "from" | "to" }>,
   agree: "ភាគីទាំងពីរយល់ព្រមអនុវត្តតាមប្រការនៃកិច្ចព្រមព្រៀង ដូចខាងក្រោម៖",
   articles: [
     {

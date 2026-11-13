@@ -104,7 +104,10 @@ export function amendSectionOf(reference: Record<string, unknown> | null | undef
 }
 
 export function sectionOwnsKey(section: AmendSection, key: string): boolean {
-  if (section === "A" && key === REF_KEYS.applicantType) return true;
+  // The applicant's details (A) are editable in every amendment, next to the
+  // section being amended.
+  if (key === REF_KEYS.applicantType) return true;
+  if (SECTION_KEY_PREFIXES.A.some((prefix) => key.startsWith(prefix))) return true;
   if (section === "G") return key === REF_KEYS.docChecklist;
   return SECTION_KEY_PREFIXES[section].some((prefix) => key.startsWith(prefix));
 }
@@ -140,8 +143,15 @@ export function sectionChanged(
   changeReference: Record<string, unknown>,
 ): boolean {
   const keys = new Set(
-    [...Object.keys(certificateReference), ...Object.keys(changeReference)].filter((k) =>
-      sectionOwnsKey(section, k),
+    [...Object.keys(certificateReference), ...Object.keys(changeReference)].filter(
+      (k) =>
+        sectionOwnsKey(section, k) &&
+        // The applicant's details ride along with any amendment; a key the
+        // amendment doesn't carry is left as it is, not treated as deleted.
+        (section === "A" ||
+          SECTION_KEY_PREFIXES[section].some((prefix) => k.startsWith(prefix)) ||
+          (section === "G" && k === REF_KEYS.docChecklist) ||
+          k in changeReference),
     ),
   );
   return [...keys].some((k) => !sameValue(certificateReference[k], changeReference[k]));
@@ -219,9 +229,15 @@ const ADDRESS_LABELS: Record<string, string> = {
 };
 
 function isCompleteAddress(raw: unknown): boolean {
-  const a = parseJson<Record<string, { code?: unknown } | undefined>>(raw, {});
-  // Street and house number are optional.
-  return ["province", "district", "commune", "village"].every((k) => a[k]?.code);
+  const a = parseJson<
+    Record<string, { code?: unknown; name_en?: unknown; name_kh?: unknown } | undefined>
+  >(raw, {});
+  // Street and house number are optional. The village is typed in, so it has a
+  // name but no code (older records picked it from a list and have a code).
+  return (
+    ["province", "district", "commune"].every((k) => a[k]?.code) &&
+    !!(a.village?.code || a.village?.name_en || a.village?.name_kh)
+  );
 }
 
 type DocChecklistData = { checked: number[]; filesByItem: Record<string, unknown[]> };
@@ -787,7 +803,13 @@ export function validateHalalSubmission(
     : isAmendment
       ? ["ad_address"]
       : ADDRESS_KEYS;
-  const incomplete = addressKeys.find((k) => !isCompleteAddress(reference[k]));
+  // The applicant's address (A) can be edited in any amendment; when the
+  // amendment doesn't carry it, there is nothing to check.
+  const incomplete = addressKeys.find(
+    (k) =>
+      !(section && section !== "A" && k === "ad_address" && !reference[k]) &&
+      !isCompleteAddress(reference[k]),
+  );
   if (incomplete) return `Complete every part of the ${ADDRESS_LABELS[incomplete]} address.`;
 
   const docs = parseJson<DocChecklistData>(reference[REF_KEYS.docChecklist], {

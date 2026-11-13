@@ -41,7 +41,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState, useEffect } from "react";
 import { cn } from "@/lib/utils";
-import { clearAuthSession, getStoredUser } from "@/lib/api";
+import { apiFetch, clearAuthSession, getStoredUser } from "@/lib/api";
 import { useLocale } from "@/components/locale-provider";
 import { t } from "@/lib/i18n";
 import type { StaffRole } from "@/lib/roles";
@@ -55,6 +55,8 @@ interface MenuItem {
   href?: string;
   icon: React.ComponentType<any>;
   children?: MenuItem[];
+  // Request type whose newly submitted (status REQUEST) count shows as a badge.
+  newCountType?: string;
   // Omit to show to every role. Set explicitly to restrict an item to a
   // subset of roles — e.g. the Halal Expert only gets Dashboard + Review
   // Queue, not the full Applications/Requests/Users management surface.
@@ -105,18 +107,21 @@ function buildMenuData(locale: "en" | "km"): MenuSection[] {
               id: "requests-new",
               label: locale === "km" ? "បញ្ជីពាក្យស្នើសុំថ្មី" : "New Application List",
               href: "/requests?request_types=NEW_REQUEST",
+              newCountType: "NEW_REQUEST",
               icon: FilePlus2,
             },
             {
               id: "requests-renewal",
               label: locale === "km" ? "បញ្ជីពាក្យស្នើសុំបន្តសុពលភាព" : "Renewal Application List",
               href: "/requests?request_types=RENEWAL_REQUEST",
+              newCountType: "RENEWAL_REQUEST",
               icon: RefreshCw,
             },
             {
               id: "requests-amendment",
               label: locale === "km" ? "បញ្ជីពាក្យស្នើសុំកែប្រែ" : "Amendment Application List",
               href: "/requests?request_types=AMENDMENT_REQUEST",
+              newCountType: "AMENDMENT_REQUEST",
               icon: FilePen,
             },
           ],
@@ -249,6 +254,46 @@ export default function Sidebar() {
     setCurrentRole(getStoredUser()?.role as Role | undefined);
   }, []);
   const menuData = filterMenuForRole(buildMenuData(locale), currentRole);
+
+  // New income: requests submitted but not yet opened by a reviewer, per type.
+  const [newCounts, setNewCounts] = useState<Record<string, number>>({});
+  const canSeeRequests =
+    currentRole === "admin" || currentRole === "reviewer" || currentRole === "halal_expert";
+  useEffect(() => {
+    if (!canSeeRequests) return;
+    let cancelled = false;
+    const load = async () => {
+      const types = ["NEW_REQUEST", "RENEWAL_REQUEST", "AMENDMENT_REQUEST"];
+      const entries = await Promise.all(
+        types.map(async (type) => {
+          try {
+            const res = await apiFetch<any>(
+              `/admin/requests?page=1&limit=1&status=REQUEST&request_types=${type}`,
+            );
+            const data = res.data || {};
+            return [type, Number(data.pagination?.total ?? data.total ?? 0)] as const;
+          } catch {
+            return [type, 0] as const;
+          }
+        }),
+      );
+      if (!cancelled) setNewCounts(Object.fromEntries(entries));
+    };
+    void load();
+    const timer = window.setInterval(load, 60000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+    // Refresh whenever the admin moves between pages (e.g. after opening a request).
+  }, [canSeeRequests, pathname]);
+
+  const countBadge = (n: number) =>
+    n > 0 ? (
+      <span className="ml-2 inline-flex min-w-[1.25rem] flex-shrink-0 items-center justify-center rounded-full bg-red-500 px-1.5 py-0.5 text-[11px] font-semibold leading-none text-white">
+        {n > 99 ? "99+" : n}
+      </span>
+    ) : null;
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [menuState, setMenuState] = useState<MenuState>("full");
   const [isHovered, setIsHovered] = useState(false);
@@ -363,6 +408,14 @@ export default function Sidebar() {
                 <span className="ml-3 flex-1 text-left transition-opacity duration-200 min-w-0">
                   {item.label}
                 </span>
+                {!isOpen &&
+                  countBadge(
+                    item.children.reduce(
+                      (sum, child) =>
+                        sum + (child.newCountType ? (newCounts[child.newCountType] ?? 0) : 0),
+                      0,
+                    ),
+                  )}
                 <ChevronDown
                   className={cn(
                     "h-4 w-4 flex-shrink-0 transition-transform duration-200",
@@ -387,7 +440,12 @@ export default function Sidebar() {
       <>
         <item.icon className="h-5 w-5 flex-shrink-0" />
         {showText && (
-          <span className="ml-3 flex-1 transition-opacity duration-200 min-w-0">{item.label}</span>
+          <>
+            <span className="ml-3 flex-1 transition-opacity duration-200 min-w-0">
+              {item.label}
+            </span>
+            {item.newCountType && countBadge(newCounts[item.newCountType] ?? 0)}
+          </>
         )}
         {menuState === "collapsed" && !isHovered && !isMobile && (
           <div className="absolute left-full ml-2 px-2 py-1 bg-gray-900 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none whitespace-nowrap z-50">

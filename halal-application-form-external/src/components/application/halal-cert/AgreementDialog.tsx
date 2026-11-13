@@ -65,9 +65,8 @@ export default function AgreementDialog({
   if (!open) return null;
 
   // The blanks in the opening paragraph.
-  const blankValue = (name: "address" | "party" | "certNo" | "from" | "to") => {
+  const blankValue = (name: "party" | "certNo" | "from" | "to") => {
     const dotted = (n: number) => ".".repeat(n);
-    if (name === "address") return dotted(40);
     if (name === "party") return companyName?.trim() || dotted(30);
     if (name === "certNo") return certificateNo?.trim() || dotted(24);
     return (name === "from" ? dates?.from : dates?.to) ?? BLANK_AGREEMENT_DATES[name];

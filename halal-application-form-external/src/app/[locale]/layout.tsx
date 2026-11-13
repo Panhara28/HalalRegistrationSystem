@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
-import { NextIntlClientProvider } from "next-intl";
-import { setRequestLocale, getMessages, getTranslations } from "next-intl/server";
+import { setRequestLocale, getTranslations } from "next-intl/server";
 import { Toaster } from "sonner";
 import { CheckCircle, XCircle } from "lucide-react";
-import { locales } from "../../../i18n.config";
+import { locales, type Locale } from "../../../i18n.config";
+import LocaleShell from "@/components/LocaleShell";
+import enMessages from "../../../messages/en.json";
+import kmMessages from "../../../messages/km.json";
 
 const krasar = localFont({
   src: [
@@ -46,21 +48,21 @@ export default async function LocaleLayout({ children, params }: LayoutProps) {
   const { locale } = await params;
   setRequestLocale(locale);
 
-  const messages = await getMessages();
-
   return (
-    <div lang={locale} className={locale === "km" ? krasar.className : ""}>
-      <NextIntlClientProvider locale={locale} messages={messages}>
-        {children}
-        <Toaster
-          position="bottom-right"
-          richColors
-          icons={{
-            success: <CheckCircle className="h-4 w-4" />,
-            error: <XCircle className="h-4 w-4" />,
-          }}
-        />
-      </NextIntlClientProvider>
-    </div>
+    <LocaleShell
+      initialLocale={locale as Locale}
+      messages={{ en: enMessages, km: kmMessages }}
+      kmClassName={krasar.className}
+    >
+      {children}
+      <Toaster
+        position="bottom-right"
+        richColors
+        icons={{
+          success: <CheckCircle className="h-4 w-4" />,
+          error: <XCircle className="h-4 w-4" />,
+        }}
+      />
+    </LocaleShell>
   );
 }

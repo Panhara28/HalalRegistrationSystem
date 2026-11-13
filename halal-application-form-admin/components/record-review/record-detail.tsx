@@ -517,9 +517,9 @@ const COMPANY_SIZE_FEE_KHR = {
 type CompanySize = "MICRO_BUSINESS" | "SMALL_BUSINESS" | "MEDIUM_BUSINESS" | "LARGE_BUSINESS";
 const COMPANY_SIZE_LABEL: Record<CompanySize, { km: string; en: string }> = {
   MICRO_BUSINESS: { km: "សហគ្រាសធុនមីក្រូ", en: "Micro Enterprise" },
-  SMALL_BUSINESS: { km: "សិប្បកម្ម អាជីវកម្មខ្នាតតូច", en: "Small Industry/Business" },
-  MEDIUM_BUSINESS: { km: "សិប្បកម្ម អាជីវកម្មខ្នាតមធ្យម", en: "Medium Industry/Business" },
-  LARGE_BUSINESS: { km: "សិប្បកម្ម អាជីវកម្មខ្នាតធំ", en: "Large Industry/Business" },
+  SMALL_BUSINESS: { km: "អាជីវកម្មខ្នាតតូច", en: "Small Industry/Business" },
+  MEDIUM_BUSINESS: { km: "អាជីវកម្មខ្នាតមធ្យម", en: "Medium Industry/Business" },
+  LARGE_BUSINESS: { km: "អាជីវកម្មខ្នាតធំ", en: "Large Industry/Business" },
 };
 
 function ProductImage({ id, name }: { id: string; name?: string }) {

@@ -3,13 +3,7 @@
 import { useEffect, useState } from "react";
 import { useLocale } from "next-intl";
 import { cn } from "@/lib/utils";
-import {
-  getCommunes,
-  getDistricts,
-  getProvinces,
-  getVillages,
-  type ReferenceOption,
-} from "@/lib/domain-api";
+import { getCommunes, getDistricts, getProvinces, type ReferenceOption } from "@/lib/domain-api";
 import {
   ADDRESS_LEVELS,
   emptyAddress,
@@ -18,7 +12,8 @@ import {
   type AddressValue,
 } from "@/lib/halal-cert-fields";
 
-type Level = (typeof ADDRESS_LEVELS)[number]["key"];
+// Village is typed in, not picked, so only these three levels have a list.
+type Level = "province" | "district" | "commune";
 
 const toPart = (o: ReferenceOption): AddressPart => ({
   code: o.code,
@@ -27,11 +22,10 @@ const toPart = (o: ReferenceOption): AddressPart => ({
 });
 
 // Picking a level clears everything below it.
-const CLEARS: Record<Level, Level[]> = {
+const CLEARS: Record<Level, Array<Level | "village">> = {
   province: ["district", "commune", "village"],
   district: ["commune", "village"],
   commune: ["village"],
-  village: [],
 };
 
 type Props = {
@@ -54,7 +48,6 @@ export default function AddressField({ value, onChange, onBlur, disabled, showEr
     province: [],
     district: [],
     commune: [],
-    village: [],
   });
 
   const load = (level: Level, loader: () => Promise<ReferenceOption[]>) => {
@@ -70,7 +63,6 @@ export default function AddressField({ value, onChange, onBlur, disabled, showEr
   useEffect(() => load("province", getProvinces), []);
   useEffect(() => load("district", () => getDistricts(provinceCode)), [provinceCode]);
   useEffect(() => load("commune", () => getCommunes(districtCode)), [districtCode]);
-  useEffect(() => load("village", () => getVillages(communeCode)), [communeCode]);
 
   const update = (next: AddressValue) => onChange(JSON.stringify(next));
 
@@ -98,8 +90,7 @@ export default function AddressField({ value, onChange, onBlur, disabled, showEr
     <label
       className={cn("mb-1 block text-xs font-medium", locked ? "text-slate-400" : "text-slate-600")}
     >
-      {text}{" "}
-      {required && <span className={locked ? "text-red-300" : "text-red-500"}>*</span>}
+      {text} {required && <span className={locked ? "text-red-300" : "text-red-500"}>*</span>}
     </label>
   );
 
@@ -116,9 +107,35 @@ export default function AddressField({ value, onChange, onBlur, disabled, showEr
     >
       {ADDRESS_LEVELS.map((lvl, i) => {
         const selected = address[lvl.key];
-        // A level only unlocks once the one above it is picked.
         const parentPicked = i === 0 || !!address[ADDRESS_LEVELS[i - 1].key];
         const locked = !!disabled || !parentPicked;
+        if (lvl.key === "village") {
+          // Free text: stored with no code, the typed name goes in both languages.
+          const text = selected
+            ? km
+              ? selected.name_kh || selected.name_en
+              : selected.name_en || selected.name_kh
+            : "";
+          return (
+            <div key={lvl.key}>
+              {label(km ? lvl.labelKm : lvl.labelEn, locked)}
+              <input
+                type="text"
+                value={text}
+                disabled={locked}
+                placeholder={km ? "វាយឈ្មោះភូមិ" : "Type village name"}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  update({
+                    ...address,
+                    village: v.trim() ? { code: "", name_en: v, name_kh: v } : null,
+                  });
+                }}
+                className={inputClass(!selected, locked)}
+              />
+            </div>
+          );
+        }
         return (
           <div key={lvl.key}>
             {label(km ? lvl.labelKm : lvl.labelEn, locked)}
@@ -170,18 +187,17 @@ export default function AddressField({ value, onChange, onBlur, disabled, showEr
   );
 }
 
-// First entry at every level — for the form's "Auto-fill fake data" helper.
+// First entry at every list level — for the form's "Auto-fill fake data" helper.
 export async function sampleAddress(): Promise<string> {
   const [province] = await getProvinces();
   if (!province) return "";
   const [district] = await getDistricts(province.code);
   const [commune] = district ? await getCommunes(district.code) : [];
-  const [village] = commune ? await getVillages(commune.code) : [];
   const value: AddressValue = {
     province: toPart(province),
     district: district ? toPart(district) : null,
     commune: commune ? toPart(commune) : null,
-    village: village ? toPart(village) : null,
+    village: commune ? { code: "", name_en: "Sample Village", name_kh: "ភូមិគំរូ" } : null,
     street: "271",
     house_no: "12A",
   };

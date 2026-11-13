@@ -9,7 +9,8 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { locales } from "../../i18n.config";
+import { locales, type Locale } from "../../i18n.config";
+import { useSwitchLocale } from "@/components/LocaleShell";
 
 const languageNames: Record<string, string> = {
   en: "English",
@@ -20,8 +21,14 @@ export default function LanguageSwitcher() {
   const locale = useLocale();
   const router = useRouter();
   const pathname = usePathname();
+  const switchLocale = useSwitchLocale();
 
   const handleLanguageChange = (newLocale: string) => {
+    // Switch in place so a form being filled in keeps its data.
+    if (switchLocale) {
+      switchLocale(newLocale as Locale);
+      return;
+    }
     const currentPath =
       pathname || (typeof window !== "undefined" ? window.location.pathname : `/${locale}`);
     const localePrefix = `/${locale}`;
