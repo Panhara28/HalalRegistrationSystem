@@ -118,10 +118,35 @@ export const saveDraft = async (req: Request, res: Response) => {
       // draft (same Reg. No.) instead of a new request being created.
       request = await startCertificateChange(applicantId, payload.request_type, payload);
       if (!request) {
+        // Retry after a reload / failed attempt: the certificate already
+        // became this applicant's draft — reuse it instead of failing.
+        const certificateNo = String(payload.reference?.[REF_KEYS.certificateNo] ?? "");
+        if (certificateNo) {
+          const { reference, name_en, name_kh } = payload;
+          request = await RequestModel.findOneAndUpdate(
+            {
+              single_id: certificateNo,
+              applicant: applicantId,
+              status: APP_STATUS.DRAFT,
+              request_type: payload.request_type,
+              certificate_snapshot: { $ne: null },
+            },
+            {
+              $set: {
+                ...(reference !== undefined ? { reference } : {}),
+                ...(name_en ? { name_en } : {}),
+                ...(name_kh ? { name_kh } : {}),
+              },
+            },
+            { new: true },
+          );
+        }
+      }
+      if (!request) {
         return CommonUtil.fail(
           res,
           -1,
-          "That application can't be renewed or amended right now — it must be approved and have no other renewal or amendment in progress.",
+          "That application can't be renewed or amended right now — the certificate number must belong to your account, be approved, not be awaiting Oknha/Cabinet signing, and have no other renewal or amendment in progress.",
         );
       }
     } else if (_id) {
