@@ -36,16 +36,26 @@ export const register = async (req: Request, res: Response) => {
       personal_code,
       mobile_phone,
     } = req.body;
+    const username = typeof req.body.username === "string" ? req.body.username.trim() : "";
 
     const existing = await ApplicantModel.findOne({ email });
     if (existing) {
       return CommonUtil.fail(res, 0, "Email is already registered");
+    }
+    // One account per username, capitals ignored; an email can't be taken as
+    // somebody else's username either (login accepts both).
+    if (username) {
+      const taken = await ApplicantModel.findOne({ $or: [{ username }, { email: username }] })
+        .collation({ locale: "en", strength: 2 })
+        .select("_id");
+      if (taken) return CommonUtil.fail(res, 0, "Username is already taken");
     }
 
     const hashed = await bcrypt.hash(password, 10);
     const otp_code = generateOtp();
     const applicant = await ApplicantModel.create({
       email,
+      username: username || null,
       password: hashed,
       first_name_kh,
       last_name_kh,

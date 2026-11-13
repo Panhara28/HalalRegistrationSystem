@@ -193,9 +193,15 @@ export const REQUEST_TYPES = [
 // No separate request/audit fee any more — the applicant pays only the
 // company-size tier below.
 export const HALAL_CERT_BASE_FEE_KHR = 0;
-export const COMPANY_SIZES = ["SMALL_BUSINESS", "MEDIUM_BUSINESS", "LARGE_BUSINESS"] as const;
+export const COMPANY_SIZES = [
+  "MICRO_BUSINESS",
+  "SMALL_BUSINESS",
+  "MEDIUM_BUSINESS",
+  "LARGE_BUSINESS",
+] as const;
 export type CompanySize = (typeof COMPANY_SIZES)[number];
 export const COMPANY_SIZE_FEE_KHR: Record<CompanySize, number> = {
+  MICRO_BUSINESS: 200000,
   SMALL_BUSINESS: 500000,
   MEDIUM_BUSINESS: 1000000,
   LARGE_BUSINESS: 1500000,
@@ -205,6 +211,7 @@ export const COMPANY_SIZE_FEE_KHR: Record<CompanySize, number> = {
 // company size already on the record, in Riel (KHR). Unpaid after
 // REAUDIT_DEADLINE_MS (7 days) the request is auto-rejected.
 export const REAUDIT_FEE_KHR: Record<CompanySize, number> = {
+  MICRO_BUSINESS: 100000,
   SMALL_BUSINESS: 250000,
   MEDIUM_BUSINESS: 500000,
   LARGE_BUSINESS: 750000,

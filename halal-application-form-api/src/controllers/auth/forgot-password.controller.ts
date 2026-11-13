@@ -47,7 +47,12 @@ export const forgotPassword = async (req: Request, res: Response) => {
       .replace(/\s+/g, "")
       .toLowerCase();
     const registeredEmail = String(applicant.email).toLowerCase();
-    if (suppliedUsername !== fullName && suppliedUsername !== registeredEmail) {
+    const registeredUsername = String(applicant.username ?? "").toLowerCase();
+    if (
+      suppliedUsername !== fullName &&
+      suppliedUsername !== registeredEmail &&
+      !(registeredUsername && suppliedUsername === registeredUsername)
+    ) {
       return genericOk();
     }
 

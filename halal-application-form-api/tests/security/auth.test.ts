@@ -54,6 +54,50 @@ describe("registration", () => {
   });
 });
 
+describe("username", () => {
+  it("is saved at registration and used to sign in, capitals ignored", async () => {
+    const res = await post("/v1/auth/register", registration({ username: "Sok.Dara" }));
+    expect(res.body.status).toBe(1);
+    const stored = await ApplicantModel.findOne({ email: "new@test.local" });
+    expect(stored?.username).toBe("Sok.Dara");
+    await ApplicantModel.updateOne({ _id: stored!._id }, { $set: { is_verified: true } });
+
+    for (const username of ["Sok.Dara", "sok.dara", " SOK.DARA "]) {
+      const login = await post("/v1/auth/login", { username, password: "Strong-Pass1!" });
+      expect(login.body.status).toBe(1);
+    }
+    expect((await post("/v1/auth/login", { username: "sok.dara", password: "nope" })).status).toBe(
+      401,
+    );
+    // An account's email still works too.
+    const byEmail = await post("/v1/auth/login", {
+      username: "new@test.local",
+      password: "Strong-Pass1!",
+    });
+    expect(byEmail.body.status).toBe(1);
+  });
+
+  it("is refused when taken (capitals ignored) or malformed", async () => {
+    await post("/v1/auth/register", registration({ username: "sokdara" }));
+
+    const taken = await post(
+      "/v1/auth/register",
+      registration({ email: "other@test.local", username: "SokDara" }),
+    );
+    expect(taken.body.status).not.toBe(1);
+    expect(taken.body.message).toMatch(/taken/i);
+
+    for (const username of ["ab", "has space", "a".repeat(31), "bad/char"]) {
+      const bad = await post(
+        "/v1/auth/register",
+        registration({ email: `x${username.length}@test.local`, username }),
+      );
+      expect(bad.body.status).not.toBe(1);
+    }
+    expect(await ApplicantModel.countDocuments()).toBe(1);
+  });
+});
+
 describe("login", () => {
   it("issues tokens for the right password and never returns the password hash", async () => {
     const { applicant } = await createApplicant();
@@ -63,6 +107,20 @@ describe("login", () => {
     expect(res.body.status).toBe(1);
     expect(res.body.token).toEqual(expect.any(String));
     expect(res.body.user).not.toHaveProperty("password");
+  });
+
+  it("signs in whatever the capital letters or spaces around the email", async () => {
+    const { applicant } = await createApplicant();
+    const typed = [applicant.email.toUpperCase(), ` ${applicant.email} `];
+    for (const email of typed) {
+      const res = await post("/v1/auth/login", { email, password: PASSWORD });
+      expect(res.body.status).toBe(1);
+    }
+    // ...but the password is still exact.
+    expect(
+      (await post("/v1/auth/login", { email: applicant.email, password: PASSWORD.toUpperCase() }))
+        .status,
+    ).toBe(401);
   });
 
   it("refuses a wrong password and a query object in place of the email", async () => {

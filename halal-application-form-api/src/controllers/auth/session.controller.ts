@@ -8,8 +8,16 @@ import { signAccessToken, signRefreshToken } from "./token.util";
 // controllers/external/sessions/session.controller.ts pattern.
 export const login = async (req: Request, res: Response) => {
   try {
-    const { email, password } = req.body;
-    const applicant = await ApplicantModel.findOne({ email }).select("+password");
+    const { password } = req.body;
+    // The username they registered with; an older account (no username) uses
+    // its email. Spaces around it and capital letters (a phone keyboard often
+    // capitalises the first one) don't matter.
+    const identifier = String(req.body.username ?? req.body.email ?? "").trim();
+    const applicant = await ApplicantModel.findOne({
+      $or: [{ username: identifier }, { email: identifier }],
+    })
+      .collation({ locale: "en", strength: 2 })
+      .select("+password");
     if (!applicant || !applicant.password) {
       return CommonUtil.fail(res, 0, "Invalid email or password", null, 401);
     }

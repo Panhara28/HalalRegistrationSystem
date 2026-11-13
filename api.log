@@ -1,0 +1,25 @@
+
+> halal-application-form-api@1.0.0 dev
+> tsc-watch -p . --onSuccess "node dist/server.js"
+
+[2J[3J[H11:36:18 AM - Starting compilation in watch mode...
+
+
+11:36:37 AM -[32m Found 0 errors. Watching for file changes.[39m
+[config] AUTH_DEBUG_CODES=true — OTPs and reset tokens are returned in API responses. Never enable this in production.
+◇ injected env (0) from .env // tip: ⌁ auth for agents [www.vestauth.com]
+(node:21392) [MONGOOSE] DeprecationWarning: Mongoose: the `strictQuery` option will be switched back to `false` by default in Mongoose 7. Use `mongoose.set('strictQuery', false);` if you want to prepare for this change. Or use `mongoose.set('strictQuery', true);` to suppress this warning.
+(Use `node --trace-deprecation ...` to show where the warning was created)
+MongoDB connected: halal_application_form
+[migrate] Database is up to date.
+halal-application-form-api listening on port 4000
+ValidationError: The 'X-Forwarded-For' header is set but the Express 'trust proxy' setting is false (default). This could indicate a misconfiguration which would prevent express-rate-limit from accurately identifying users. See https://express-rate-limit.github.io/ERR_ERL_UNEXPECTED_X_FORWARDED_FOR/ for more information.
+    at Object.xForwardedForHeader (D:\moc-project\HalalRegistrationSystem\halal-application-form-api\node_modules\express-rate-limit\dist\index.cjs:401:13)
+    at wrappedValidations.<computed> [as xForwardedForHeader] (D:\moc-project\HalalRegistrationSystem\halal-application-form-api\node_modules\express-rate-limit\dist\index.cjs:726:22)
+    at Object.keyGenerator (D:\moc-project\HalalRegistrationSystem\halal-application-form-api\node_modules\express-rate-limit\dist\index.cjs:836:20)
+    at D:\moc-project\HalalRegistrationSystem\halal-application-form-api\node_modules\express-rate-limit\dist\index.cjs:926:32
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    at async D:\moc-project\HalalRegistrationSystem\halal-application-form-api\node_modules\express-rate-limit\dist\index.cjs:879:5 {
+  code: 'ERR_ERL_UNEXPECTED_X_FORWARDED_FOR',
+  help: 'https://express-rate-limit.github.io/ERR_ERL_UNEXPECTED_X_FORWARDED_FOR/'
+}

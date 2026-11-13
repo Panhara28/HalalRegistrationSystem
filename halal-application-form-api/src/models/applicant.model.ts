@@ -10,6 +10,8 @@ export interface IApplicant {
   first_name_en: string;
   personal_code: string;
   email: string;
+  // Chosen at registration; what the applicant signs in with (email also works).
+  username?: string | null;
   password: string;
   mobile_phone: string;
   documents?: Array<object> | [];
@@ -36,6 +38,7 @@ const schema = new Schema(
     first_name_en: { type: String, trim: true, required: true },
     personal_code: { type: String, default: null },
     email: { type: String, required: true, unique: true },
+    username: { type: String, default: null, trim: true },
     password: { type: String, default: null, select: false },
     mobile_phone: { type: String, default: null },
     id: Number,
@@ -46,6 +49,16 @@ const schema = new Schema(
     reset_password_expires_at: { type: Date, default: null, select: false },
   },
   { timestamps: true },
+);
+
+// One account per username, ignoring capitals; older accounts have none.
+schema.index(
+  { username: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { username: { $type: "string" } },
+    collation: { locale: "en", strength: 2 },
+  },
 );
 
 export default model<ApplicantDocument>("applicants", schema, "applicants");

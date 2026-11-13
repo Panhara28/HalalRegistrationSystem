@@ -218,6 +218,7 @@ export function RegisterForm() {
         auth: false,
         body: JSON.stringify({
           email: form.email,
+          username: form.username.trim(),
           password: form.password,
           first_name_kh: form.first_name_kh,
           last_name_kh: form.last_name_kh,

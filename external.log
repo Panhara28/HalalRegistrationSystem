@@ -1,0 +1,22 @@
+
+> halal-application-form-external@0.1.0 dev
+> next dev -p 3001
+
+▲ Next.js 16.3.0 (Turbopack)
+- Local:         http://localhost:3001
+- Network:       http://192.168.56.1:3001
+- Environments: .env
+✓ Ready in 8.3s
+✓ Running next.config.ts took 282ms
+- Experiments (use with caution):
+  · proxyClientMaxBodySize: "12mb"
+
+○ Compiling /[locale] ...
+ GET /en 307 in 15.3s (next.js: 12.9s, proxy.ts: 22ms, generate-params: 1893ms, application-code: 518ms)
+ GET /en/auth/login 200 in 4.8s (next.js: 3.1s, proxy.ts: 16ms, generate-params: 1244ms, application-code: 411ms)
+ GET /favicon.ico 404 in 260ms (next.js: 9ms, generate-params: 25ms, application-code: 226ms)
+[browser] Image with src "/images/bg-test.jpg" has "fill" but is missing "sizes" prop. Please add it to improve page performance. Read more: https://nextjs.org/docs/api-reference/next/image#sizes
+[browser] Image with src "/moc-logo.png" has either width or height modified, but not the other. If you use CSS to change the size of your image, also include the styles 'width: "auto"' or 'height: "auto"' to maintain the aspect ratio.
+ GET /en/applications 200 in 4.5s (next.js: 1709ms, proxy.ts: 18ms, generate-params: 2.2s, application-code: 620ms)
+[browser] Image with src "/moc-logo.png" has either width or height modified, but not the other. If you use CSS to change the size of your image, also include the styles 'width: "auto"' or 'height: "auto"' to maintain the aspect ratio.
+ GET /en/applications/requests/new/new-halal-cert 200 in 2.9s (next.js: 2.8s, proxy.ts: 9ms, application-code: 88ms)

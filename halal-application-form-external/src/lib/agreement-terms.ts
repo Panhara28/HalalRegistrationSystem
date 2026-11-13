@@ -2,8 +2,8 @@
 // "កិច្ចព្រមព្រៀង សម្រាប់ការប្រើប្រាស់វិញ្ញាបនបត្របញ្ជាក់បច្ចេកទេសស្តង់ដាផលិតផលហាឡាលកម្ពុជា".
 // Party A (ភាគី ក) is the Cambodia Halal Product Inspection Committee, Party B
 // (ភាគី ខ) the certificate holder. Khmer only, as in the official document.
-// Only the title and the articles are shown (no royal heading, preamble or
-// signature block).
+// Shown: the title, the opening paragraph that names the two parties (with its
+// blanks), and the articles (no royal heading or signature block).
 //
 // Transcribed from images of the original: proofread it against the original
 // before relying on any wording. Edit the text here only.
@@ -26,7 +26,24 @@ export type AgreementArticle = {
 
 export const AGREEMENT = {
   title: "កិច្ចព្រមព្រៀង",
-  subtitle: "សម្រាប់ការប្រើប្រាស់វិញ្ញាបនបត្របញ្ជាក់បច្ចេកទេសស្តង់ដាផលិតផលហាឡាលកម្ពុជា",
+  subtitle: "សម្រាប់ការប្រើវិញ្ញាបនបត្របញ្ជាក់បច្ចេកទេសស្តង់ដាផលិតផលហាឡាលកម្ពុជា",
+  // The opening paragraph: plain text and { blank } slots the dialog fills in
+  // (party B's name, the certificate's number and dates once known; dotted
+  // otherwise). Party A's address is left dotted, as in the original.
+  preamble: [
+    "កិច្ចព្រមព្រៀងនេះធ្វើឡើងរវាង គណៈកម្មាធិការត្រួតពិនិត្យផលិតផលហាឡាលកម្ពុជា «គ.ត.ផ.ហ.ក.» ដែលមានអាសយដ្ឋាននៅ",
+    { blank: "address" },
+    "ហៅថាភាគី (ក) និងភាគីម្ខាងទៀតគឺ",
+    { blank: "party" },
+    "ដែលបានទទួលវិញ្ញាបនបត្របញ្ជាក់បច្ចេកទេសស្តង់ដាផលិតផលហាឡាលកម្ពុជា លេខ:",
+    { blank: "certNo" },
+    "ចេញ",
+    { blank: "from" },
+    "មានសុពលភាពដល់",
+    { blank: "to" },
+    "ហៅថាភាគី (ខ)។",
+  ] as Array<string | { blank: "address" | "party" | "certNo" | "from" | "to" }>,
+  agree: "ភាគីទាំងពីរយល់ព្រមអនុវត្តតាមប្រការនៃកិច្ចព្រមព្រៀង ដូចខាងក្រោម៖",
   articles: [
     {
       no: "ប្រការ ១",

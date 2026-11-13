@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { apiFetch } from "@/lib/api";
+import { useLocale } from "@/components/locale-provider";
 import {
   RecordsByStatus,
   RequestsByBusinessType,
@@ -44,6 +45,7 @@ type Row = {
 const STATUS_CARDS: Array<{
   key: string;
   label: string;
+  labelKm: string;
   icon: React.ComponentType<any>;
   iconClass: string;
   boxClass: string;
@@ -51,6 +53,7 @@ const STATUS_CARDS: Array<{
   {
     key: "REQUEST",
     label: "Request",
+    labelKm: "សំណើ",
     icon: Clock,
     iconClass: "text-blue-600",
     boxClass: "bg-blue-50",
@@ -58,6 +61,7 @@ const STATUS_CARDS: Array<{
   {
     key: "REVIEWING",
     label: "In Review",
+    labelKm: "កំពុងត្រួតពិនិត្យ",
     icon: ShieldCheck,
     iconClass: "text-purple-600",
     boxClass: "bg-purple-50",
@@ -65,6 +69,7 @@ const STATUS_CARDS: Array<{
   {
     key: "APPROVED",
     label: "Approved",
+    labelKm: "បានអនុម័ត",
     icon: CheckCircle2,
     iconClass: "text-green-600",
     boxClass: "bg-green-50",
@@ -72,6 +77,7 @@ const STATUS_CARDS: Array<{
   {
     key: "REJECTED",
     label: "Rejected",
+    labelKm: "បានបដិសេធ",
     icon: XCircle,
     iconClass: "text-red-600",
     boxClass: "bg-red-50",
@@ -99,14 +105,28 @@ function resolveStatusLabel(value: string) {
   return upper.charAt(0) + upper.slice(1).toLowerCase();
 }
 
-function formatDateLabel(value: string | null | undefined) {
+// Khmer status names for the badges (the English label is the key).
+const STATUS_LABELS_KM: Record<string, string> = {
+  Draft: "សេចក្តីព្រាង",
+  Request: "សំណើ",
+  Reviewing: "កំពុងត្រួតពិនិត្យ",
+  Approved: "បានអនុម័ត",
+  Returned: "បានបញ្ជូនត្រឡប់",
+  Rejected: "បានបដិសេធ",
+};
+
+function formatDateLabel(value: string | null | undefined, km = false) {
   if (!value) return "N/A";
   const parsed = new Date(value);
   if (Number.isNaN(parsed.getTime())) return "N/A";
-  return parsed.toLocaleDateString("en-GB", { day: "2-digit", month: "2-digit", year: "numeric" });
+  return parsed.toLocaleDateString(km ? "km-KH" : "en-GB", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  });
 }
 
-function buildRows(kind: Kind, list: any[]): Row[] {
+function buildRows(kind: Kind, list: any[], km = false): Row[] {
   return list.map((item: any) => {
     const submittedAt = item?.submitted_at || item?.createdAt || "";
     return {
@@ -116,7 +136,7 @@ function buildRows(kind: Kind, list: any[]): Row[] {
       nameKh: String(item?.name_kh || "N/A"),
       nameEn: String(item?.name_en || "N/A"),
       submittedAt: submittedAt ? String(submittedAt) : "",
-      submittedLabel: formatDateLabel(submittedAt),
+      submittedLabel: formatDateLabel(submittedAt, km),
       status: resolveStatusLabel(String(item?.status || "")),
     };
   });
@@ -127,13 +147,13 @@ const RECENT_REQUESTS = 8;
 // The periods the totals and status cards can cover, counted back from now
 // by submitted date.
 const TIMEFRAMES = [
-  { value: "1d", label: "1 Day" },
-  { value: "7d", label: "7 Days" },
-  { value: "30d", label: "30 Days" },
-  { value: "3m", label: "3M" },
-  { value: "6m", label: "6M" },
-  { value: "9m", label: "9M" },
-  { value: "1y", label: "1Y" },
+  { value: "1d", label: "1 Day", labelKm: "១ ថ្ងៃ" },
+  { value: "7d", label: "7 Days", labelKm: "៧ ថ្ងៃ" },
+  { value: "30d", label: "30 Days", labelKm: "៣០ ថ្ងៃ" },
+  { value: "3m", label: "3M", labelKm: "៣ ខែ" },
+  { value: "6m", label: "6M", labelKm: "៦ ខែ" },
+  { value: "9m", label: "9M", labelKm: "៩ ខែ" },
+  { value: "1y", label: "1Y", labelKm: "១ ឆ្នាំ" },
 ] as const;
 type Timeframe = (typeof TIMEFRAMES)[number]["value"];
 type Range = { timeframe: Timeframe | "custom"; start: Date; end: Date };
@@ -201,6 +221,9 @@ function customRange(startDay: string, endDay: string): Range | null {
 
 export default function Dashboard() {
   const router = useRouter();
+  const km = useLocale().locale === "km";
+  // Khmer numerals in the Khmer language.
+  const num = (value: number) => value.toLocaleString(km ? "km-KH" : "en-US");
   const [totalApplications, setTotalApplications] = useState(0);
   const [totalRequests, setTotalRequests] = useState(0);
   // Certificates issued in the period, by kind (see the API's issuedCertificateTally).
@@ -212,7 +235,8 @@ export default function Dashboard() {
     unit: "hour",
     points: [],
   });
-  const [recentRequests, setRecentRequests] = useState<Row[]>([]);
+  const [recentList, setRecentList] = useState<any[]>([]);
+  const recentRequests = buildRows("requests", recentList, km);
   const [isLoading, setIsLoading] = useState(true);
   const [isRangeLoading, setIsRangeLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -296,7 +320,7 @@ export default function Dashboard() {
         );
         if (!isMounted) return;
         const list = Array.isArray(recent.data?.requests) ? recent.data.requests : [];
-        setRecentRequests(buildRows("requests", list));
+        setRecentList(list);
       } catch (err) {
         if (!isMounted) return;
         setLoadError((err as Error)?.message || "Unable to load dashboard data.");
@@ -316,15 +340,19 @@ export default function Dashboard() {
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold text-gray-900">Dashboard</h1>
+          <h1 className="text-2xl font-semibold text-gray-900">
+            {km ? "ផ្ទាំងគ្រប់គ្រង" : "Dashboard"}
+          </h1>
           <p className="text-sm text-gray-500">
-            Overview of halal certificate applications and requests.
+            {km
+              ? "ទិដ្ឋភាពទូទៅនៃពាក្យស្នើសុំ និងសំណើវិញ្ញាបនបត្រហាឡាល។"
+              : "Overview of halal certificate applications and requests."}
           </p>
         </div>
         <div className="space-y-1 sm:text-right">
           <div
             role="group"
-            aria-label="Timeframe"
+            aria-label={km ? "រយៈពេល" : "Timeframe"}
             className="inline-flex rounded-lg border border-gray-200 bg-white p-1 shadow-sm"
           >
             {TIMEFRAMES.map((item) => (
@@ -339,7 +367,7 @@ export default function Dashboard() {
                     : "text-gray-600 hover:bg-gray-100"
                 }`}
               >
-                {item.label}
+                {km ? item.labelKm : item.label}
               </button>
             ))}
             <button
@@ -352,14 +380,14 @@ export default function Dashboard() {
                   : "text-gray-600 hover:bg-gray-100"
               }`}
             >
-              Custom
+              {km ? "ផ្ទាល់ខ្លួន" : "Custom"}
             </button>
           </div>
           {range.timeframe === "custom" ? (
             <div className="flex flex-wrap items-center gap-2 text-xs text-gray-500 sm:justify-end">
               <input
                 type="date"
-                aria-label="Start date"
+                aria-label={km ? "ថ្ងៃចាប់ផ្តើម" : "Start date"}
                 value={customStart}
                 max={customEnd || undefined}
                 onChange={(e) => {
@@ -371,7 +399,7 @@ export default function Dashboard() {
               <span>–</span>
               <input
                 type="date"
-                aria-label="End date"
+                aria-label={km ? "ថ្ងៃបញ្ចប់" : "End date"}
                 value={customEnd}
                 min={customStart || undefined}
                 onChange={(e) => {
@@ -384,8 +412,8 @@ export default function Dashboard() {
           ) : (
             // The dates come from the viewer's clock, which can differ from the server's.
             <p className="text-xs text-gray-500" suppressHydrationWarning>
-              {formatDateLabel(range.start.toISOString())} –{" "}
-              {formatDateLabel(range.end.toISOString())}
+              {formatDateLabel(range.start.toISOString(), km)} –{" "}
+              {formatDateLabel(range.end.toISOString(), km)}
             </p>
           )}
         </div>
@@ -403,9 +431,11 @@ export default function Dashboard() {
             <FileText className="h-5 w-5 text-blue-600" />
           </div>
           <div>
-            <p className="text-sm text-gray-500">Total Applications</p>
+            <p className="text-sm text-gray-500">
+              {km ? "ពាក្យស្នើសុំសរុប" : "Total Applications"}
+            </p>
             <p className="text-2xl font-semibold text-gray-900">
-              {isRangeLoading ? "—" : totalApplications}
+              {isRangeLoading ? "—" : num(totalApplications)}
             </p>
           </div>
         </div>
@@ -414,9 +444,9 @@ export default function Dashboard() {
             <ClipboardList className="h-5 w-5 text-teal-600" />
           </div>
           <div>
-            <p className="text-sm text-gray-500">Total Requests</p>
+            <p className="text-sm text-gray-500">{km ? "សំណើសរុប" : "Total Requests"}</p>
             <p className="text-2xl font-semibold text-gray-900">
-              {isRangeLoading ? "—" : totalRequests}
+              {isRangeLoading ? "—" : num(totalRequests)}
             </p>
           </div>
         </div>
@@ -425,14 +455,22 @@ export default function Dashboard() {
             <FileBadge className="h-5 w-5 text-emerald-600" />
           </div>
           <div>
-            <p className="text-sm text-gray-500">Total Issued Certificates</p>
+            <p className="text-sm text-gray-500">
+              {km ? "វិញ្ញាបនបត្រដែលបានចេញសរុប" : "Total Issued Certificates"}
+            </p>
             <p className="text-2xl font-semibold text-gray-900">
-              {isRangeLoading ? "—" : issued.total}
+              {isRangeLoading ? "—" : num(issued.total)}
             </p>
             <p className="mt-0.5 flex flex-wrap gap-x-3 text-xs text-gray-500">
-              <span>New {isRangeLoading ? "—" : issued.new}</span>
-              <span>Renewal {isRangeLoading ? "—" : issued.renewal}</span>
-              <span>Amendment {isRangeLoading ? "—" : issued.amendment}</span>
+              <span>
+                {km ? "ថ្មី" : "New"} {isRangeLoading ? "—" : num(issued.new)}
+              </span>
+              <span>
+                {km ? "បន្តសុពលភាព" : "Renewal"} {isRangeLoading ? "—" : num(issued.renewal)}
+              </span>
+              <span>
+                {km ? "កែប្រែ" : "Amendment"} {isRangeLoading ? "—" : num(issued.amendment)}
+              </span>
             </p>
           </div>
         </div>
@@ -456,9 +494,9 @@ export default function Dashboard() {
                   >
                     <card.icon className={`h-4.5 w-4.5 ${card.iconClass}`} />
                   </div>
-                  <p className="text-xs text-gray-500">{card.label}</p>
+                  <p className="text-xs text-gray-500">{km ? card.labelKm : card.label}</p>
                   <p className="text-xl font-semibold text-gray-900">
-                    {isRangeLoading ? "—" : (statusCounts[card.key] ?? 0)}
+                    {isRangeLoading ? "—" : num(statusCounts[card.key] ?? 0)}
                   </p>
                 </div>
               ))}
@@ -492,29 +530,31 @@ export default function Dashboard() {
 
       <div className="rounded-xl border border-gray-200 bg-white shadow-sm">
         <div className="flex items-center justify-between border-b border-gray-100 px-5 py-4">
-          <h2 className="text-sm font-semibold text-gray-900">Recent Requests</h2>
+          <h2 className="text-sm font-semibold text-gray-900">
+            {km ? "សំណើថ្មីៗ" : "Recent Requests"}
+          </h2>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="bg-gray-50 text-xs font-semibold text-gray-500">
               <tr>
-                <th className="px-4 py-3 text-left">Registration No.</th>
-                <th className="px-4 py-3 text-left">Company</th>
-                <th className="px-4 py-3 text-left">Status</th>
-                <th className="px-4 py-3 text-left">Submitted At</th>
+                <th className="px-4 py-3 text-left">{km ? "លេខចុះបញ្ជី" : "Registration No."}</th>
+                <th className="px-4 py-3 text-left">{km ? "ក្រុមហ៊ុន" : "Company"}</th>
+                <th className="px-4 py-3 text-left">{km ? "ស្ថានភាព" : "Status"}</th>
+                <th className="px-4 py-3 text-left">{km ? "ដាក់ស្នើនៅ" : "Submitted At"}</th>
               </tr>
             </thead>
             <tbody>
               {isLoading ? (
                 <tr>
                   <td colSpan={4} className="px-4 py-10 text-center text-gray-500">
-                    Loading...
+                    {km ? "កំពុងផ្ទុក..." : "Loading..."}
                   </td>
                 </tr>
               ) : recentRequests.length === 0 ? (
                 <tr>
                   <td colSpan={4} className="px-4 py-10 text-center text-gray-500">
-                    No requests found.
+                    {km ? "រកមិនឃើញសំណើទេ។" : "No requests found."}
                   </td>
                 </tr>
               ) : (
@@ -534,14 +574,16 @@ export default function Dashboard() {
                   >
                     <td className="px-4 py-3 font-medium text-gray-900">{row.singleId}</td>
                     <td className="px-4 py-3 text-gray-700">
-                      <span className="block max-w-[220px] truncate">{row.nameEn}</span>
+                      <span className="block max-w-[220px] truncate">
+                        {km && row.nameKh !== "N/A" ? row.nameKh : row.nameEn}
+                      </span>
                     </td>
                     <td className="px-4 py-3">
                       <Badge
                         variant="outline"
                         className={`border-transparent ${statusStyles[row.status] || "bg-gray-100 text-gray-700"}`}
                       >
-                        {row.status}
+                        {km ? (STATUS_LABELS_KM[row.status] ?? row.status) : row.status}
                       </Badge>
                     </td>
                     <td className="px-4 py-3 text-gray-500">{row.submittedLabel}</td>

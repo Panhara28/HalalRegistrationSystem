@@ -1833,6 +1833,8 @@ export default function ApplicationDetail({
         mode="view"
         validityYears={reference.tb_business_type === "Slaughterhouse" ? 1 : 2}
         startDate={certificateIssuedAt}
+        companyName={request.name_kh || request.name_en}
+        certificateNo={request.cert_id}
         onClose={() => setAgreementOpen(false)}
       />
 

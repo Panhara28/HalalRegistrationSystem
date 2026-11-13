@@ -24,7 +24,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { apiFetch, type ApiEnvelope } from "@/lib/api";
-import { showErrorToast } from "@/lib/toast";
+import { showErrorToast, showSuccessToast } from "@/lib/toast";
 import {
   getHalalCertSteps,
   getDocumentItems,
@@ -80,14 +80,16 @@ const TITLE_KEYS: Record<HalalRequestType, string> = {
 // Mirrors the API's HALAL_CERT_BASE_FEE_KHR / COMPANY_SIZE_FEE_KHR
 // (utils/constants.ts) — for display only; the API computes and stores the
 // real total when the applicant's choice is submitted.
-type CompanySize = "SMALL_BUSINESS" | "MEDIUM_BUSINESS" | "LARGE_BUSINESS";
+type CompanySize = "MICRO_BUSINESS" | "SMALL_BUSINESS" | "MEDIUM_BUSINESS" | "LARGE_BUSINESS";
 const CERT_BASE_FEE_KHR = 0;
 const COMPANY_SIZE_FEE_KHR: Record<CompanySize, number> = {
+  MICRO_BUSINESS: 200000,
   SMALL_BUSINESS: 500000,
   MEDIUM_BUSINESS: 1000000,
   LARGE_BUSINESS: 1500000,
 };
 const COMPANY_SIZE_LABEL: Record<CompanySize, { km: string; en: string }> = {
+  MICRO_BUSINESS: { km: "សហគ្រាសធុនមីក្រូ", en: "Micro Enterprise" },
   SMALL_BUSINESS: { km: "សិប្បកម្ម អាជីវកម្មខ្នាតតូច", en: "Small Industry/Business" },
   MEDIUM_BUSINESS: { km: "សិប្បកម្ម អាជីវកម្មខ្នាតមធ្យម", en: "Medium Industry/Business" },
   LARGE_BUSINESS: { km: "សិប្បកម្ម អាជីវកម្មខ្នាតធំ", en: "Large Industry/Business" },
@@ -346,6 +348,7 @@ export default function HalalCertForm({
         if (!data) return;
         setDraftRequestId(data._id);
         if (
+          data.company_size === "MICRO_BUSINESS" ||
           data.company_size === "SMALL_BUSINESS" ||
           data.company_size === "MEDIUM_BUSINESS" ||
           data.company_size === "LARGE_BUSINESS"
@@ -987,6 +990,7 @@ export default function HalalCertForm({
       const requestId = (draftResult as ApiEnvelope<{ _id: string }>).data?._id;
       if (!requestId) throw new Error("Draft request was not created.");
       setDraftRequestId(requestId);
+      clearAutosave();
       sessionStorage.setItem(
         "app_toast",
         locale === "km" ? "បានរក្សាទុកសេចក្តីព្រាងដោយជោគជ័យ" : "Draft saved successfully",
@@ -1102,6 +1106,7 @@ export default function HalalCertForm({
         "app_toast",
         locale === "km" ? "សំណើត្រូវបានដាក់ស្នើដោយជោគជ័យ!" : "Request submitted successfully!",
       );
+      clearAutosave();
       window.location.href = `/${locale}/applications/${requestId}`;
     } catch (err) {
       showErrorToast(err instanceof Error ? err.message : "Unable to submit request.");
@@ -1120,6 +1125,7 @@ export default function HalalCertForm({
         "app_toast",
         locale === "km" ? "សំណើត្រូវបានដាក់ស្នើដោយជោគជ័យ!" : "Request submitted successfully!",
       );
+      clearAutosave();
       window.location.href = `/${locale}/applications/${payingRequestId}`;
     } catch (err) {
       showErrorToast(err instanceof Error ? err.message : "Unable to confirm payment.");
@@ -1140,6 +1146,7 @@ export default function HalalCertForm({
         "app_toast",
         locale === "km" ? "សំណើត្រូវបានដាក់ស្នើដោយជោគជ័យ!" : "Request submitted successfully!",
       );
+      clearAutosave();
       window.location.href = `/${locale}/applications/${payingRequestId}`;
     } catch (err) {
       showErrorToast(err instanceof Error ? err.message : "Unable to submit request.");
@@ -1162,9 +1169,161 @@ export default function HalalCertForm({
       } catch {
         // The request page shows its real state either way.
       }
+      clearAutosave();
       window.location.href = `/${locale}/applications/${payingRequestId}`;
     }
   };
+
+  // ----------------------------------------------------------------- autosave
+  // What the applicant types (and the files they have uploaded: those are saved
+  // as references inside the sections) is kept in this browser as they go, so an
+  // accidental refresh doesn't lose it. After a refresh it comes back by itself;
+  // when the form is opened again later, a notice offers to restore it. It is
+  // cleared once the request is saved as a draft or submitted.
+  const autosaveKey = `halal_form_autosave:${requestType}:${
+    draftId ?? (isResubmit ? "resubmit" : "new")
+  }:${amendCertificateId ?? ""}`;
+  type AutosaveSnapshot = {
+    savedAt: number;
+    sectionData: Record<string, Record<string, string>>;
+    companySize: CompanySize | "";
+    applicantType: ApplicantType | "";
+    certificateNo: string;
+    section: AmendSection | null;
+    openStep: number;
+  };
+  const [autosaved, setAutosaved] = useState<AutosaveSnapshot | null>(null);
+  const autosaveReady = useRef(false);
+  const interacted = useRef(false);
+  // Was this page open (and never closed by navigating away) when it loaded? Then
+  // it is a refresh, not a new visit. Read once, before the marker is set.
+  const wasOpen = useRef<boolean | null>(null);
+  if (wasOpen.current === null) {
+    try {
+      wasOpen.current = sessionStorage.getItem(`${autosaveKey}:open`) === "1";
+    } catch {
+      wasOpen.current = false;
+    }
+  }
+  const readAutosave = (): AutosaveSnapshot | null => {
+    try {
+      const raw = localStorage.getItem(autosaveKey);
+      if (!raw) return null;
+      const snap = JSON.parse(raw) as AutosaveSnapshot;
+      if (!snap?.sectionData || Date.now() - snap.savedAt > 7 * 24 * 60 * 60 * 1000) {
+        localStorage.removeItem(autosaveKey);
+        return null;
+      }
+      return snap;
+    } catch {
+      return null;
+    }
+  };
+  const clearAutosave = () => {
+    try {
+      localStorage.removeItem(autosaveKey);
+    } catch {
+      /* private mode: nothing was kept */
+    }
+  };
+  const restoreAutosave = async (snap: AutosaveSnapshot) => {
+    if (snap.certificateNo && !isNew && !draftId) {
+      // Rebuilds what a certificate pick sets up (the baseline, its name).
+      await handleCertificateChange(snap.certificateNo);
+    } else if (snap.certificateNo) {
+      setCertificateNo(snap.certificateNo);
+    }
+    if (snap.section) setSection(snap.section);
+    setSectionData(snap.sectionData);
+    if (snap.companySize) {
+      setCompanySize(snap.companySize);
+      setCompanySizeTouched(true);
+    }
+    if (snap.applicantType) setApplicantType(snap.applicantType);
+    setOpenStep(snap.openStep);
+    setAutosaved(null);
+  };
+
+  // On opening: a refresh restores by itself; otherwise offer it.
+  const draftLoadStarted = useRef(false);
+  useEffect(() => {
+    if (autosaveReady.current) return;
+    if (draftId && !draftLoadStarted.current) {
+      // Wait for the saved draft to load first; the typed changes go on top of it.
+      if (draftLoading) draftLoadStarted.current = true;
+      return;
+    }
+    if (draftLoading) return;
+    autosaveReady.current = true;
+    const snap = readAutosave();
+    if (!snap) return;
+    if (wasOpen.current) {
+      void restoreAutosave(snap).then(() =>
+        showSuccessToast(
+          locale === "km"
+            ? "បានស្តារទិន្នន័យដែលអ្នកបានបញ្ចូលមកវិញ"
+            : "Your unsaved input was restored",
+        ),
+      );
+    } else {
+      setAutosaved(snap);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draftLoading]);
+
+  // Mark the page as open (cleared when the applicant leaves it normally) and
+  // note when they type or pick something.
+  useEffect(() => {
+    const marker = `${autosaveKey}:open`;
+    try {
+      sessionStorage.setItem(marker, "1");
+    } catch {}
+    const touch = () => {
+      interacted.current = true;
+    };
+    document.addEventListener("input", touch, true);
+    document.addEventListener("change", touch, true);
+    return () => {
+      document.removeEventListener("input", touch, true);
+      document.removeEventListener("change", touch, true);
+      try {
+        sessionStorage.removeItem(marker);
+      } catch {}
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Keep the latest input, a moment after each change.
+  useEffect(() => {
+    if (!autosaveReady.current) return;
+    if (!interacted.current && !companySizeTouched) return;
+    const timer = setTimeout(() => {
+      const snapshot: AutosaveSnapshot = {
+        savedAt: Date.now(),
+        sectionData,
+        companySize,
+        applicantType,
+        certificateNo,
+        section,
+        openStep,
+      };
+      try {
+        localStorage.setItem(autosaveKey, JSON.stringify(snapshot));
+      } catch {
+        /* storage full or blocked: carry on without it */
+      }
+    }, 800);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    sectionData,
+    companySize,
+    applicantType,
+    certificateNo,
+    openStep,
+    section,
+    companySizeTouched,
+  ]);
 
   if (draftLoading) {
     return (
@@ -2016,6 +2175,34 @@ export default function HalalCertForm({
 
   return (
     <div className="space-y-4">
+      {autosaved && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-5 py-3 text-sm text-amber-900">
+          <span>
+            {locale === "km"
+              ? `អ្នកមានទិន្នន័យដែលមិនទាន់បានរក្សាទុកពី ${new Date(autosaved.savedAt).toLocaleString("km-KH")}។`
+              : `You have unsaved input from ${new Date(autosaved.savedAt).toLocaleString("en-GB")}.`}
+          </span>
+          <span className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => void restoreAutosave(autosaved)}
+              className="rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-amber-700"
+            >
+              {locale === "km" ? "ស្តារមកវិញ" : "Restore"}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                clearAutosave();
+                setAutosaved(null);
+              }}
+              className="rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-xs font-medium text-amber-800 hover:bg-amber-100"
+            >
+              {locale === "km" ? "លុបចោល" : "Discard"}
+            </button>
+          </span>
+        </div>
+      )}
       <div className="bg-white rounded-xl border border-slate-200 shadow-sm px-5 py-4">
         <div className="flex items-center justify-between mb-2">
           <button
@@ -2174,47 +2361,70 @@ export default function HalalCertForm({
                     <div
                       role="radiogroup"
                       aria-required="true"
-                      className="grid grid-cols-1 gap-4 sm:grid-cols-3"
+                      className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"
                     >
-                      {(["SMALL_BUSINESS", "MEDIUM_BUSINESS", "LARGE_BUSINESS"] as const).map(
-                        (size) => (
-                          <button
-                            key={size}
-                            type="button"
-                            role="radio"
-                            aria-checked={companySize === size}
-                            onClick={() => {
-                              setCompanySize(size);
-                              setCompanySizeTouched(true);
-                            }}
+                      {(
+                        [
+                          "MICRO_BUSINESS",
+                          "SMALL_BUSINESS",
+                          "MEDIUM_BUSINESS",
+                          "LARGE_BUSINESS",
+                        ] as const
+                      ).map((size) => (
+                        <button
+                          key={size}
+                          type="button"
+                          role="radio"
+                          aria-checked={companySize === size}
+                          onClick={() => {
+                            setCompanySize(size);
+                            setCompanySizeTouched(true);
+                          }}
+                          className={cn(
+                            "flex items-start gap-3.5 rounded-xl border px-5 py-5 text-left text-base transition-colors",
+                            companySize === size
+                              ? "border-blue-500 bg-blue-50 ring-1 ring-blue-500"
+                              : "border-gray-200 bg-white hover:border-gray-300",
+                          )}
+                        >
+                          <span
                             className={cn(
-                              "flex items-start gap-3.5 rounded-xl border px-5 py-5 text-left text-base transition-colors",
-                              companySize === size
-                                ? "border-blue-500 bg-blue-50 ring-1 ring-blue-500"
-                                : "border-gray-200 bg-white hover:border-gray-300",
+                              "mt-1 flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full border-2",
+                              companySize === size ? "border-blue-600" : "border-gray-300",
                             )}
                           >
-                            <span
-                              className={cn(
-                                "mt-1 flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full border-2",
-                                companySize === size ? "border-blue-600" : "border-gray-300",
-                              )}
-                            >
-                              {companySize === size && (
-                                <span className="h-2.5 w-2.5 rounded-full bg-blue-600" />
-                              )}
-                            </span>
-                            <span>
-                              <p className="text-lg font-medium text-gray-900">
-                                {COMPANY_SIZE_LABEL[size][locale === "km" ? "km" : "en"]}
-                              </p>
-                              <p className="mt-2 text-2xl font-bold text-blue-700">
-                                {COMPANY_SIZE_FEE_KHR[size].toLocaleString()}៛
-                              </p>
-                            </span>
-                          </button>
-                        ),
-                      )}
+                            {companySize === size && (
+                              <span className="h-2.5 w-2.5 rounded-full bg-blue-600" />
+                            )}
+                          </span>
+                          <span>
+                            <p className="text-lg font-medium text-gray-900">
+                              {COMPANY_SIZE_LABEL[size][locale === "km" ? "km" : "en"]}
+                            </p>
+                            <p className="mt-2 text-2xl font-bold text-blue-700">
+                              {COMPANY_SIZE_FEE_KHR[size].toLocaleString()}៛
+                            </p>
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                    {/* The notes printed under the fee table (Khmer, as in the original). */}
+                    <div className="mt-5 space-y-1.5 text-sm leading-7 text-slate-700">
+                      <p className="font-bold">កំណត់សម្គាល់៖</p>
+                      <p className="flex gap-2">
+                        <span className="flex-shrink-0 font-medium">១-</span>
+                        <span>
+                          ការកំណត់ អាជីវកម្មខ្នាតតូច អាជីវកម្មខ្នាតមធ្យម និងអាជីវកម្មខ្នាតធំ
+                          អនុលោមតាមចំណាត់ថ្នាក់ប្រភេទពន្ធ ដែលចែងក្នុងបណ្ណពន្ធប៉ាត់ង់។
+                        </span>
+                      </p>
+                      <p className="flex gap-2">
+                        <span className="flex-shrink-0 font-medium">២-</span>
+                        <span>
+                          សហគ្រាសធុនមីក្រូ
+                          សំដៅដល់សហគ្រាសពាណិជ្ជកម្មដែលត្រូវធ្វើចំណាត់ថ្នាក់ជាសហគ្រាសធុនមីក្រូតាមបទប្បញ្ញត្តិជាធរមាន។
+                        </span>
+                      </p>
                     </div>
                     {companySizeTouched && !companySize && (
                       <p className="mt-2 text-xs text-red-600">
@@ -2368,6 +2578,7 @@ export default function HalalCertForm({
         open={agreementOpen}
         submitting={isSubmitting}
         validityYears={getField("F", "tb_business_type") === "Slaughterhouse" ? 1 : 2}
+        companyName={getField("B", "ci_company_name")}
         onClose={() => setAgreementOpen(false)}
         onAgree={() => void submitAfterAgreement()}
       />

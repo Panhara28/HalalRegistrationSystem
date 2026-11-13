@@ -7,6 +7,7 @@ import * as ForgotPasswordController from "../../controllers/auth/forgot-passwor
 import {
   registerValidateRules,
   loginValidateRules,
+  applicantLoginValidateRules,
   mocOauthCallbackValidateRules,
 } from "../../middleware/validations/auth.validator.rule";
 
@@ -25,7 +26,7 @@ const routes: Route[] = [
   {
     path: "/auth/login",
     method: "post",
-    validators: loginValidateRules,
+    validators: applicantLoginValidateRules,
     handler: SessionController.login,
   },
   // Internal admin/reviewer login — separate collection (user.model.ts),

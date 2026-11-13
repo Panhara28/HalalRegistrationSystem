@@ -509,12 +509,14 @@ function formatPaymentAmount(amount?: number | null, currency?: string | null) {
 // real total when Approve is submitted.
 const CERT_BASE_FEE_KHR = 0;
 const COMPANY_SIZE_FEE_KHR = {
+  MICRO_BUSINESS: 200000,
   SMALL_BUSINESS: 500000,
   MEDIUM_BUSINESS: 1000000,
   LARGE_BUSINESS: 1500000,
 } as const;
-type CompanySize = "SMALL_BUSINESS" | "MEDIUM_BUSINESS" | "LARGE_BUSINESS";
+type CompanySize = "MICRO_BUSINESS" | "SMALL_BUSINESS" | "MEDIUM_BUSINESS" | "LARGE_BUSINESS";
 const COMPANY_SIZE_LABEL: Record<CompanySize, { km: string; en: string }> = {
+  MICRO_BUSINESS: { km: "សហគ្រាសធុនមីក្រូ", en: "Micro Enterprise" },
   SMALL_BUSINESS: { km: "សិប្បកម្ម អាជីវកម្មខ្នាតតូច", en: "Small Industry/Business" },
   MEDIUM_BUSINESS: { km: "សិប្បកម្ម អាជីវកម្មខ្នាតមធ្យម", en: "Medium Industry/Business" },
   LARGE_BUSINESS: { km: "សិប្បកម្ម អាជីវកម្មខ្នាតធំ", en: "Large Industry/Business" },
@@ -3812,28 +3814,33 @@ export default function RecordDetail({ kind, id }: { kind: Kind; id: string }) {
                   <span className="text-red-500">*</span>
                 </Label>
                 <div className="grid grid-cols-2 gap-2">
-                  {(["SMALL_BUSINESS", "MEDIUM_BUSINESS", "LARGE_BUSINESS"] as const).map(
-                    (size) => (
-                      <button
-                        key={size}
-                        type="button"
-                        onClick={() => setCompanySize(size)}
-                        className={cn(
-                          "rounded-lg border px-3 py-2.5 text-left text-sm transition-colors",
-                          companySize === size
-                            ? "border-green-500 bg-green-50 ring-1 ring-green-500"
-                            : "border-gray-200 bg-white hover:border-gray-300",
-                        )}
-                      >
-                        <p className="font-medium text-gray-900">
-                          {COMPANY_SIZE_LABEL[size][locale === "km" ? "km" : "en"]}
-                        </p>
-                        <p className="mt-1 font-semibold text-[#2F6D83]">
-                          {COMPANY_SIZE_FEE_KHR[size].toLocaleString()}៛
-                        </p>
-                      </button>
-                    ),
-                  )}
+                  {(
+                    [
+                      "MICRO_BUSINESS",
+                      "SMALL_BUSINESS",
+                      "MEDIUM_BUSINESS",
+                      "LARGE_BUSINESS",
+                    ] as const
+                  ).map((size) => (
+                    <button
+                      key={size}
+                      type="button"
+                      onClick={() => setCompanySize(size)}
+                      className={cn(
+                        "rounded-lg border px-3 py-2.5 text-left text-sm transition-colors",
+                        companySize === size
+                          ? "border-green-500 bg-green-50 ring-1 ring-green-500"
+                          : "border-gray-200 bg-white hover:border-gray-300",
+                      )}
+                    >
+                      <p className="font-medium text-gray-900">
+                        {COMPANY_SIZE_LABEL[size][locale === "km" ? "km" : "en"]}
+                      </p>
+                      <p className="mt-1 font-semibold text-[#2F6D83]">
+                        {COMPANY_SIZE_FEE_KHR[size].toLocaleString()}៛
+                      </p>
+                    </button>
+                  ))}
                 </div>
                 {companySize ? (
                   <p className="text-xs text-gray-500">

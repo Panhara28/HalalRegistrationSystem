@@ -32,12 +32,12 @@ export function LoginForm() {
     setError(null);
 
     try {
-      // The real API authenticates applicants by email, not username — the
-      // "Username" field doubles as the email input against the real backend.
+      // Applicants sign in with the username they registered (an older account
+      // without one can still type its email here).
       const result = await apiFetch<unknown>("/v1/auth/login", {
         method: "POST",
         auth: false,
-        body: JSON.stringify({ email: formData.username, password: formData.password }),
+        body: JSON.stringify({ username: formData.username.trim(), password: formData.password }),
       });
       saveAuthSession(result as ApiEnvelope<unknown>, formData.rememberMe);
       showSuccessToast(t("successToast"));

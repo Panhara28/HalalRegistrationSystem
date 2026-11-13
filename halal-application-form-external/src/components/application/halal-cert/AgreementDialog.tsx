@@ -14,6 +14,10 @@ type Props = {
   // Article 7 starts on this day: the day the Cabinet approved the certificate
   // (view mode). When submitting (accept mode) the dates stay blank.
   startDate?: string | Date | null;
+  // Party B (ភាគី ខ): the company's name, and its certificate number once there is
+  // one. Dotted when not known.
+  companyName?: string | null;
+  certificateNo?: string | null;
   // "view": read the agreement only (no tick box or Agree button).
   mode?: "accept" | "view";
   onClose: () => void;
@@ -29,6 +33,8 @@ export default function AgreementDialog({
   submitting,
   validityYears,
   startDate,
+  companyName,
+  certificateNo,
   mode = "accept",
   onClose,
   onAgree,
@@ -57,6 +63,15 @@ export default function AgreementDialog({
     dates ? text.replace("{from}", dates.from).replace("{to}", dates.to) : text;
 
   if (!open) return null;
+
+  // The blanks in the opening paragraph.
+  const blankValue = (name: "address" | "party" | "certNo" | "from" | "to") => {
+    const dotted = (n: number) => ".".repeat(n);
+    if (name === "address") return dotted(40);
+    if (name === "party") return companyName?.trim() || dotted(30);
+    if (name === "certNo") return certificateNo?.trim() || dotted(24);
+    return (name === "from" ? dates?.from : dates?.to) ?? BLANK_AGREEMENT_DATES[name];
+  };
 
   return (
     <div
@@ -90,6 +105,18 @@ export default function AgreementDialog({
             <p className="text-base font-bold">{AGREEMENT.title}</p>
             <p className="font-bold">{AGREEMENT.subtitle}</p>
           </div>
+          <p>
+            {AGREEMENT.preamble.map((part, i) =>
+              typeof part === "string" ? (
+                <span key={i}>{part} </span>
+              ) : (
+                <span key={i} className="font-medium">
+                  {blankValue(part.blank)}{" "}
+                </span>
+              ),
+            )}
+          </p>
+          <p className="font-bold">{AGREEMENT.agree}</p>
           {AGREEMENT.articles.map((article) => (
             <section key={article.no} className="space-y-2">
               <h3 className="font-bold">
