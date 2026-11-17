@@ -1750,6 +1750,9 @@ export default function HalalCertForm({
                                     ? productPreviews[product.imageId]
                                     : undefined;
                                   const { kh, en } = productNameParts(product);
+                                  // Untrimmed values for the inputs, so spaces can be typed.
+                                  const inputKh = product.name_kh ? product.name_kh : kh;
+                                  const inputEn = product.name_en ? product.name_en : en;
                                   const unnamed =
                                     (submitAttempted || !!productRowsTouched[uploadKey]) &&
                                     !kh &&
@@ -1768,8 +1771,8 @@ export default function HalalCertForm({
                                     // Carry legacy single-name entries over into the split fields.
                                     updated[pi] = withProductName({
                                       ...product,
-                                      name_kh: kh,
-                                      name_en: en,
+                                      name_kh: inputKh,
+                                      name_en: inputEn,
                                       ...patch,
                                     });
                                     updateProducts(bt.value, updated);
@@ -1902,7 +1905,7 @@ export default function HalalCertForm({
                                         <td className="px-3 py-2">
                                           <input
                                             type="text"
-                                            value={kh}
+                                            value={inputKh}
                                             placeholder={
                                               locale === "km" ? "ឈ្មោះជាភាសាខ្មែរ" : "Name in Khmer"
                                             }
@@ -1914,7 +1917,7 @@ export default function HalalCertForm({
                                         <td className="px-3 py-2">
                                           <input
                                             type="text"
-                                            value={en}
+                                            value={inputEn}
                                             placeholder={
                                               locale === "km"
                                                 ? "ឈ្មោះជាអក្សរឡាតាំង"
