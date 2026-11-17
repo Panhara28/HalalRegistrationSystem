@@ -2131,7 +2131,9 @@ export default function HalalCertForm({
                         ? (BUSINESS_TYPES.find((b) => b.value === opt)?.[
                             locale === "km" ? "labelKm" : "labelEn"
                           ] ?? opt)
-                        : opt}
+                        : field.key === "ad_sex" && locale === "km"
+                          ? ({ Male: "ប្រុស", Female: "ស្រី", Other: "ផ្សេងៗ" } as Record<string, string>)[opt] ?? opt
+                          : opt}
                     </option>
                   ))}
                 </select>
