@@ -39,7 +39,8 @@ export default function NewRequestAlert() {
   const km = locale === "km";
   const [popups, setPopups] = useState<Popup[]>([]);
   const seenIds = useRef<Set<string>>(new Set());
-  const isAdmin = getStoredUser()?.role === "admin";
+  const role = getStoredUser()?.role;
+  const isAdmin = role === "admin" || role === "halal_expert";
 
   const pop = (n: RequestSubmittedNotification) => {
     if (n.type !== "REQUEST_SUBMITTED" || seenIds.current.has(n._id)) return;
