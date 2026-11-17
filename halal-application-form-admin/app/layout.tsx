@@ -4,6 +4,7 @@ import localFont from "next/font/local";
 import { connection } from "next/server";
 import "./globals.css";
 import { Toaster } from "@/components/ui/toaster";
+import SessionExpiredDialog from "@/components/auth/session-expired-dialog";
 import { LocaleProvider } from "@/components/locale-provider";
 
 const inter = localFont({
@@ -35,6 +36,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       <body>
         <LocaleProvider>
           {children}
+          <SessionExpiredDialog />
           <Toaster />
         </LocaleProvider>
       </body>

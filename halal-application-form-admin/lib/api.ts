@@ -2,6 +2,8 @@
 // pointed at the admin-scoped endpoints and using separate storage keys so
 // this app's session never collides with the external app's in one browser.
 
+import { requestReauth } from "./session-expired";
+
 // Same-origin: proxy.ts forwards /v1/* to the API (HALAL_API_ORIGIN, read at runtime).
 export const API_BASE = "/v1";
 
@@ -70,6 +72,11 @@ export function saveAuthSession(response: ApiEnvelope<unknown>) {
   if (response.user) window.localStorage.setItem(USER_KEY, JSON.stringify(response.user));
 }
 
+// Email of the signed-in staff user, for the session-expired dialog.
+export function getStoredLoginEmail(): string {
+  return String(getStoredUser()?.email ?? "");
+}
+
 export function clearAuthSession() {
   if (typeof window === "undefined") return;
   window.localStorage.removeItem(ACCESS_TOKEN_KEY);
@@ -84,6 +91,8 @@ type ApiFetchOptions = RequestInit & {
 
 export async function apiFetch<T>(path: string, options: ApiFetchOptions = {}) {
   const { retryOnUnauthorized = true, ...fetchOptions } = options;
+  // Only a signed-in request can "expire" (sign-in calls answer 401 for wrong credentials).
+  const hadSession = fetchOptions.auth !== false && !!getAccessToken();
   const response = await performApiFetch<T>(path, fetchOptions);
 
   if (
@@ -93,6 +102,11 @@ export async function apiFetch<T>(path: string, options: ApiFetchOptions = {}) {
   ) {
     const refreshed = await refreshAccessToken();
     if (refreshed) {
+      return apiFetch<T>(path, { ...fetchOptions, retryOnUnauthorized: false });
+    }
+    // Couldn't renew quietly: ask the user to extend the session in a dialog,
+    // then run this request again, so nothing on the page is lost.
+    if (hadSession && (await requestReauth())) {
       return apiFetch<T>(path, { ...fetchOptions, retryOnUnauthorized: false });
     }
   }
@@ -155,18 +169,21 @@ async function refreshAccessToken() {
       return true;
     }
   } catch {
-    clearAuthSession();
+    // A network error isn't an expired session: keep the tokens.
   }
 
   return false;
 }
 
-export async function apiDownload(path: string): Promise<Blob> {
+export async function apiDownload(path: string, retried = false): Promise<Blob> {
   const token = getAccessToken();
   const url = `${API_BASE}${path}`;
   const headers: Record<string, string> = {};
   if (token) headers["Authorization"] = `Bearer ${token}`;
   const response = await fetch(url, { headers, cache: "no-store" });
+  if (response.status === 401 && token && !retried) {
+    if ((await refreshAccessToken()) || (await requestReauth())) return apiDownload(path, true);
+  }
   if (!response.ok) throw new Error(`Download failed with status ${response.status}`);
   return response.blob();
 }

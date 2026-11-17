@@ -1,3 +1,5 @@
+import { requestReauth } from "@/lib/session-expired";
+
 const ACCESS_TOKEN_KEY = "moc_access_token";
 const REFRESH_TOKEN_KEY = "moc_refresh_token";
 const USER_KEY = "moc_user";
@@ -50,6 +52,17 @@ export function saveAuthSession(response: ApiEnvelope<unknown>, rememberMe = fal
   }
 }
 
+// The username (or email) of the signed-in applicant, for the session-expired dialog.
+export function getStoredLoginName(): string {
+  if (typeof window === "undefined") return "";
+  try {
+    const user = JSON.parse(window.localStorage.getItem(USER_KEY) ?? "null");
+    return String(user?.username || user?.email || "");
+  } catch {
+    return "";
+  }
+}
+
 export function clearAuthSession() {
   if (typeof window === "undefined") return;
 
@@ -66,6 +79,9 @@ type ApiFetchOptions = RequestInit & {
 
 export async function apiFetch<T>(path: string, options: ApiFetchOptions = {}) {
   const { retryOnUnauthorized = true, ...fetchOptions } = options;
+  // Only a signed-in request can "expire" (sign-in and registration calls
+  // answer 401 for wrong credentials).
+  const hadSession = fetchOptions.auth !== false && !!getAccessToken();
   const response = await performApiFetch<T>(path, fetchOptions);
 
   if (
@@ -75,6 +91,11 @@ export async function apiFetch<T>(path: string, options: ApiFetchOptions = {}) {
   ) {
     const refreshed = await refreshAccessToken();
     if (refreshed) {
+      return apiFetch<T>(path, { ...fetchOptions, retryOnUnauthorized: false });
+    }
+    // Couldn't renew quietly: ask the user to extend the session in a dialog,
+    // then run this request again, so nothing on the page is lost.
+    if (hadSession && (await requestReauth())) {
       return apiFetch<T>(path, { ...fetchOptions, retryOnUnauthorized: false });
     }
   }
@@ -129,7 +150,7 @@ export async function apiUpload<T>(
 }
 
 export async function apiDownload(path: string, options: ApiFetchOptions = {}) {
-  const { auth = true, headers, ...init } = options;
+  const { auth = true, headers, retryOnUnauthorized = true, ...init } = options;
   const requestHeaders = new Headers(headers);
 
   if (auth) {
@@ -143,6 +164,12 @@ export async function apiDownload(path: string, options: ApiFetchOptions = {}) {
     ...init,
     headers: requestHeaders,
   });
+
+  if (response.status === 401 && auth && retryOnUnauthorized) {
+    if ((await refreshAccessToken()) || (await requestReauth())) {
+      return apiDownload(path, { ...options, retryOnUnauthorized: false });
+    }
+  }
 
   if (!response.ok) {
     throw new Error(`Download failed with status ${response.status}`);
@@ -170,7 +197,7 @@ async function refreshAccessToken() {
       return true;
     }
   } catch {
-    clearAuthSession();
+    // A network error isn't an expired session: keep the tokens.
   }
 
   return false;

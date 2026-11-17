@@ -5,6 +5,7 @@ import { Toaster } from "sonner";
 import { CheckCircle, XCircle } from "lucide-react";
 import { locales, type Locale } from "../../../i18n.config";
 import LocaleShell from "@/components/LocaleShell";
+import SessionExpiredDialog from "@/components/SessionExpiredDialog";
 import enMessages from "../../../messages/en.json";
 import kmMessages from "../../../messages/km.json";
 
@@ -55,6 +56,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps) {
       kmClassName={krasar.className}
     >
       {children}
+      <SessionExpiredDialog />
       <Toaster
         position="bottom-right"
         richColors
