@@ -959,11 +959,7 @@ export default function ApplicationDetail({
             <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 shadow-sm">
               <div className="flex flex-col items-center gap-3 sm:flex-row sm:items-start">
                 {request.payment_amount != null ? (
-                  <PaymentQr
-                    amount={request.payment_amount}
-                    currency={request.payment_currency ?? "KHR"}
-                    billNumber={request.single_id}
-                  />
+                  <PaymentQr className="w-44" />
                 ) : (
                   <div className="flex h-28 w-28 flex-shrink-0 flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed border-amber-300 bg-white">
                     <QrCode className="h-14 w-14 text-amber-400" />

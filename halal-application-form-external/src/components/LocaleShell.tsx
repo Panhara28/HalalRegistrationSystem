@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useState } from "react";
 import { NextIntlClientProvider, type AbstractIntlMessages } from "next-intl";
 import { locales, type Locale } from "../../i18n.config";
 
@@ -26,7 +26,11 @@ export default function LocaleShell({ initialLocale, messages, kmClassName, chil
   const [locale, setLocale] = useState<Locale>(initialLocale);
 
   // A real navigation (link, reload) renders the layout for its own locale.
-  useEffect(() => setLocale(initialLocale), [initialLocale]);
+  const [seenInitial, setSeenInitial] = useState<Locale>(initialLocale);
+  if (initialLocale !== seenInitial) {
+    setSeenInitial(initialLocale);
+    setLocale(initialLocale);
+  }
 
   const switchLocale = useCallback((next: Locale) => {
     setLocale(next);

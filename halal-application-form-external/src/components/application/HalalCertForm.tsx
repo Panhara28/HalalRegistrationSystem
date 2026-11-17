@@ -2728,11 +2728,7 @@ export default function HalalCertForm({
                   : "Pay the certification fee"}
             </h2>
             <div className="mt-4 flex flex-col items-center gap-3">
-              <PaymentQr
-                amount={payAmount}
-                currency="KHR"
-                billNumber={payingRequestId ?? undefined}
-              />
+              <PaymentQr />
               <p className="text-2xl font-bold text-slate-900">{payAmount.toLocaleString()}៛</p>
               {!amendFee && companySize && (
                 <p className="text-center text-xs text-slate-500">

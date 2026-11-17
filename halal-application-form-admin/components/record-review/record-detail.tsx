@@ -3749,7 +3749,14 @@ export default function RecordDetail({ kind, id }: { kind: Kind; id: string }) {
             </div>
           </DialogContent>
         ) : (
-          <DialogContent className="sm:max-w-lg">
+          <DialogContent
+            className={cn(
+              // Only the Halal Expert gets the larger dialog; admin/reviewer keep the original size.
+              isHalalExpertUser
+                ? "max-h-[95vh] w-[calc(100vw-2rem)] overflow-y-auto sm:max-w-5xl"
+                : "sm:max-w-lg",
+            )}
+          >
             <DialogHeader>
               <DialogTitle>
                 {activeAction === "ASSIGN" && isExpertStage
@@ -3868,7 +3875,7 @@ export default function RecordDetail({ kind, id }: { kind: Kind; id: string }) {
                 value={actionDescription}
                 onChange={(e) => setActionDescription(e.target.value)}
                 placeholder={tr("detail.addComment")}
-                rows={4}
+                rows={isHalalExpertUser ? 8 : 4}
               />
               {!actionDescription.trim() && (
                 <p className="text-xs text-gray-500">
@@ -3922,7 +3929,7 @@ export default function RecordDetail({ kind, id }: { kind: Kind; id: string }) {
         open={expertDecision !== null}
         onOpenChange={(open) => !open && !decidingRequest && closeExpertDecision()}
       >
-        <DialogContent className="max-h-[90vh] w-[calc(100vw-2rem)] overflow-y-auto sm:max-w-2xl">
+        <DialogContent className="max-h-[95vh] w-[calc(100vw-2rem)] overflow-y-auto sm:max-w-5xl">
           <DialogHeader>
             <DialogTitle>
               {tr(
@@ -4027,7 +4034,7 @@ export default function RecordDetail({ kind, id }: { kind: Kind; id: string }) {
             </Label>
             <Textarea
               id="expert-decision-remark"
-              rows={4}
+              rows={8}
               value={decisionRemark}
               onChange={(e) => setDecisionRemark(e.target.value)}
               placeholder={tr("detail.decisionRemarkPlaceholder")}
