@@ -581,7 +581,10 @@ async function notifyAdminsOfSubmission(request: {
   name_kh?: string | null;
   name_en?: string | null;
 }) {
-  const admins = await UserModel.find({ role: ROLES.ADMIN, is_active: { $ne: false } })
+  const admins = await UserModel.find({
+    role: { $in: [ROLES.ADMIN, ROLES.HALAL_EXPERT] },
+    is_active: { $ne: false },
+  })
     .select("_id")
     .lean();
   await Promise.all(
