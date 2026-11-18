@@ -758,11 +758,11 @@ export function getHalalCertSteps(
   section?: string | null,
 ): StepConfig[] {
   if (requestType === A && isAmendSection(section)) {
-    // The applicant's details (A) are always shown and editable alongside the
-    // section being amended.
+    // Only the section being amended (plus its supporting documents); the
+    // applicant's details (A) are only shown when A itself is amended.
     if (section === "A") return [stepOf("A"), AMENDMENT_DOCS_STEP];
-    if (section === "G") return [stepOf("A"), stepOf("G")];
-    return [stepOf("A"), stepOf(section), AMENDMENT_DOCS_STEP];
+    if (section === "G") return [stepOf("G")];
+    return [stepOf(section), AMENDMENT_DOCS_STEP];
   }
   return requestType === A ? AMENDMENT_STEPS : HALAL_CERT_STEPS;
 }

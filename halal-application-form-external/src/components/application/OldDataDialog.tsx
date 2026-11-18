@@ -7,14 +7,20 @@ import { useEffect, useState } from "react";
 import { FileText, X } from "lucide-react";
 import { apiDownload } from "@/lib/api";
 import { downloadRequestFile } from "@/lib/domain-api";
+import ProductImage from "@/components/application/ProductImage";
 import {
   DOCUMENT_CHECKLIST_ITEMS,
   HALAL_CERT_STEPS,
   flattenBusinessRows,
   formatAddress,
   productDisplayName,
+  BUSINESS_TYPES,
+  PRODUCT_ACTIONS,
+  productNameParts,
+  type AmendProductEntry,
   type BusinessEntry,
   type FieldConfig,
+  type StepConfig,
 } from "@/lib/halal-cert-fields";
 
 function parseJson<T>(raw: unknown, fallback: T): T {
@@ -39,6 +45,18 @@ function valueOf(field: FieldConfig, raw: unknown, km: boolean): string {
               : p.food_category.name_en
             : "";
           return `${productDisplayName(p) || "-"}${category ? ` (${category})` : ""}`;
+        })
+        .join("\n") || "-"
+    );
+  }
+  if (field.type === "product_changes") {
+    const entries = parseJson<AmendProductEntry[]>(raw, []).filter((e) => e.action !== "KEEP");
+    return (
+      entries
+        .map((e) => {
+          const action = PRODUCT_ACTIONS.find((a) => a.value === e.action);
+          const label = action ? (km ? action.labelKm : action.labelEn) : e.action;
+          return `${label}: ${e.name}${e.originalName && e.originalName !== e.name ? ` (${e.originalName})` : ""}`;
         })
         .join("\n") || "-"
     );
@@ -78,15 +96,122 @@ function OldFileRow({ file }: { file: DocFile }) {
     <li className="flex items-center gap-2 rounded-md border border-slate-200 px-2 py-1 text-sm">
       <FileText className="h-4 w-4 flex-shrink-0 text-blue-500" />
       <span className="min-w-0 flex-1 truncate text-slate-700">{name}</span>
-      <button type="button" onClick={() => void open(false)} className="text-xs text-blue-600 hover:underline">
+      <button
+        type="button"
+        onClick={() => void open(false)}
+        className="text-xs text-blue-600 hover:underline"
+      >
         View
       </button>
-      <button type="button" onClick={() => void open(true)} className="text-xs text-blue-600 hover:underline">
+      <button
+        type="button"
+        onClick={() => void open(true)}
+        className="text-xs text-blue-600 hover:underline"
+      >
         Download
       </button>
     </li>
   );
 }
+
+type ProductRow = {
+  type: string;
+  imageId?: string;
+  imageName?: string;
+  brand?: string;
+  kh: string;
+  en: string;
+  action?: string;
+};
+
+// Products as a table: type of product, image, brand, Khmer and Latin names.
+function ProductsTable({ rows, km }: { rows: ProductRow[]; km: boolean }) {
+  if (!rows.length) return <span className="text-sm text-slate-500">-</span>;
+  const showAction = rows.some((r) => r.action);
+  return (
+    <div className="overflow-x-auto rounded-lg border border-slate-200">
+      <table className="w-full min-w-[40rem] text-sm">
+        <thead className="bg-slate-50">
+          <tr>
+            <th className="px-3 py-2 text-left font-medium text-slate-600">
+              {km ? "ប្រភេទផលិតផល" : "Type of Products"}
+            </th>
+            <th className="w-20 px-3 py-2 text-left font-medium text-slate-600">
+              {km ? "រូបភាព" : "Image"}
+            </th>
+            <th className="px-3 py-2 text-left font-medium text-slate-600">
+              {km ? "ម៉ាក" : "Brand"}
+            </th>
+            <th className="px-3 py-2 text-left font-medium text-slate-600">
+              {km ? "ឈ្មោះផលិតផល (ខ្មែរ)" : "Product name (Khmer)"}
+            </th>
+            <th className="px-3 py-2 text-left font-medium text-slate-600">
+              {km ? "ឈ្មោះផលិតផល (ឡាតាំង)" : "Product name (Latin)"}
+            </th>
+            {showAction && (
+              <th className="w-28 px-3 py-2 text-left font-medium text-slate-600">
+                {km ? "សកម្មភាព" : "Action"}
+              </th>
+            )}
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-slate-100 bg-white">
+          {rows.map((r, i) => (
+            <tr key={i}>
+              <td className="px-3 py-2 align-top font-medium text-slate-800">{r.type || "-"}</td>
+              <td className="px-3 py-2 align-top">
+                {r.imageId ? (
+                  <ProductImage id={r.imageId} name={r.imageName} />
+                ) : (
+                  <span className="text-slate-400">-</span>
+                )}
+              </td>
+              <td className="px-3 py-2 align-top text-slate-600">{r.brand || "-"}</td>
+              <td className="px-3 py-2 align-top text-slate-600">{r.kh || "-"}</td>
+              <td className="px-3 py-2 align-top text-slate-600">{r.en || "-"}</td>
+              {showAction && <td className="px-3 py-2 align-top text-slate-600">{r.action}</td>}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+const businessRows = (raw: unknown, km: boolean): ProductRow[] =>
+  parseJson<BusinessEntry[]>(raw, []).flatMap((entry) => {
+    const bt = BUSINESS_TYPES.find((b) => b.value === entry.type);
+    return (entry.products ?? []).map((p) => {
+      const category = p.food_category ?? entry.food_category;
+      const type = category
+        ? km
+          ? category.name_kh || category.name_en
+          : category.name_en
+        : bt
+          ? km
+            ? bt.labelKm
+            : bt.labelEn
+          : entry.type;
+      const { kh, en } = productNameParts(p);
+      return { type, imageId: p.imageId, imageName: p.imageName, brand: p.brand, kh, en };
+    });
+  });
+
+const amendRows = (raw: unknown, km: boolean): ProductRow[] =>
+  parseJson<AmendProductEntry[]>(raw, [])
+    .filter((e) => e.action !== "KEEP")
+    .map((e) => {
+      const action = PRODUCT_ACTIONS.find((a) => a.value === e.action);
+      const { kh, en } = productNameParts({ name: e.name });
+      return {
+        type: e.category,
+        imageId: e.imageId,
+        imageName: e.imageName,
+        kh,
+        en,
+        action: action ? (km ? action.labelKm : action.labelEn) : e.action,
+      };
+    });
 
 // The certificate as it was before the change, shown inline.
 function OldCertificate({ path, km }: { path: string; km: boolean }) {
@@ -111,7 +236,11 @@ function OldCertificate({ path, km }: { path: string; km: boolean }) {
           {km ? "វិញ្ញាបនបត្រចាស់" : "Old certificate"}
         </h3>
         {url && (
-          <a href={url} download="old-halal-certificate.pdf" className="text-xs text-blue-600 hover:underline">
+          <a
+            href={url}
+            download="old-halal-certificate.pdf"
+            className="text-xs text-blue-600 hover:underline"
+          >
             {km ? "ទាញយក" : "Download"}
           </a>
         )}
@@ -140,6 +269,7 @@ export default function OldDataDialog({
   reference,
   locale,
   certificatePath,
+  steps = HALAL_CERT_STEPS,
   onClose,
 }: {
   title: string;
@@ -147,6 +277,8 @@ export default function OldDataDialog({
   locale: string;
   // Where the old certificate PDF is served from (when one had been issued).
   certificatePath?: string;
+  // Which steps to show (defaults to the full application).
+  steps?: StepConfig[];
   onClose: () => void;
 }) {
   const km = locale === "km";
@@ -158,7 +290,7 @@ export default function OldDataDialog({
       <div
         role="dialog"
         aria-modal="true"
-        className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-xl bg-white p-5 shadow-xl"
+        className="max-h-[90vh] w-full max-w-6xl overflow-y-auto rounded-xl bg-white p-5 shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-3">
@@ -174,7 +306,7 @@ export default function OldDataDialog({
         </div>
         <div className="mt-4 space-y-4">
           {certificatePath && <OldCertificate path={certificatePath} km={km} />}
-          {HALAL_CERT_STEPS.map((step, idx) => {
+          {steps.map((step, idx) => {
             const fields = step.fields.filter(
               (f) => reference[f.key] !== undefined && reference[f.key] !== "",
             );
@@ -186,7 +318,23 @@ export default function OldDataDialog({
                 </h3>
                 <dl className="grid grid-cols-1 gap-x-6 gap-y-3 px-4 py-3 sm:grid-cols-2">
                   {fields.map((f) =>
-                    f.type === "document_checklist" ? (
+                    f.type === "business_types" || f.type === "product_changes" ? (
+                      <div key={f.key} className="sm:col-span-2">
+                        <dt className="mb-1 text-xs text-slate-500">
+                          {km ? f.labelKm : f.labelEn}
+                        </dt>
+                        <dd>
+                          <ProductsTable
+                            rows={
+                              f.type === "business_types"
+                                ? businessRows(reference[f.key], km)
+                                : amendRows(reference[f.key], km)
+                            }
+                            km={km}
+                          />
+                        </dd>
+                      </div>
+                    ) : f.type === "document_checklist" ? (
                       <div key={f.key} className="sm:col-span-2">
                         <dt className="text-xs text-slate-500">{km ? f.labelKm : f.labelEn}</dt>
                         <dd className="mt-1 space-y-2">
@@ -198,7 +346,8 @@ export default function OldDataDialog({
                             const rows = DOCUMENT_CHECKLIST_ITEMS.filter(
                               (item) => docs.filesByItem?.[String(item.no)]?.length,
                             );
-                            if (!rows.length) return <span className="text-sm text-slate-500">-</span>;
+                            if (!rows.length)
+                              return <span className="text-sm text-slate-500">-</span>;
                             return rows.map((item) => (
                               <div key={item.no}>
                                 <p className="text-sm text-slate-700">
@@ -215,7 +364,7 @@ export default function OldDataDialog({
                         </dd>
                       </div>
                     ) : (
-                      <div key={f.key} className={f.type === "business_types" ? "sm:col-span-2" : ""}>
+                      <div key={f.key}>
                         <dt className="text-xs text-slate-500">{km ? f.labelKm : f.labelEn}</dt>
                         <dd className="mt-0.5 whitespace-pre-wrap text-sm font-medium text-slate-800">
                           {valueOf(f, reference[f.key], km)}

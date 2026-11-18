@@ -105,6 +105,9 @@ export enum TRACKING_STATUS {
   EXPERT_APPROVE = "EXPERT_APPROVE",
   // The expert saved their pass/fail marks as a draft (internal only).
   DRAFT_AUDIT = "DRAFT_AUDIT",
+  // The expert submitted the inspection & evaluation record (attachments +
+  // remark) that precedes their per-product decision. Internal only.
+  INSPECTION_RECORD = "INSPECTION_RECORD",
   // The applicant cancelled the payment of a renewal/amendment: back to draft.
   PAYMENT_CANCEL = "PAYMENT_CANCEL",
   // The Halal Expert records that another audit (done in person, outside the
@@ -168,6 +171,7 @@ export enum TRACKING_STATUS {
 // entries were internal to the ministry.
 export const INTERNAL_TRACKING_STATUSES: string[] = [
   TRACKING_STATUS.DRAFT_AUDIT,
+  TRACKING_STATUS.INSPECTION_RECORD,
   TRACKING_STATUS.SCHEDULE_CREATE,
   TRACKING_STATUS.SCHEDULE_ASSIGN,
   TRACKING_STATUS.SCHEDULE_ACCEPT,

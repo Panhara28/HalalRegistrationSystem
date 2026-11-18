@@ -61,6 +61,29 @@ describe("request type filter", () => {
     expect(ids(decided.body.data.records)).toEqual(["NEW-1"]);
   });
 
+  it("keeps a re-audited application in its own kind's list for the Halal Expert", async () => {
+    // A Re-Audit turns request_types into RE_AUDIT_REQUEST; once the applicant
+    // pays it is back at EXPERT_REVIEW and must still be in the New list.
+    const expert = await createUser(ROLES.HALAL_EXPERT);
+    await createRequest({
+      applicant: applicant.applicant._id,
+      status: APP_STATUS.EXPERT_REVIEW,
+      single_id: "NEW-REAUDITED",
+      request_type: "NEW_HALAL_CERT",
+      request_types: "RE_AUDIT_REQUEST",
+    });
+    const list = (token: string, kind: string) =>
+      request(app).get(`/v1/admin/requests?request_types=${kind}`).set(bearer(token));
+
+    const forExpert = await list(expert.token, "NEW_REQUEST");
+    const forAdmin = await list(admin.token, "NEW_REQUEST");
+    const amendments = await list(expert.token, "AMENDMENT_REQUEST");
+
+    expect(ids(forExpert.body.data.requests)).toContain("NEW-REAUDITED");
+    expect(ids(forAdmin.body.data.requests)).toContain("NEW-REAUDITED");
+    expect(ids(amendments.body.data.requests)).not.toContain("NEW-REAUDITED");
+  });
+
   it("ignores a value that isn't a request type", async () => {
     const res = await request(app)
       .get("/v1/my-records?request_types=BOGUS")

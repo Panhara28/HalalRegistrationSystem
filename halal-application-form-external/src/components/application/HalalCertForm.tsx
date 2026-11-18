@@ -404,7 +404,7 @@ export default function HalalCertForm({
         }
         // An amendment draft saved before the applicant's details (A) were part
         // of it has none: start them from the certificate's current data.
-        if (draftSection && requestType === HALAL_REQUEST_TYPES.AMENDMENT) {
+        if (draftSection === "A" && requestType === HALAL_REQUEST_TYPES.AMENDMENT) {
           const current = (data.certificate_snapshot?.reference ?? {}) as Record<string, unknown>;
           const applicantStep = getHalalCertSteps(requestType, draftSection)[0];
           for (const field of applicantStep.fields) {
@@ -1094,8 +1094,10 @@ export default function HalalCertForm({
   const sectionHasChanges =
     !section ||
     !baseline ||
-    // The applicant's details (A) are editable in every amendment.
-    String(applicantType ?? "") !== String(baseline[REF_KEYS.applicantType] ?? "") ||
+    // The applicant type is only changeable when the applicant's details (A)
+    // are the section being amended.
+    (section === "A" &&
+      String(applicantType ?? "") !== String(baseline[REF_KEYS.applicantType] ?? "")) ||
     // Every step except the amendment's own supporting documents (unless the
     // documents step is the one being amended).
     STEPS.filter((s) => section === "G" || s.step !== docStepKey).some((s) =>
@@ -2622,7 +2624,14 @@ export default function HalalCertForm({
                         isOpen ? "text-slate-900" : "text-slate-700",
                       )}
                     >
-                      {stepLetter(step.step, locale === "km")}.{" "}
+                      {stepLetter(
+                        // Section F and G amendments number their steps from A.
+                        isAmendment && (section === "F" || section === "G")
+                          ? String.fromCharCode(65 + index)
+                          : step.step,
+                        locale === "km",
+                      )}
+                      .{" "}
                       {locale === "km" ? step.titleKm : step.titleEn}
                     </span>
                     {needsFixCount > 0 && (

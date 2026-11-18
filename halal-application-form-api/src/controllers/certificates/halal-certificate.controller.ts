@@ -47,16 +47,41 @@ export const myCertificatePdf = async (req: Request, res: Response) => {
     const request = await RequestModel.findOne({ _id: id, applicant: req.applicant!._id }).lean();
     if (!request) return CommonUtil.fail(res, 0, "Request not found");
 
-    if (request.status !== APP_STATUS.APPROVED) {
+    // While a renewal/amendment is in progress the certificate stays available
+    // as it was (kept in certificate_snapshot) until the change is approved.
+    const snapshot = request.certificate_snapshot as {
+      name_kh?: string;
+      name_en?: string;
+      reference?: Record<string, unknown>;
+      certificate_approval?: typeof request.certificate_approval;
+    } | null;
+    const approvedSnapshot =
+      request.status !== APP_STATUS.APPROVED &&
+      snapshot?.certificate_approval?.status === CERT_APPROVAL_STATUS.APPROVED
+        ? snapshot
+        : null;
+    if (request.status !== APP_STATUS.APPROVED && !approvedSnapshot) {
       return CommonUtil.fail(
         res,
         -1,
         "Your certificate is available once the request is approved.",
       );
     }
-    if (request.certificate_approval?.status !== CERT_APPROVAL_STATUS.APPROVED) {
+    const certApproval = approvedSnapshot
+      ? approvedSnapshot.certificate_approval
+      : request.certificate_approval;
+    if (certApproval?.status !== CERT_APPROVAL_STATUS.APPROVED) {
       return CommonUtil.fail(res, -1, "Your certificate is still being approved.");
     }
+    const source = approvedSnapshot
+      ? {
+          ...request,
+          name_kh: approvedSnapshot.name_kh || request.name_kh,
+          name_en: approvedSnapshot.name_en || request.name_en,
+          reference: approvedSnapshot.reference ?? request.reference,
+          certificate_approval: certApproval,
+        }
+      : request;
 
     // ?part=certificate / ?part=annex gives one of the files; none, the whole.
     const part =
@@ -64,9 +89,9 @@ export const myCertificatePdf = async (req: Request, res: Response) => {
     // One file: the certificate, Annex 1 and one annex per approved amendment
     // that added products (Annex 2, 3, ...).
     // The President's and the Minister's signature and seal, as they approve.
-    const stamps = await certificateStamps(request.certificate_approval);
+    const stamps = await certificateStamps(certApproval);
     const pdf = await buildHalalCertificatePdf(
-      { ...certificateFromRequest(request, certificateIssuedAt(request)), stamps },
+      { ...certificateFromRequest(source, certificateIssuedAt(source)), stamps },
       part,
       part ? undefined : amendmentAnnexesOf(request),
     );

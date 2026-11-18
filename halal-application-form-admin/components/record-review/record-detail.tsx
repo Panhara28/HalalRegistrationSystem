@@ -188,6 +188,14 @@ const TIMELINE_META: Record<
     labelKm: "អ្នកដាក់ពាក្យបានបោះបង់ការទូទាត់",
     labelEn: "Payment cancelled by applicant",
   },
+  INSPECTION_RECORD: {
+    icon: ClipboardList,
+    dot: "bg-blue-500",
+    badge: "bg-blue-100 text-blue-700",
+    text: "text-blue-600",
+    labelKm: "កំណត់ហេតុចុះត្រួតពិនិត្យ និងវាយតម្លៃ",
+    labelEn: "Inspection & Evaluation Record",
+  },
   DRAFT_AUDIT: {
     icon: Clock,
     dot: "bg-slate-400",
@@ -879,8 +887,7 @@ function HalalMetaSummary({ record }: { record: any }) {
   // of the list; earlier ones keep their position (for "View old data").
   const latestApproved = history.map((h) => h.outcome).lastIndexOf("APPROVED");
   const shownHistory = history
-    .map((h, index) => ({ h, index }))
-    .filter(({ index }) => index !== latestApproved)
+    .map((h, index) => ({ h, index, isCurrent: index === latestApproved }))
     .reverse();
   const inProgress = !!record?.certificate_snapshot;
   const isAmendment = record?.request_type === HALAL_REQUEST_TYPES.AMENDMENT;
@@ -959,8 +966,14 @@ function HalalMetaSummary({ record }: { record: any }) {
             {km ? "ប្រវត្តិបន្តសុពលភាព និងការកែប្រែ" : "Renewal & Amendment History"}
           </p>
           <ul className="space-y-1">
-            {shownHistory.map(({ h, index: i }) => (
+            {shownHistory.map(({ h, index: i, isCurrent }) => (
               <li key={i} className="flex flex-wrap items-center gap-2 text-sm">
+                <span className="text-xs font-semibold text-gray-400">#{i + 1}</span>
+                {isCurrent && (
+                  <span className="rounded-full bg-blue-100 px-2 py-0.5 text-xs font-semibold text-blue-700">
+                    {km ? "បច្ចុប្បន្ន" : "Current"}
+                  </span>
+                )}
                 <span className="font-medium text-gray-800">
                   {h.request_type === HALAL_REQUEST_TYPES.AMENDMENT
                     ? km
@@ -988,7 +1001,9 @@ function HalalMetaSummary({ record }: { record: any }) {
                     onClick={() => setOldDataOf(i)}
                     className="text-xs font-medium text-blue-600 hover:underline"
                   >
-                    {km ? "មើលទិន្នន័យចាស់" : "View old data"}
+                    {km
+                      ? "មើលវិញ្ញាបនបត្រមុនការផ្លាស់ប្តូរនេះ"
+                      : "View certificate before this change"}
                   </button>
                 )}
               </li>
@@ -1180,302 +1195,306 @@ function RecordInfoPanel({
                 </div>
                 <div className="px-4 py-4">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    {s.fields.map((field) => (
-                      <FieldWithRemark
-                        key={field.key}
-                        fieldKey={field.key}
-                        label={locale === "km" ? field.labelKm : field.labelEn}
-                        wide={
-                          field.type === "textarea" ||
-                          field.type === "business_types" ||
-                          field.type === "document_checklist" ||
-                          field.type === "product_changes" ||
-                          field.type === "address"
-                        }
-                        fieldRemarks={fieldRemarks}
-                        onActivate={onActivate}
-                      >
-                        {field.type === "document_checklist" ? (
-                          (() => {
-                            let data: DocChecklistData = { checked: [], filesByItem: {} };
-                            try {
-                              const parsed = JSON.parse(String(ref[field.key] ?? "{}"));
-                              data = {
-                                checked: parsed.checked ?? [],
-                                filesByItem: parsed.filesByItem ?? {},
-                              };
-                            } catch {}
-                            const checkedSet = new Set([
-                              ...(data.checked ?? []),
-                              ...Object.keys(data.filesByItem)
-                                .filter((k) => data.filesByItem[k]?.length)
-                                .map(Number),
-                            ]);
-                            return (
-                              <div className="mt-2 space-y-1.5">
-                                {getDocumentItems(
-                                  r.request_type,
-                                  r.reference?.[REF_KEYS.amendSection],
-                                ).map((item, itemIndex) => {
-                                  const isChecked = checkedSet.has(item.no);
-                                  const files: DocChecklistFileRef[] =
-                                    data.filesByItem[String(item.no)] ?? [];
-                                  // Remark key: the number shown next to the document.
-                                  const docNo =
-                                    r.request_type === HALAL_REQUEST_TYPES.AMENDMENT
-                                      ? itemIndex + 1
-                                      : item.no;
-                                  const docKey = `${field.key}#${docNo}`;
-                                  const docRemark = (fieldRemarks?.[docKey] ?? "").trim();
-                                  return (
-                                    <div key={item.no}>
-                                      <div className="flex items-start gap-2">
-                                        {isChecked ? (
-                                          <CheckCircle2 className="h-4 w-4 text-green-600 flex-shrink-0 mt-0.5" />
-                                        ) : (
-                                          <span className="h-4 w-4 rounded-full border border-gray-300 flex-shrink-0 mt-0.5" />
-                                        )}
-                                        <span
-                                          className={`text-sm ${isChecked ? "text-gray-800" : "text-gray-400"}`}
-                                        >
-                                          {r.request_type === HALAL_REQUEST_TYPES.AMENDMENT ||
-                                          r.request_type === HALAL_REQUEST_TYPES.RENEWAL
-                                            ? itemIndex + 1
-                                            : item.no}
-                                          . {locale === "km" ? item.labelKm : item.labelEn}
-                                          {item.required
-                                            ? locale === "km"
-                                              ? " (ចាំបាច់)"
-                                              : " (Required)"
-                                            : ""}
-                                        </span>
-                                        {onActivate && (
-                                          <button
-                                            type="button"
-                                            onClick={() => onActivate(docKey)}
-                                            className={cn(
-                                              "rounded p-0.5 transition-colors",
-                                              docRemark
-                                                ? "text-blue-600 hover:text-blue-700"
-                                                : "text-blue-300 hover:text-blue-500",
-                                            )}
-                                            title="Return this document"
+                    {s.fields
+                      // The old single "Type of Business" is hidden when it's empty:
+                      // the type now sits on each product in the listing below.
+                      .filter((f) => !(f.key === "tb_business_type" && !ref[f.key]))
+                      .map((field) => (
+                        <FieldWithRemark
+                          key={field.key}
+                          fieldKey={field.key}
+                          label={locale === "km" ? field.labelKm : field.labelEn}
+                          wide={
+                            field.type === "textarea" ||
+                            field.type === "business_types" ||
+                            field.type === "document_checklist" ||
+                            field.type === "product_changes" ||
+                            field.type === "address"
+                          }
+                          fieldRemarks={fieldRemarks}
+                          onActivate={onActivate}
+                        >
+                          {field.type === "document_checklist" ? (
+                            (() => {
+                              let data: DocChecklistData = { checked: [], filesByItem: {} };
+                              try {
+                                const parsed = JSON.parse(String(ref[field.key] ?? "{}"));
+                                data = {
+                                  checked: parsed.checked ?? [],
+                                  filesByItem: parsed.filesByItem ?? {},
+                                };
+                              } catch {}
+                              const checkedSet = new Set([
+                                ...(data.checked ?? []),
+                                ...Object.keys(data.filesByItem)
+                                  .filter((k) => data.filesByItem[k]?.length)
+                                  .map(Number),
+                              ]);
+                              return (
+                                <div className="mt-2 space-y-1.5">
+                                  {getDocumentItems(
+                                    r.request_type,
+                                    r.reference?.[REF_KEYS.amendSection],
+                                  ).map((item, itemIndex) => {
+                                    const isChecked = checkedSet.has(item.no);
+                                    const files: DocChecklistFileRef[] =
+                                      data.filesByItem[String(item.no)] ?? [];
+                                    // Remark key: the number shown next to the document.
+                                    const docNo =
+                                      r.request_type === HALAL_REQUEST_TYPES.AMENDMENT
+                                        ? itemIndex + 1
+                                        : item.no;
+                                    const docKey = `${field.key}#${docNo}`;
+                                    const docRemark = (fieldRemarks?.[docKey] ?? "").trim();
+                                    return (
+                                      <div key={item.no}>
+                                        <div className="flex items-start gap-2">
+                                          {isChecked ? (
+                                            <CheckCircle2 className="h-4 w-4 text-green-600 flex-shrink-0 mt-0.5" />
+                                          ) : (
+                                            <span className="h-4 w-4 rounded-full border border-gray-300 flex-shrink-0 mt-0.5" />
+                                          )}
+                                          <span
+                                            className={`text-sm ${isChecked ? "text-gray-800" : "text-gray-400"}`}
                                           >
-                                            <Pencil className="h-3 w-3" />
-                                          </button>
+                                            {r.request_type === HALAL_REQUEST_TYPES.AMENDMENT ||
+                                            r.request_type === HALAL_REQUEST_TYPES.RENEWAL
+                                              ? itemIndex + 1
+                                              : item.no}
+                                            . {locale === "km" ? item.labelKm : item.labelEn}
+                                            {item.required
+                                              ? locale === "km"
+                                                ? " (ចាំបាច់)"
+                                                : " (Required)"
+                                              : ""}
+                                          </span>
+                                          {onActivate && (
+                                            <button
+                                              type="button"
+                                              onClick={() => onActivate(docKey)}
+                                              className={cn(
+                                                "rounded p-0.5 transition-colors",
+                                                docRemark
+                                                  ? "text-blue-600 hover:text-blue-700"
+                                                  : "text-blue-300 hover:text-blue-500",
+                                              )}
+                                              title="Return this document"
+                                            >
+                                              <Pencil className="h-3 w-3" />
+                                            </button>
+                                          )}
+                                        </div>
+                                        {docRemark && (
+                                          <p className="ml-6 mt-0.5 text-xs text-red-500">
+                                            {docRemark}
+                                          </p>
+                                        )}
+                                        {files.length > 0 && (
+                                          <div className="ml-6 mt-1 space-y-1">
+                                            {files.map((f) => (
+                                              <div
+                                                key={f._id}
+                                                className="flex items-center gap-3 rounded-lg border border-gray-200 bg-white px-3 py-2"
+                                              >
+                                                <FileText className="h-4 w-4 text-blue-500 flex-shrink-0" />
+                                                <div className="min-w-0 flex-1">
+                                                  <p className="text-sm font-medium text-gray-800 truncate">
+                                                    {f.original_name}
+                                                  </p>
+                                                  <p className="text-xs text-gray-500">
+                                                    {(f.size / 1024).toFixed(0)} KB
+                                                  </p>
+                                                </div>
+                                                <div className="flex items-center gap-1.5 flex-shrink-0">
+                                                  <DocFilePreview
+                                                    fileId={f._id}
+                                                    fileName={f.original_name}
+                                                    mimetype={f.mimetype}
+                                                  />
+                                                  <DocFileDownload
+                                                    fileId={f._id}
+                                                    fileName={f.original_name}
+                                                  />
+                                                </div>
+                                              </div>
+                                            ))}
+                                          </div>
                                         )}
                                       </div>
-                                      {docRemark && (
-                                        <p className="ml-6 mt-0.5 text-xs text-red-500">
-                                          {docRemark}
-                                        </p>
-                                      )}
-                                      {files.length > 0 && (
-                                        <div className="ml-6 mt-1 space-y-1">
-                                          {files.map((f) => (
-                                            <div
-                                              key={f._id}
-                                              className="flex items-center gap-3 rounded-lg border border-gray-200 bg-white px-3 py-2"
-                                            >
-                                              <FileText className="h-4 w-4 text-blue-500 flex-shrink-0" />
-                                              <div className="min-w-0 flex-1">
-                                                <p className="text-sm font-medium text-gray-800 truncate">
-                                                  {f.original_name}
-                                                </p>
-                                                <p className="text-xs text-gray-500">
-                                                  {(f.size / 1024).toFixed(0)} KB
-                                                </p>
-                                              </div>
-                                              <div className="flex items-center gap-1.5 flex-shrink-0">
-                                                <DocFilePreview
-                                                  fileId={f._id}
-                                                  fileName={f.original_name}
-                                                  mimetype={f.mimetype}
-                                                />
-                                                <DocFileDownload
-                                                  fileId={f._id}
-                                                  fileName={f.original_name}
-                                                />
-                                              </div>
-                                            </div>
-                                          ))}
-                                        </div>
-                                      )}
-                                    </div>
-                                  );
-                                })}
-                              </div>
-                            );
-                          })()
-                        ) : field.type === "product_changes" ? (
-                          <ProductChangesView raw={ref[field.key]} />
-                        ) : field.type === "business_types" ? (
-                          (() => {
-                            let data: { type: string; products: ProductEntry[] }[] = [];
-                            try {
-                              // An amendment already approved by admin: all the products
-                              // together (the certificate's own + the new ones).
-                              const togetherWithCertificate =
-                                kind === "requests" &&
-                                record?.request_type === HALAL_REQUEST_TYPES.AMENDMENT &&
-                                !!record?.certificate_snapshot &&
-                                ["EXPERT_REVIEW", "DRAFT_AUDIT"].includes(
-                                  String(record?.status ?? "").toUpperCase(),
-                                );
-                              const raw = String(ref[field.key] ?? "");
-                              data = JSON.parse(
-                                togetherWithCertificate
-                                  ? withCertificateProducts(
-                                      raw,
-                                      withAmendmentProducts(
-                                        String(
-                                          (
-                                            record?.certificate_snapshot?.reference as
-                                              Record<string, unknown> | undefined
-                                          )?.[field.key] ?? "",
-                                        ),
-                                        record?.change_history,
-                                      ),
-                                    )
-                                  : withAmendmentProducts(raw, record?.change_history),
+                                    );
+                                  })}
+                                </div>
                               );
-                            } catch {}
-                            if (!data.length)
-                              return <p className="mt-0.5 text-sm text-gray-400">-</p>;
-                            return (
-                              <div className="mt-1 overflow-hidden rounded-lg border border-gray-200">
-                                <table className="w-full text-sm">
-                                  <thead className="bg-gray-50">
-                                    <tr>
-                                      <th className="px-3 py-2 text-left font-medium text-gray-600">
-                                        {locale === "km" ? "ប្រភេទ" : "Type"}
-                                      </th>
-                                      <th className="w-20 px-3 py-2 text-left font-medium text-gray-600">
-                                        {locale === "km" ? "រូបភាព" : "Image"}
-                                      </th>
-                                      <th className="px-3 py-2 text-left font-medium text-gray-600">
-                                        {locale === "km" ? "ម៉ាក" : "Brand"}
-                                      </th>
-                                      <th className="px-3 py-2 text-left font-medium text-gray-600">
-                                        {locale === "km"
-                                          ? "ឈ្មោះផលិតផល (ខ្មែរ)"
-                                          : "Product name (Khmer)"}
-                                      </th>
-                                      <th className="px-3 py-2 text-left font-medium text-gray-600">
-                                        {locale === "km"
-                                          ? "ឈ្មោះផលិតផល (ឡាតាំង)"
-                                          : "Product name (Latin)"}
-                                      </th>
-                                      <th className="w-28 px-3 py-2 text-left font-medium text-gray-600">
-                                        {locale === "km" ? "ស្ថានភាព" : "Status"}
-                                      </th>
-                                    </tr>
-                                  </thead>
-                                  <tbody className="divide-y divide-gray-100 bg-white">
-                                    {data.flatMap((d, di) => {
-                                      const bt = BUSINESS_TYPES.find((b) => b.value === d.type);
-                                      const products = d.products?.length
-                                        ? d.products
-                                        : [{ name: "-" }];
-                                      // Position of this entry's first product in the whole list.
-                                      const firstIndex = data
-                                        .slice(0, di)
-                                        .reduce((n, e) => n + (e.products?.length || 1), 0);
-                                      return products.map((p, pi) => (
-                                        <tr
-                                          key={`${di}-${d.type}-${pi}`}
-                                          className={p.is_new ? "bg-green-50/60" : ""}
-                                        >
-                                          {pi === 0 && (
-                                            <td
-                                              className="px-3 py-2 align-top font-medium text-gray-800"
-                                              rowSpan={products.length}
-                                            >
-                                              {(locale === "km" ? bt?.labelKm : bt?.labelEn) ??
-                                                d.type}
-                                            </td>
-                                          )}
-                                          <td className="px-3 py-2 align-top">
-                                            {p.imageId ? (
-                                              <ProductImage id={p.imageId} name={p.imageName} />
-                                            ) : (
-                                              <span className="text-gray-400">-</span>
+                            })()
+                          ) : field.type === "product_changes" ? (
+                            <ProductChangesView raw={ref[field.key]} />
+                          ) : field.type === "business_types" ? (
+                            (() => {
+                              let data: { type: string; products: ProductEntry[] }[] = [];
+                              try {
+                                // An amendment already approved by admin: all the products
+                                // together (the certificate's own + the new ones).
+                                const togetherWithCertificate =
+                                  kind === "requests" &&
+                                  record?.request_type === HALAL_REQUEST_TYPES.AMENDMENT &&
+                                  !!record?.certificate_snapshot &&
+                                  ["EXPERT_REVIEW", "DRAFT_AUDIT"].includes(
+                                    String(record?.status ?? "").toUpperCase(),
+                                  );
+                                const raw = String(ref[field.key] ?? "");
+                                data = JSON.parse(
+                                  togetherWithCertificate
+                                    ? withCertificateProducts(
+                                        raw,
+                                        withAmendmentProducts(
+                                          String(
+                                            (
+                                              record?.certificate_snapshot?.reference as
+                                                Record<string, unknown> | undefined
+                                            )?.[field.key] ?? "",
+                                          ),
+                                          record?.change_history,
+                                        ),
+                                      )
+                                    : withAmendmentProducts(raw, record?.change_history),
+                                );
+                              } catch {}
+                              if (!data.length)
+                                return <p className="mt-0.5 text-sm text-gray-400">-</p>;
+                              return (
+                                <div className="mt-1 overflow-hidden rounded-lg border border-gray-200">
+                                  <table className="w-full text-sm">
+                                    <thead className="bg-gray-50">
+                                      <tr>
+                                        <th className="px-3 py-2 text-left font-medium text-gray-600">
+                                          {locale === "km" ? "ប្រភេទ" : "Type"}
+                                        </th>
+                                        <th className="w-20 px-3 py-2 text-left font-medium text-gray-600">
+                                          {locale === "km" ? "រូបភាព" : "Image"}
+                                        </th>
+                                        <th className="px-3 py-2 text-left font-medium text-gray-600">
+                                          {locale === "km" ? "ម៉ាក" : "Brand"}
+                                        </th>
+                                        <th className="px-3 py-2 text-left font-medium text-gray-600">
+                                          {locale === "km"
+                                            ? "ឈ្មោះផលិតផល (ខ្មែរ)"
+                                            : "Product name (Khmer)"}
+                                        </th>
+                                        <th className="px-3 py-2 text-left font-medium text-gray-600">
+                                          {locale === "km"
+                                            ? "ឈ្មោះផលិតផល (ឡាតាំង)"
+                                            : "Product name (Latin)"}
+                                        </th>
+                                        <th className="w-28 px-3 py-2 text-left font-medium text-gray-600">
+                                          {locale === "km" ? "ស្ថានភាព" : "Status"}
+                                        </th>
+                                      </tr>
+                                    </thead>
+                                    <tbody className="divide-y divide-gray-100 bg-white">
+                                      {data.flatMap((d, di) => {
+                                        const bt = BUSINESS_TYPES.find((b) => b.value === d.type);
+                                        const products = d.products?.length
+                                          ? d.products
+                                          : [{ name: "-" }];
+                                        // Position of this entry's first product in the whole list.
+                                        const firstIndex = data
+                                          .slice(0, di)
+                                          .reduce((n, e) => n + (e.products?.length || 1), 0);
+                                        return products.map((p, pi) => (
+                                          <tr
+                                            key={`${di}-${d.type}-${pi}`}
+                                            className={p.is_new ? "bg-green-50/60" : ""}
+                                          >
+                                            {pi === 0 && (
+                                              <td
+                                                className="px-3 py-2 align-top font-medium text-gray-800"
+                                                rowSpan={products.length}
+                                              >
+                                                {(locale === "km" ? bt?.labelKm : bt?.labelEn) ??
+                                                  d.type}
+                                              </td>
                                             )}
-                                          </td>
-                                          <td className="px-3 py-2 align-top text-gray-600">
-                                            {p.brand || "-"}
-                                          </td>
-                                          <td className="px-3 py-2 align-top text-gray-600">
-                                            {productNameParts(p).kh || "-"}
-                                          </td>
-                                          <td className="px-3 py-2 align-top text-gray-600">
-                                            <div className="flex items-center gap-2">
-                                              <span>{productNameParts(p).en || "-"}</span>
-                                              {onActivate && (
-                                                <button
-                                                  type="button"
-                                                  onClick={() =>
-                                                    onActivate(`${field.key}#${firstIndex + pi}`)
-                                                  }
-                                                  className={cn(
-                                                    "ml-auto rounded p-0.5 transition-colors",
-                                                    (
-                                                      fieldRemarks?.[
-                                                        `${field.key}#${firstIndex + pi}`
-                                                      ] ?? ""
-                                                    ).trim()
-                                                      ? "text-blue-600 hover:text-blue-700"
-                                                      : "text-blue-300 hover:text-blue-500",
-                                                  )}
-                                                  title="Return this product"
-                                                >
-                                                  <Pencil className="h-3 w-3" />
-                                                </button>
+                                            <td className="px-3 py-2 align-top">
+                                              {p.imageId ? (
+                                                <ProductImage id={p.imageId} name={p.imageName} />
+                                              ) : (
+                                                <span className="text-gray-400">-</span>
                                               )}
-                                            </div>
-                                            {(
-                                              fieldRemarks?.[`${field.key}#${firstIndex + pi}`] ??
-                                              ""
-                                            ).trim() && (
-                                              <p className="mt-0.5 text-xs text-red-500">
-                                                {fieldRemarks![`${field.key}#${firstIndex + pi}`]}
-                                              </p>
-                                            )}
-                                          </td>
-                                          <td className="px-3 py-2">
-                                            <span
-                                              className={
-                                                p.is_new
-                                                  ? "inline-flex items-center rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-700"
-                                                  : "inline-flex items-center rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-600"
-                                              }
-                                            >
-                                              {p.is_new
-                                                ? locale === "km"
-                                                  ? "ទំនិញថ្មី"
-                                                  : "New item"
-                                                : locale === "km"
-                                                  ? "ទំនិញចាស់"
-                                                  : "Old item"}
-                                            </span>
-                                          </td>
-                                        </tr>
-                                      ));
-                                    })}
-                                  </tbody>
-                                </table>
-                              </div>
-                            );
-                          })()
-                        ) : (
-                          <p className="mt-0.5 text-sm font-medium text-gray-800 whitespace-pre-wrap">
-                            {(field.type === "address"
-                              ? formatAddress(ref[field.key], locale === "km")
-                              : String(ref[field.key] ?? "")) || "-"}
-                          </p>
-                        )}
-                      </FieldWithRemark>
-                    ))}
+                                            </td>
+                                            <td className="px-3 py-2 align-top text-gray-600">
+                                              {p.brand || "-"}
+                                            </td>
+                                            <td className="px-3 py-2 align-top text-gray-600">
+                                              {productNameParts(p).kh || "-"}
+                                            </td>
+                                            <td className="px-3 py-2 align-top text-gray-600">
+                                              <div className="flex items-center gap-2">
+                                                <span>{productNameParts(p).en || "-"}</span>
+                                                {onActivate && (
+                                                  <button
+                                                    type="button"
+                                                    onClick={() =>
+                                                      onActivate(`${field.key}#${firstIndex + pi}`)
+                                                    }
+                                                    className={cn(
+                                                      "ml-auto rounded p-0.5 transition-colors",
+                                                      (
+                                                        fieldRemarks?.[
+                                                          `${field.key}#${firstIndex + pi}`
+                                                        ] ?? ""
+                                                      ).trim()
+                                                        ? "text-blue-600 hover:text-blue-700"
+                                                        : "text-blue-300 hover:text-blue-500",
+                                                    )}
+                                                    title="Return this product"
+                                                  >
+                                                    <Pencil className="h-3 w-3" />
+                                                  </button>
+                                                )}
+                                              </div>
+                                              {(
+                                                fieldRemarks?.[`${field.key}#${firstIndex + pi}`] ??
+                                                ""
+                                              ).trim() && (
+                                                <p className="mt-0.5 text-xs text-red-500">
+                                                  {fieldRemarks![`${field.key}#${firstIndex + pi}`]}
+                                                </p>
+                                              )}
+                                            </td>
+                                            <td className="px-3 py-2">
+                                              <span
+                                                className={
+                                                  p.is_new
+                                                    ? "inline-flex items-center rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-700"
+                                                    : "inline-flex items-center rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-600"
+                                                }
+                                              >
+                                                {p.is_new
+                                                  ? locale === "km"
+                                                    ? "ទំនិញថ្មី"
+                                                    : "New item"
+                                                  : locale === "km"
+                                                    ? "ទំនិញចាស់"
+                                                    : "Old item"}
+                                              </span>
+                                            </td>
+                                          </tr>
+                                        ));
+                                      })}
+                                    </tbody>
+                                  </table>
+                                </div>
+                              );
+                            })()
+                          ) : (
+                            <p className="mt-0.5 text-sm font-medium text-gray-800 whitespace-pre-wrap">
+                              {(field.type === "address"
+                                ? formatAddress(ref[field.key], locale === "km")
+                                : String(ref[field.key] ?? "")) || "-"}
+                            </p>
+                          )}
+                        </FieldWithRemark>
+                      ))}
                   </div>
                 </div>
               </div>
@@ -1647,6 +1666,71 @@ export default function RecordDetail({ kind, id }: { kind: Kind; id: string }) {
     setProductDecisions((record?.expert_draft_decisions ?? {}) as Record<string, "PASS" | "FAIL">);
   }, [kind, record]);
 
+  // Inspection & evaluation record tab (កំណត់ហេតុចុះត្រួតពិនិត្យ និងវាយតម្លៃ):
+  // attachments + remark the Halal Expert submits before Type of Products opens.
+  const [inspectionRemark, setInspectionRemark] = useState("");
+  const [inspectionFiles, setInspectionFiles] = useState<
+    { _id: string; name: string; mimetype: string }[]
+  >([]);
+  const [inspectionUploading, setInspectionUploading] = useState(false);
+  const [inspectionSubmitting, setInspectionSubmitting] = useState(false);
+  const [inspectionError, setInspectionError] = useState<string | null>(null);
+  const uploadInspectionFiles = async (files: File[]) => {
+    if (files.length > 5 - inspectionFiles.length) {
+      setInspectionError("You can attach up to 5 files.");
+      return;
+    }
+    setInspectionUploading(true);
+    setInspectionError(null);
+    try {
+      for (const file of files) {
+        const form = new FormData();
+        form.append("file", file);
+        const res = await apiFetch<{ _id: string; original_name?: string; mimetype?: string }>(
+          "/files/upload-document",
+          { method: "POST", body: form },
+        );
+        const uploaded = res.data;
+        if (!uploaded) throw new Error("Upload failed");
+        setInspectionFiles((prev) => [
+          ...prev,
+          {
+            _id: uploaded._id,
+            name: uploaded.original_name ?? file.name,
+            mimetype: uploaded.mimetype ?? file.type,
+          },
+        ]);
+      }
+    } catch (e) {
+      setInspectionError(e instanceof Error ? e.message : "Could not upload the file.");
+    } finally {
+      setInspectionUploading(false);
+    }
+  };
+  const submitInspectionRecord = async () => {
+    if (!inspectionRemark.trim() || inspectionFiles.length === 0) return;
+    setInspectionSubmitting(true);
+    setInspectionError(null);
+    try {
+      await apiFetch(`/admin/requests/${id}/inspection-record`, {
+        method: "POST",
+        body: JSON.stringify({
+          remark: inspectionRemark.trim(),
+          attachments: inspectionFiles.map((f) => f._id),
+        }),
+      });
+      setInspectionRemark("");
+      setInspectionFiles([]);
+      setRefreshToken((n) => n + 1);
+      setActiveTab("business_type");
+      toast({ variant: "success", title: "Inspection record submitted" });
+    } catch (e) {
+      setInspectionError(e instanceof Error ? e.message : "Could not submit.");
+    } finally {
+      setInspectionSubmitting(false);
+    }
+  };
+
   const [savingDraft, setSavingDraft] = useState(false);
   // Halal Expert -> Save Draft: keeps the pass/fail marks so far and moves the
   // request to Draft Audit (it then lists under the Draft Application tab).
@@ -1745,9 +1829,9 @@ export default function RecordDetail({ kind, id }: { kind: Kind; id: string }) {
   const [departments, setDepartments] = useState<Array<{ id: string; name: string }>>([]);
   const [officers, setOfficers] = useState<Array<{ id: string; name: string }>>([]);
 
-  const [activeTab, setActiveTab] = useState<"info" | "business_type" | "timeline" | "add_item">(
-    "info",
-  );
+  const [activeTab, setActiveTab] = useState<
+    "info" | "inspection" | "business_type" | "timeline" | "add_item"
+  >("info");
   const [activeAction, setActiveAction] = useState<TrackingAction | null>(null);
   const [actionDescription, setActionDescription] = useState("");
   const [actionSubmitting, setActionSubmitting] = useState(false);
@@ -2235,6 +2319,18 @@ export default function RecordDetail({ kind, id }: { kind: Kind; id: string }) {
   // automatic (see utils/auto-assign-halal-expert.ts), not a manual button.
   const isExpertReview = status === "EXPERT_REVIEW" || status === "DRAFT_AUDIT";
   const canDecideExpertReview = isExpertReview && isHalalExpertUser;
+  // New/renewal reviews, and a section F amendment sent for on-site audit,
+  // start with the inspection & evaluation record; until the expert submits
+  // it, the Type of Products tab stays hidden from them.
+  const inspectionRecord = r?.inspection_record as {
+    remark: string;
+    attachments: { file: string; name: string; mimetype?: string | null }[];
+    submitted_at?: string;
+  } | null;
+  const inspectionRequired =
+    kind === "requests" && canDecideExpertReview && (!isSectionFAmendment || inOnsiteAudit);
+  const showInspectionTab = inspectionRequired || (kind === "requests" && !!inspectionRecord);
+  const hideProductsTab = inspectionRequired && !inspectionRecord;
   // An amendment in its on-site audit submits as Pass (ticks) or Reject (X):
   // same as a new application or renewal.
   const auditSubmit = isSectionFAmendment && inOnsiteAudit;
@@ -2347,9 +2443,13 @@ export default function RecordDetail({ kind, id }: { kind: Kind; id: string }) {
               // Plain NEW/RENEWAL review: Pass/Fail is decided per product on
               // the Type of Business tab (Submit Decision there), not here.
               <span className="mr-auto text-sm text-gray-500">
-                {locale === "km"
-                  ? 'សម្រេចចិត្តពីផ្ទាំង "ប្រភេទផលិតផល"'
-                  : 'Decide from the "Type of Products" tab'}
+                {hideProductsTab
+                  ? locale === "km"
+                    ? 'សូមដាក់ស្នើ "កំណត់ហេតុចុះត្រួតពិនិត្យ និងវាយតម្លៃ" ជាមុនសិន'
+                    : 'Submit the "Inspection & Evaluation Record" first'
+                  : locale === "km"
+                    ? 'សម្រេចចិត្តពីផ្ទាំង "ប្រភេទផលិតផល"'
+                    : 'Decide from the "Type of Products" tab'}
               </span>
             ) : (
               // After an on-site audit the decision is submitted from the
@@ -2500,7 +2600,19 @@ export default function RecordDetail({ kind, id }: { kind: Kind; id: string }) {
             <div className="flex flex-wrap items-center gap-4">
               {[
                 { key: "info" as const, label: tr("detail.recordInfo"), icon: ClipboardList },
-                ...(kind === "requests"
+                ...(showInspectionTab
+                  ? [
+                      {
+                        key: "inspection" as const,
+                        label:
+                          locale === "km"
+                            ? "កំណត់ហេតុចុះត្រួតពិនិត្យ និងវាយតម្លៃ"
+                            : "Inspection & Evaluation Record",
+                        icon: FileText,
+                      },
+                    ]
+                  : []),
+                ...(kind === "requests" && !hideProductsTab
                   ? [
                       {
                         key: "business_type" as const,
@@ -2634,194 +2746,216 @@ export default function RecordDetail({ kind, id }: { kind: Kind; id: string }) {
                             </div>
                             <div className="px-4 py-4">
                               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                                {s.fields.map((field) => (
-                                  <div
-                                    key={field.key}
-                                    className={
-                                      field.type === "textarea" ||
-                                      field.type === "business_types" ||
-                                      field.type === "document_checklist" ||
-                                      field.type === "product_changes" ||
-                                      field.type === "address"
-                                        ? "sm:col-span-2 lg:col-span-3"
-                                        : ""
-                                    }
-                                  >
-                                    <p className="text-xs text-gray-500">
-                                      {locale === "km" ? field.labelKm : field.labelEn}
-                                    </p>
-                                    {field.type === "document_checklist" ? (
-                                      (() => {
-                                        let data: DocChecklistData = {
-                                          checked: [],
-                                          filesByItem: {},
-                                        };
-                                        try {
-                                          const parsed = JSON.parse(String(ref[field.key] ?? "{}"));
-                                          data = {
-                                            checked: parsed.checked ?? [],
-                                            filesByItem: parsed.filesByItem ?? {},
+                                {s.fields
+                                  // The old single "Type of Business" is hidden when it's empty:
+                                  // the type now sits on each product in the listing below.
+                                  .filter((f) => !(f.key === "tb_business_type" && !ref[f.key]))
+                                  .map((field) => (
+                                    <div
+                                      key={field.key}
+                                      className={
+                                        field.type === "textarea" ||
+                                        field.type === "business_types" ||
+                                        field.type === "document_checklist" ||
+                                        field.type === "product_changes" ||
+                                        field.type === "address"
+                                          ? "sm:col-span-2 lg:col-span-3"
+                                          : ""
+                                      }
+                                    >
+                                      <p className="text-xs text-gray-500">
+                                        {locale === "km" ? field.labelKm : field.labelEn}
+                                      </p>
+                                      {field.type === "document_checklist" ? (
+                                        (() => {
+                                          let data: DocChecklistData = {
+                                            checked: [],
+                                            filesByItem: {},
                                           };
-                                        } catch {}
-                                        const checkedSet = new Set([
-                                          ...(data.checked ?? []),
-                                          ...Object.keys(data.filesByItem)
-                                            .filter((k) => data.filesByItem[k]?.length)
-                                            .map(Number),
-                                        ]);
-                                        return (
-                                          <div className="mt-2 space-y-1.5">
-                                            {getDocumentItems(
-                                              r.request_type,
-                                              r.reference?.[REF_KEYS.amendSection],
-                                            ).map((item, itemIndex) => {
-                                              const isChecked = checkedSet.has(item.no);
-                                              const files: DocChecklistFileRef[] =
-                                                data.filesByItem[String(item.no)] ?? [];
-                                              return (
-                                                <div key={item.no}>
-                                                  <div className="flex items-start gap-2">
-                                                    {isChecked ? (
-                                                      <CheckCircle2 className="h-4 w-4 text-green-600 flex-shrink-0 mt-0.5" />
-                                                    ) : (
-                                                      <span className="h-4 w-4 rounded-full border border-gray-300 flex-shrink-0 mt-0.5" />
-                                                    )}
-                                                    <span
-                                                      className={`text-sm ${isChecked ? "text-gray-800" : "text-gray-400"}`}
-                                                    >
-                                                      {r.request_type ===
-                                                      HALAL_REQUEST_TYPES.AMENDMENT
-                                                        ? itemIndex + 1
-                                                        : item.no}
-                                                      .{" "}
-                                                      {locale === "km"
-                                                        ? item.labelKm
-                                                        : item.labelEn}
-                                                      {item.required
-                                                        ? locale === "km"
-                                                          ? " (ចាំបាច់)"
-                                                          : " (Required)"
-                                                        : ""}
-                                                    </span>
-                                                  </div>
-                                                  {files.length > 0 && (
-                                                    <div className="ml-6 mt-1.5 space-y-1.5">
-                                                      {files.map((f) => (
-                                                        <div
-                                                          key={f._id}
-                                                          className="flex items-center gap-3 rounded-lg border border-gray-200 bg-white px-3 py-2"
-                                                        >
-                                                          <FileText className="h-5 w-5 text-blue-500 flex-shrink-0" />
-                                                          <div className="min-w-0 flex-1">
-                                                            <p className="text-sm font-medium text-gray-800 truncate">
-                                                              {f.original_name}
-                                                            </p>
-                                                            <p className="text-xs text-gray-500">
-                                                              {(f.size / 1024).toFixed(0)} KB
-                                                            </p>
-                                                          </div>
-                                                          <div className="flex items-center gap-1.5 flex-shrink-0">
-                                                            <DocFilePreview
-                                                              fileId={f._id}
-                                                              fileName={f.original_name}
-                                                              mimetype={f.mimetype}
-                                                            />
-                                                            <DocFileDownload
-                                                              fileId={f._id}
-                                                              fileName={f.original_name}
-                                                            />
-                                                          </div>
-                                                        </div>
-                                                      ))}
-                                                    </div>
-                                                  )}
-                                                </div>
-                                              );
-                                            })}
-                                          </div>
-                                        );
-                                      })()
-                                    ) : field.type === "product_changes" ? (
-                                      <ProductChangesView raw={ref[field.key]} />
-                                    ) : field.type === "business_types" ? (
-                                      (() => {
-                                        let data: { type: string; products: ProductEntry[] }[] = [];
-                                        try {
-                                          data = JSON.parse(String(ref[field.key] ?? ""));
-                                        } catch {}
-                                        if (!data.length)
-                                          return <p className="mt-0.5 text-sm text-gray-400">-</p>;
-                                        return (
-                                          <div className="mt-1 overflow-hidden rounded-lg border border-gray-200">
-                                            <table className="w-full text-sm">
-                                              <thead className="bg-gray-50">
-                                                <tr>
-                                                  <th className="px-3 py-2 text-left font-medium text-gray-600">
-                                                    {locale === "km" ? "ប្រភេទ" : "Type"}
-                                                  </th>
-                                                  <th className="px-3 py-2 text-left font-medium text-gray-600">
-                                                    {locale === "km" ? "ផលិតផល" : "Product"}
-                                                  </th>
-                                                </tr>
-                                              </thead>
-                                              <tbody className="divide-y divide-gray-100 bg-white">
-                                                {data.flatMap((d, di) => {
-                                                  const bt = BUSINESS_TYPES.find(
-                                                    (b) => b.value === d.type,
-                                                  );
-                                                  const products = d.products?.length
-                                                    ? d.products
-                                                    : [{ name: "-" }];
-                                                  return products.map((p, pi) => (
-                                                    <tr key={`${di}-${d.type}-${pi}`}>
-                                                      {pi === 0 && (
-                                                        <td
-                                                          className="px-3 py-2 align-top font-medium text-gray-800"
-                                                          rowSpan={products.length}
-                                                        >
-                                                          {(locale === "km"
-                                                            ? bt?.labelKm
-                                                            : bt?.labelEn) ?? d.type}
-                                                        </td>
+                                          try {
+                                            const parsed = JSON.parse(
+                                              String(ref[field.key] ?? "{}"),
+                                            );
+                                            data = {
+                                              checked: parsed.checked ?? [],
+                                              filesByItem: parsed.filesByItem ?? {},
+                                            };
+                                          } catch {}
+                                          const checkedSet = new Set([
+                                            ...(data.checked ?? []),
+                                            ...Object.keys(data.filesByItem)
+                                              .filter((k) => data.filesByItem[k]?.length)
+                                              .map(Number),
+                                          ]);
+                                          return (
+                                            <div className="mt-2 space-y-1.5">
+                                              {getDocumentItems(
+                                                r.request_type,
+                                                r.reference?.[REF_KEYS.amendSection],
+                                              ).map((item, itemIndex) => {
+                                                const isChecked = checkedSet.has(item.no);
+                                                const files: DocChecklistFileRef[] =
+                                                  data.filesByItem[String(item.no)] ?? [];
+                                                return (
+                                                  <div key={item.no}>
+                                                    <div className="flex items-start gap-2">
+                                                      {isChecked ? (
+                                                        <CheckCircle2 className="h-4 w-4 text-green-600 flex-shrink-0 mt-0.5" />
+                                                      ) : (
+                                                        <span className="h-4 w-4 rounded-full border border-gray-300 flex-shrink-0 mt-0.5" />
                                                       )}
-                                                      <td className="px-3 py-2 text-gray-600">
-                                                        <div className="flex items-center gap-2">
-                                                          {p.imageId && (
+                                                      <span
+                                                        className={`text-sm ${isChecked ? "text-gray-800" : "text-gray-400"}`}
+                                                      >
+                                                        {r.request_type ===
+                                                        HALAL_REQUEST_TYPES.AMENDMENT
+                                                          ? itemIndex + 1
+                                                          : item.no}
+                                                        .{" "}
+                                                        {locale === "km"
+                                                          ? item.labelKm
+                                                          : item.labelEn}
+                                                        {item.required
+                                                          ? locale === "km"
+                                                            ? " (ចាំបាច់)"
+                                                            : " (Required)"
+                                                          : ""}
+                                                      </span>
+                                                    </div>
+                                                    {files.length > 0 && (
+                                                      <div className="ml-6 mt-1.5 space-y-1.5">
+                                                        {files.map((f) => (
+                                                          <div
+                                                            key={f._id}
+                                                            className="flex items-center gap-3 rounded-lg border border-gray-200 bg-white px-3 py-2"
+                                                          >
+                                                            <FileText className="h-5 w-5 text-blue-500 flex-shrink-0" />
+                                                            <div className="min-w-0 flex-1">
+                                                              <p className="text-sm font-medium text-gray-800 truncate">
+                                                                {f.original_name}
+                                                              </p>
+                                                              <p className="text-xs text-gray-500">
+                                                                {(f.size / 1024).toFixed(0)} KB
+                                                              </p>
+                                                            </div>
+                                                            <div className="flex items-center gap-1.5 flex-shrink-0">
+                                                              <DocFilePreview
+                                                                fileId={f._id}
+                                                                fileName={f.original_name}
+                                                                mimetype={f.mimetype}
+                                                              />
+                                                              <DocFileDownload
+                                                                fileId={f._id}
+                                                                fileName={f.original_name}
+                                                              />
+                                                            </div>
+                                                          </div>
+                                                        ))}
+                                                      </div>
+                                                    )}
+                                                  </div>
+                                                );
+                                              })}
+                                            </div>
+                                          );
+                                        })()
+                                      ) : field.type === "product_changes" ? (
+                                        <ProductChangesView raw={ref[field.key]} />
+                                      ) : field.type === "business_types" ? (
+                                        (() => {
+                                          let data: { type: string; products: ProductEntry[] }[] =
+                                            [];
+                                          try {
+                                            data = JSON.parse(String(ref[field.key] ?? ""));
+                                          } catch {}
+                                          if (!data.length)
+                                            return (
+                                              <p className="mt-0.5 text-sm text-gray-400">-</p>
+                                            );
+                                          return (
+                                            <div className="mt-1 overflow-x-auto rounded-lg border border-gray-200">
+                                              <table className="w-full min-w-[40rem] text-sm">
+                                                <thead className="bg-gray-50">
+                                                  <tr>
+                                                    <th className="px-3 py-2 text-left font-medium text-gray-600">
+                                                      {locale === "km"
+                                                        ? "ប្រភេទផលិតផល"
+                                                        : "Type of Products"}
+                                                    </th>
+                                                    <th className="w-20 px-3 py-2 text-left font-medium text-gray-600">
+                                                      {locale === "km" ? "រូបភាព" : "Image"}
+                                                    </th>
+                                                    <th className="px-3 py-2 text-left font-medium text-gray-600">
+                                                      {locale === "km" ? "ម៉ាក" : "Brand"}
+                                                    </th>
+                                                    <th className="px-3 py-2 text-left font-medium text-gray-600">
+                                                      {locale === "km"
+                                                        ? "ឈ្មោះផលិតផល (ខ្មែរ)"
+                                                        : "Product name (Khmer)"}
+                                                    </th>
+                                                    <th className="px-3 py-2 text-left font-medium text-gray-600">
+                                                      {locale === "km"
+                                                        ? "ឈ្មោះផលិតផល (ឡាតាំង)"
+                                                        : "Product name (Latin)"}
+                                                    </th>
+                                                  </tr>
+                                                </thead>
+                                                <tbody className="divide-y divide-gray-100 bg-white">
+                                                  {data.flatMap((d, di) => {
+                                                    const bt = BUSINESS_TYPES.find(
+                                                      (b) => b.value === d.type,
+                                                    );
+                                                    const products = d.products?.length
+                                                      ? d.products
+                                                      : [{ name: "-" }];
+                                                    return products.map((p, pi) => (
+                                                      <tr key={`${di}-${d.type}-${pi}`}>
+                                                        {pi === 0 && (
+                                                          <td
+                                                            className="px-3 py-2 align-top font-medium text-gray-800"
+                                                            rowSpan={products.length}
+                                                          >
+                                                            {(locale === "km"
+                                                              ? bt?.labelKm
+                                                              : bt?.labelEn) ?? d.type}
+                                                          </td>
+                                                        )}
+                                                        <td className="px-3 py-2 align-top">
+                                                          {p.imageId ? (
                                                             <ProductImage
                                                               id={p.imageId}
                                                               name={p.imageName}
                                                             />
+                                                          ) : (
+                                                            <span className="text-gray-400">-</span>
                                                           )}
-                                                          <span>
-                                                            {productDisplayName(p) || "-"}
-                                                            {p.brand && (
-                                                              <span className="block text-xs text-gray-500">
-                                                                {locale === "km"
-                                                                  ? "ម៉ាក៖"
-                                                                  : "Brand:"}{" "}
-                                                                {p.brand}
-                                                              </span>
-                                                            )}
-                                                          </span>
-                                                        </div>
-                                                      </td>
-                                                    </tr>
-                                                  ));
-                                                })}
-                                              </tbody>
-                                            </table>
-                                          </div>
-                                        );
-                                      })()
-                                    ) : (
-                                      <p className="mt-0.5 text-sm font-medium text-gray-800 whitespace-pre-wrap">
-                                        {(field.type === "address"
-                                          ? formatAddress(ref[field.key], locale === "km")
-                                          : String(ref[field.key] ?? "")) || "-"}
-                                      </p>
-                                    )}
-                                  </div>
-                                ))}
+                                                        </td>
+                                                        <td className="px-3 py-2 align-top text-gray-600">
+                                                          {p.brand || "-"}
+                                                        </td>
+                                                        <td className="px-3 py-2 align-top text-gray-600">
+                                                          {productNameParts(p).kh || "-"}
+                                                        </td>
+                                                        <td className="px-3 py-2 align-top text-gray-600">
+                                                          {productNameParts(p).en || "-"}
+                                                        </td>
+                                                      </tr>
+                                                    ));
+                                                  })}
+                                                </tbody>
+                                              </table>
+                                            </div>
+                                          );
+                                        })()
+                                      ) : (
+                                        <p className="mt-0.5 text-sm font-medium text-gray-800 whitespace-pre-wrap">
+                                          {(field.type === "address"
+                                            ? formatAddress(ref[field.key], locale === "km")
+                                            : String(ref[field.key] ?? "")) || "-"}
+                                        </p>
+                                      )}
+                                    </div>
+                                  ))}
                               </div>
                             </div>
                           </div>
@@ -3042,7 +3176,179 @@ export default function RecordDetail({ kind, id }: { kind: Kind; id: string }) {
               </div>
             )}
 
-            {activeTab === "business_type" && kind === "requests" && (
+            {activeTab === "inspection" && showInspectionTab && (
+              <div className="space-y-4">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div>
+                    <h2 className="text-base font-semibold text-gray-900">
+                      {locale === "km"
+                        ? "កំណត់ហេតុចុះត្រួតពិនិត្យ និងវាយតម្លៃ"
+                        : "Inspection & Evaluation Record"}
+                    </h2>
+                    <p className="text-sm text-gray-500">
+                      {inspectionRecord
+                        ? locale === "km"
+                          ? "បានដាក់ស្នើរួចរាល់។"
+                          : "Submitted."
+                        : locale === "km"
+                          ? 'ភ្ជាប់ឯកសារ និងបញ្ចូលចំណារ រួចដាក់ស្នើ ទើបផ្ទាំង "ប្រភេទផលិតផល" បង្ហាញ។'
+                          : 'Attach the files and add a remark, then submit to open the "Type of Products" tab.'}
+                    </p>
+                  </div>
+                  {/* Same Re-Audit as the top bar; one per application. */}
+                  {canDecideExpertReview && r.request_types !== "RE_AUDIT_REQUEST" && (
+                    <Button
+                      variant="outline"
+                      className="border-amber-500 text-amber-700 hover:bg-amber-50 hover:text-amber-800"
+                      onClick={() =>
+                        setExpertDecision(
+                          !isSectionFAmendment
+                            ? "RE_AUDIT"
+                            : inOnsiteAudit
+                              ? "AMENDMENT_RE_ONSITE_AUDIT"
+                              : "AMENDMENT_ONSITE_AUDIT",
+                        )
+                      }
+                    >
+                      {!isSectionFAmendment
+                        ? tr("detail.reAudit")
+                        : inOnsiteAudit
+                          ? tr("detail.reOnsiteAudit")
+                          : tr("detail.onsiteAudit")}
+                    </Button>
+                  )}
+                </div>
+                {inspectionRecord ? (
+                  <div className="space-y-3 rounded-lg border border-gray-200 bg-white p-4">
+                    {inspectionRecord.submitted_at && (
+                      <p className="text-xs text-gray-500">
+                        {formatDateTime(inspectionRecord.submitted_at)}
+                      </p>
+                    )}
+                    <ul className="space-y-1">
+                      {inspectionRecord.attachments.map((a) => (
+                        <li
+                          key={a.file}
+                          className="flex items-center gap-2 rounded-md border border-gray-200 px-2 py-1 text-sm"
+                        >
+                          <FileText className="h-4 w-4 flex-shrink-0 text-blue-500" />
+                          <span className="min-w-0 flex-1 truncate text-gray-700">{a.name}</span>
+                          <DocFilePreview
+                            fileId={a.file}
+                            fileName={a.name}
+                            mimetype={a.mimetype ?? ""}
+                          />
+                          <DocFileDownload fileId={a.file} fileName={a.name} />
+                        </li>
+                      ))}
+                    </ul>
+                    <p className="whitespace-pre-wrap text-sm text-gray-700">
+                      {inspectionRecord.remark}
+                    </p>
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    <div className="space-y-1.5">
+                      <Label>
+                        {tr("detail.decisionAttachments")} <span className="text-red-600">*</span>
+                      </Label>
+                      {inspectionFiles.length < 5 && (
+                        <label
+                          className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed border-gray-300 bg-gray-50 px-4 py-6 text-center transition-colors hover:border-gray-400 hover:bg-gray-100 has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50"
+                          onDragOver={(e) => e.preventDefault()}
+                          onDrop={(e) => {
+                            e.preventDefault();
+                            const files = Array.from(e.dataTransfer.files);
+                            if (files.length && !inspectionUploading && !inspectionSubmitting)
+                              void uploadInspectionFiles(files);
+                          }}
+                        >
+                          <ImagePlus className="h-8 w-8 text-gray-400" />
+                          <span className="text-sm font-medium text-gray-700">
+                            {inspectionUploading
+                              ? tr("detail.decisionUploading")
+                              : tr("detail.decisionAddFile")}
+                          </span>
+                          <span className="text-xs text-gray-500">
+                            {tr("detail.decisionAttachmentsHint")}
+                          </span>
+                          <input
+                            type="file"
+                            multiple
+                            accept="application/pdf,image/*"
+                            className="sr-only"
+                            disabled={inspectionUploading || inspectionSubmitting}
+                            onChange={(e) => {
+                              const files = Array.from(e.target.files ?? []);
+                              e.target.value = "";
+                              if (files.length) void uploadInspectionFiles(files);
+                            }}
+                          />
+                        </label>
+                      )}
+                      {inspectionFiles.length > 0 && (
+                        <ul className="space-y-1">
+                          {inspectionFiles.map((f) => (
+                            <li
+                              key={f._id}
+                              className="flex items-center justify-between gap-2 rounded-md border border-gray-200 px-2 py-1 text-sm"
+                            >
+                              <span className="min-w-0 flex-1 truncate">{f.name}</span>
+                              <DialogFilePreview
+                                fileId={f._id}
+                                fileName={f.name}
+                                mimetype={f.mimetype}
+                              />
+                              <button
+                                type="button"
+                                aria-label={`Remove ${f.name}`}
+                                className="text-gray-400 hover:text-red-600"
+                                disabled={inspectionSubmitting}
+                                onClick={() =>
+                                  setInspectionFiles((prev) => prev.filter((x) => x._id !== f._id))
+                                }
+                              >
+                                <X className="h-4 w-4" />
+                              </button>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                    <div className="space-y-1.5">
+                      <Label htmlFor="inspection-remark">
+                        {tr("detail.decisionRemark")} <span className="text-red-600">*</span>
+                      </Label>
+                      <Textarea
+                        id="inspection-remark"
+                        rows={8}
+                        value={inspectionRemark}
+                        onChange={(e) => setInspectionRemark(e.target.value)}
+                        placeholder={tr("detail.decisionRemarkPlaceholder")}
+                        disabled={inspectionSubmitting}
+                      />
+                    </div>
+                    {inspectionError && <p className="text-sm text-red-600">{inspectionError}</p>}
+                    <div className="flex justify-end">
+                      <Button
+                        className="bg-green-600 text-white hover:bg-green-700"
+                        disabled={
+                          inspectionSubmitting ||
+                          inspectionUploading ||
+                          !inspectionRemark.trim() ||
+                          inspectionFiles.length === 0
+                        }
+                        onClick={() => void submitInspectionRecord()}
+                      >
+                        {inspectionSubmitting ? "..." : tr("detail.decisionSubmit")}
+                      </Button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {activeTab === "business_type" && kind === "requests" && !hideProductsTab && (
               <div className="space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>

@@ -116,6 +116,15 @@ export interface IRequest {
   // into the Type of Business data -> "PASS" | "FAIL". Set by Save Draft
   // (status DRAFT_AUDIT), cleared once the decision is submitted.
   expert_draft_decisions?: Record<string, "PASS" | "FAIL"> | null;
+  // Inspection & evaluation record (កំណត់ហេតុចុះត្រួតពិនិត្យ និងវាយតម្លៃ): the
+  // Halal Expert submits it (attachments + remark) before the Type of Products
+  // tab opens up for them. Cleared when a Re-Audit sends the request back.
+  inspection_record?: {
+    remark: string;
+    attachments: { file: Types.ObjectId; name: string; mimetype: string | null }[];
+    submitted_at: Date;
+    submitted_by: Types.ObjectId;
+  } | null;
   // What kind of request this record currently is — see REQUEST_KINDS.
   request_types?: string | null;
 }
@@ -246,6 +255,7 @@ const schema = new Schema(
       default: null,
     },
     expert_draft_decisions: { type: Schema.Types.Mixed, default: null },
+    inspection_record: { type: Schema.Types.Mixed, default: null },
     expert_review_status: {
       type: String,
       enum: [...Object.values(EXPERT_REVIEW_STATUS), null],

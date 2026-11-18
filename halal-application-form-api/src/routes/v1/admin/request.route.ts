@@ -18,6 +18,15 @@ const routes: Route[] = [
     handler: RequestController.adminGetById,
   },
   {
+    // Halal Expert submits the inspection & evaluation record (attachments +
+    // remark), which unlocks their Type of Products tab.
+    path: "/admin/requests/:id/inspection-record",
+    method: "post",
+    authentication: true,
+    authorized_roles: [ROLES.HALAL_EXPERT],
+    handler: RequestController.submitInspectionRecord,
+  },
+  {
     // Halal Expert saves their pass/fail marks as a draft (status DRAFT_AUDIT).
     path: "/admin/requests/:id/expert-draft",
     method: "post",

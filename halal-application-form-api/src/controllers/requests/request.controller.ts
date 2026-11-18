@@ -4,6 +4,7 @@ import RequestModel, { RequestDocument } from "../../models/request.model";
 import RequestTrackingModel from "../../models/request-tracking.model";
 import DepartmentModel, { DepartmentRef } from "../../models/department.model";
 import UserModel from "../../models/user.model";
+import FileModel from "../../models/file.model";
 import CommonUtil from "../../utils/common";
 import { notifyUser } from "../notifications/user-notification.controller";
 import { notifyApplicant } from "../notifications/applicant-notification.controller";
@@ -844,7 +845,27 @@ export const adminListFilter = async (req: Request, statusOverride?: string) => 
   }
   if (type) condition.request_type = type;
   const kind = requestKindQuery(req.query.request_types);
-  if (kind) condition.request_types = kind;
+  if (kind) {
+    // A Re-Audit turns request_types into RE_AUDIT_REQUEST, but the request is
+    // still a new / renewal / amendment application: keep it in that list
+    // (before, during and after the applicant pays) instead of dropping it out
+    // of all three.
+    const baseType: Partial<Record<REQUEST_KINDS, string>> = {
+      [REQUEST_KINDS.NEW_REQUEST]: HALAL_REQUEST_TYPES.NEW,
+      [REQUEST_KINDS.RENEWAL_REQUEST]: HALAL_REQUEST_TYPES.RENEWAL,
+      [REQUEST_KINDS.AMENDMENT_REQUEST]: HALAL_REQUEST_TYPES.AMENDMENT,
+    };
+    const base = baseType[kind];
+    // (The decided-records list passes a statusOverride and keeps the exact kind.)
+    if (base && statusOverride === undefined) {
+      condition.$or = [
+        { request_types: kind },
+        { request_types: REQUEST_KINDS.RE_AUDIT_REQUEST, request_type: base },
+      ];
+    } else {
+      condition.request_types = kind;
+    }
+  }
   if (isAdmin && allocate) condition.department = allocate;
   if (assign) condition.user = assign;
   if (singleId) condition.single_id = singleId;
@@ -1118,6 +1139,73 @@ export const cancelPayment = async (req: Request, res: Response) => {
       description: "Payment cancelled by the applicant - back to draft",
     });
     return CommonUtil.success(res, "Payment cancelled.", { _id: request._id });
+  } catch (error) {
+    return CommonUtil.serverError(res, error);
+  }
+};
+
+// Halal Expert -> Inspection & Evaluation Record tab -> Submit: attaches the
+// inspection record (1-5 files + a remark). Only after this does the Type of
+// Products tab open up for the expert. Can be re-submitted until a decision.
+export const submitInspectionRecord = async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+    if (!mongoose.isValidObjectId(id)) return CommonUtil.fail(res, -1, "Invalid request id");
+    const remark = String(req.body?.remark ?? "").trim();
+    if (!remark) return CommonUtil.fail(res, -1, "A remark is required.");
+    const rawIds = req.body?.attachments;
+    const fileIds = Array.isArray(rawIds) ? [...new Set(rawIds.map(String))] : [];
+    if (
+      fileIds.length < 1 ||
+      fileIds.length > 5 ||
+      !fileIds.every((fileId) => mongoose.isValidObjectId(fileId))
+    ) {
+      return CommonUtil.fail(res, -1, "Attach between 1 and 5 valid files.");
+    }
+    const files = await FileModel.find({
+      _id: { $in: fileIds },
+      uploaded_by: req.loginUser!._id,
+      uploaded_by_kind: "user",
+    })
+      .select("original_name filename mimetype")
+      .lean();
+    if (files.length !== fileIds.length) {
+      return CommonUtil.fail(res, -1, "An attachment could not be found.");
+    }
+
+    const updated = await RequestModel.findOneAndUpdate(
+      { _id: id, status: { $in: [APP_STATUS.EXPERT_REVIEW, APP_STATUS.DRAFT_AUDIT] } },
+      {
+        $set: {
+          inspection_record: {
+            remark,
+            attachments: files.map((f) => ({
+              file: f._id,
+              name: f.original_name || f.filename,
+              mimetype: f.mimetype ?? null,
+            })),
+            submitted_at: new Date(),
+            submitted_by: req.loginUser!._id,
+          },
+        },
+      },
+      { new: true },
+    );
+    if (!updated) return CommonUtil.fail(res, 0, "Request not found");
+
+    // Logged to the timeline: it's audit information recorded before the decision.
+    await RequestTrackingModel.create({
+      ref_id: updated._id,
+      status: TRACKING_STATUS.INSPECTION_RECORD,
+      description: remark,
+      from_user: req.loginUser!._id,
+      attachments: files.map((f) => ({
+        file: f._id,
+        name: f.original_name || f.filename,
+        mimetype: f.mimetype ?? null,
+      })),
+    });
+    return CommonUtil.success(res, "Inspection record submitted.", null);
   } catch (error) {
     return CommonUtil.serverError(res, error);
   }

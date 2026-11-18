@@ -58,6 +58,7 @@ import { showErrorToast, showSuccessToast } from "@/lib/toast";
 import { PaymentQr } from "@/components/application/PaymentQr";
 import OldDataDialog from "@/components/application/OldDataDialog";
 import AgreementDialog from "@/components/application/halal-cert/AgreementDialog";
+import ProductImage from "@/components/application/ProductImage";
 type RequestDoc = {
   _id: string;
   single_id: string;
@@ -221,74 +222,6 @@ const STATUS_MESSAGE: Record<string, { km: string; en: string; color: string }> 
   },
 };
 
-function ProductImage({ id, name }: { id: string; name?: string }) {
-  const [src, setSrc] = useState<string | null>(null);
-  // Clicking the thumbnail opens a larger preview.
-  const [open, setOpen] = useState(false);
-  useEffect(() => {
-    downloadRequestFile(id)
-      .then((blob) => setSrc(URL.createObjectURL(blob)))
-      .catch(() => {});
-  }, [id]);
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open]);
-  if (!src)
-    return (
-      <div className="h-10 w-10 rounded bg-slate-100 border border-slate-200 animate-pulse flex-shrink-0" />
-    );
-  return (
-    <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        title={name ?? "Preview image"}
-        className="flex-shrink-0 cursor-zoom-in"
-      >
-        <img
-          src={src}
-          alt={name ?? "product"}
-          className="h-10 w-10 rounded object-cover border border-slate-200 hover:opacity-80 transition-opacity"
-        />
-      </button>
-      {open && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4"
-          onClick={() => setOpen(false)}
-        >
-          <div className="relative" onClick={(e) => e.stopPropagation()}>
-            <img
-              src={src}
-              alt={name ?? "product"}
-              className="max-h-[85vh] max-w-[90vw] rounded-lg bg-white object-contain shadow-xl"
-            />
-            <div className="absolute right-2 top-2 flex gap-2">
-              <a
-                href={src}
-                download={name ?? "product-image"}
-                className="rounded-md bg-white/90 px-2.5 py-1 text-xs font-medium text-gray-800 hover:bg-white"
-              >
-                Download
-              </a>
-              <button
-                type="button"
-                onClick={() => setOpen(false)}
-                aria-label="Close"
-                className="rounded-md bg-white/90 px-2.5 py-1 text-xs font-medium text-gray-800 hover:bg-white"
-              >
-                ✕
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-    </>
-  );
-}
-
 export default function ApplicationDetail({
   id,
   kind = "request",
@@ -318,7 +251,17 @@ export default function ApplicationDetail({
   // The terms of agreement, read-only, dated from the Cabinet's approval.
   const [agreementOpen, setAgreementOpen] = useState(false);
   // Approved by the Oknha Expert and then the Cabinet.
-  const certApprovalStatus = request?.certificate_approval?.status;
+  // While a renewal/amendment is pending the approved certificate (kept in the
+  // snapshot) stays downloadable.
+  const snapshotApproval = (
+    request?.certificate_snapshot as {
+      certificate_approval?: { status?: string; cabinet_at?: string | null };
+    } | null
+  )?.certificate_approval;
+  const inChange = request?.status !== "APPROVED" && snapshotApproval?.status === "APPROVED";
+  const certApprovalStatus = inChange
+    ? snapshotApproval?.status
+    : request?.certificate_approval?.status;
   const certificateApproved = certApprovalStatus === "APPROVED";
 
   // The Halal certificate PDF (GET /v1/requests/:id/certificate) — available
@@ -369,16 +312,37 @@ export default function ApplicationDetail({
   };
 
   // Annex 2 (Amendment of products list) of an approved section F amendment.
-  // The latest approved change is already the main record, so the history
-  // list leaves it out (newest first).
   const changeHistory = request?.change_history ?? [];
-  const latestApprovedChange = changeHistory.map((h) => h.outcome).lastIndexOf("APPROVED");
-  const historyShown = changeHistory.filter((_, i) => i !== latestApprovedChange).reverse();
+  // Newest first; `no` is the change's chronological number (#1 = the oldest).
+  const allChanges = changeHistory.map((h, no) => ({ ...h, no: no + 1 })).reverse();
+  // The Record information tab shows the current record itself; every change
+  // (including the latest approved one) is listed in Renewal & Amendment History.
+  const pastChanges = allChanges;
+  // A renewal/amendment the applicant has submitted and nobody has finished:
+  // Pending until the admin opens it, then Reviewing.
+  const pendingChangeLabel = (() => {
+    if (!request?.certificate_snapshot) return null;
+    switch (String(request.status).toUpperCase()) {
+      case "REQUEST":
+        return { km: "កំពុងរង់ចាំ", en: "Pending", cls: "bg-amber-100 text-amber-700" };
+      case "REVIEWING":
+      case "EXPERT_REVIEW":
+      case "DRAFT_AUDIT":
+        return { km: "កំពុងត្រួតពិនិត្យ", en: "Reviewing", cls: "bg-blue-100 text-blue-700" };
+      case "AWAITING_PAYMENT":
+        return { km: "រង់ចាំការទូទាត់", en: "Payment Pending", cls: "bg-amber-100 text-amber-700" };
+      case "RETURNED":
+        return { km: "ត្រូវបានបញ្ជូនត្រឡប់", en: "Returned", cls: "bg-orange-100 text-orange-700" };
+      default:
+        return null;
+    }
+  })();
   // When the certificate itself was issued: after an amendment that added
   // products it is still the one issued before it (the amendment's approval only
   // covers Annex 2). Same rule as the API's certificateIssuedAt.
   const certificateIssuedAt = (() => {
-    let issued = request?.certificate_approval?.cabinet_at ?? null;
+    let issued =
+      (inChange ? snapshotApproval?.cabinet_at : request?.certificate_approval?.cabinet_at) ?? null;
     const approved = (request?.change_history ?? []).filter((h) => h.outcome === "APPROVED");
     for (let i = approved.length - 1; i >= 0; i--) {
       const h = approved[i]!;
@@ -388,7 +352,7 @@ export default function ApplicationDetail({
     }
     return issued;
   })();
-  const [activeTab, setActiveTab] = useState<"info" | "history">("info");
+  const [activeTab, setActiveTab] = useState<"info" | "history" | "changes">("info");
 
   // Stands in for a real payment gateway callback until one is integrated —
   // see confirmPayment() in request.controller.ts.
@@ -405,9 +369,11 @@ export default function ApplicationDetail({
     }
   };
 
+  // The pending renewal/amendment's requested data, opened from its history row.
+  const [requestedOpen, setRequestedOpen] = useState(false);
   // The history entry whose old data (before the change was approved) is open.
   const [oldDataOf, setOldDataOf] = useState<
-    NonNullable<RequestDoc["change_history"]>[number] | null
+    (NonNullable<RequestDoc["change_history"]>[number] & { no?: number }) | null
   >(null);
 
   // A renewal/amendment fee can be cancelled instead of paid: the request goes
@@ -579,8 +545,22 @@ export default function ApplicationDetail({
   const reference = request.reference ?? {};
   const isHalalCert = kind === "request" && isHalalRequestType(request.request_type);
   const amendSection = reference[REF_KEYS.amendSection];
-  const halalSteps = getHalalCertSteps(request.request_type, String(amendSection ?? ""));
-  const docItems = getDocumentItems(request.request_type, String(amendSection ?? ""));
+  // While a renewal/amendment is in progress the record's own reference holds
+  // the data the applicant just requested. Record information keeps showing the
+  // current (approved) certificate; the requested data is opened from the
+  // pending row in Renewal & Amendment History.
+  const showCurrentRecord = isHalalCert && !!request.certificate_snapshot;
+  const infoReference = (
+    showCurrentRecord
+      ? ((request.certificate_snapshot as { reference?: Record<string, unknown> })?.reference ?? {})
+      : reference
+  ) as Record<string, unknown>;
+  const halalSteps = showCurrentRecord
+    ? HALAL_CERT_STEPS
+    : getHalalCertSteps(request.request_type, String(amendSection ?? ""));
+  const docItems = showCurrentRecord
+    ? getDocumentItems(HALAL_REQUEST_TYPES.NEW)
+    : getDocumentItems(request.request_type, String(amendSection ?? ""));
   // An approved certificate's sections have no Edit buttons here: amendments
   // are started from the Amendment menu instead.
   const statusMsg = STATUS_MESSAGE[request.status];
@@ -764,6 +744,82 @@ export default function ApplicationDetail({
     },
   };
 
+  const renderChangeRow = (h: (typeof allChanges)[number]) => (
+    <li key={h.no} className="flex flex-wrap items-center gap-3 px-5 py-2.5 text-sm">
+      <span className="text-xs font-semibold text-slate-400">#{h.no}</span>
+      <span className="font-medium text-slate-700">
+        {h.request_type === HALAL_REQUEST_TYPES.AMENDMENT
+          ? locale === "km"
+            ? "ការកែប្រែ"
+            : "Amendment"
+          : locale === "km"
+            ? "ការបន្តសុពលភាព"
+            : "Renewal"}
+      </span>
+      <span
+        className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
+          h.outcome === "APPROVED" ? "bg-green-100 text-green-700" : "bg-red-100 text-red-700"
+        }`}
+      >
+        {h.outcome === "APPROVED"
+          ? locale === "km"
+            ? "បានអនុម័ត"
+            : "Approved"
+          : locale === "km"
+            ? "បានបដិសេធ"
+            : "Rejected"}
+      </span>
+      <span className="text-xs text-slate-500">
+        {new Date(h.at).toLocaleString(locale === "km" ? "km-KH" : "en-GB", {
+          dateStyle: "medium",
+          timeStyle: "short",
+        })}
+      </span>
+      {h.previous_reference && (
+        <button
+          type="button"
+          onClick={() => setOldDataOf(h)}
+          className="text-xs font-medium text-blue-600 hover:underline"
+        >
+          {locale === "km"
+            ? "មើលវិញ្ញាបនបត្រមុនការផ្លាស់ប្តូរនេះ"
+            : "View certificate before this change"}
+        </button>
+      )}
+    </li>
+  );
+  const changeTypeLabel = (type?: string) =>
+    type === HALAL_REQUEST_TYPES.AMENDMENT
+      ? locale === "km"
+        ? "ការកែប្រែ"
+        : "Amendment"
+      : locale === "km"
+        ? "ការបន្តសុពលភាព"
+        : "Renewal";
+  const pendingChangeRow = pendingChangeLabel ? (
+    <li key="pending" className="flex flex-wrap items-center gap-3 px-5 py-2.5 text-sm">
+      <span className="font-medium text-slate-700">{changeTypeLabel(request?.request_type)}</span>
+      <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${pendingChangeLabel.cls}`}>
+        {locale === "km" ? pendingChangeLabel.km : pendingChangeLabel.en}
+      </span>
+      {request?.updatedAt && (
+        <span className="text-xs text-slate-500">
+          {new Date(request.updatedAt).toLocaleString(locale === "km" ? "km-KH" : "en-GB", {
+            dateStyle: "medium",
+            timeStyle: "short",
+          })}
+        </span>
+      )}
+      <button
+        type="button"
+        onClick={() => setRequestedOpen(true)}
+        className="text-xs font-medium text-blue-600 hover:underline"
+      >
+        {locale === "km" ? "មើលសំណើ" : "View request"}
+      </button>
+    </li>
+  ) : null;
+
   // Same layout as the admin app's request page: title + actions on top, a
   // sidebar of status cards, and the details in tabs.
   const tabs = [
@@ -777,6 +833,16 @@ export default function ApplicationDetail({
       label: locale === "km" ? "ប្រវត្តិសកម្មភាព" : "Review History",
       icon: History,
     },
+    ...(isHalalCert && (pendingChangeLabel || pastChanges.length > 0)
+      ? [
+          {
+            key: "changes" as const,
+            label:
+              locale === "km" ? "ប្រវត្តិបន្តសុពលភាព និងការកែប្រែ" : "Renewal & Amendment History",
+            icon: History,
+          },
+        ]
+      : []),
   ];
   const tab = activeTab;
 
@@ -851,7 +917,7 @@ export default function ApplicationDetail({
           )}
           {/* The certificate can be previewed/downloaded once the Oknha
             Expert and the Cabinet have approved it. */}
-          {request.status === "APPROVED" && (
+          {(request.status === "APPROVED" || inChange) && (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-green-200 bg-green-50 px-4 py-3">
               <div className="flex items-start gap-2 text-sm text-green-800">
                 <CheckCircle2 className="mt-0.5 h-4 w-4 flex-shrink-0 text-green-600" />
@@ -1058,90 +1124,48 @@ export default function ApplicationDetail({
           </div>
 
           <div className="p-4 sm:p-6">
+            {oldDataOf?.previous_reference && (
+              <OldDataDialog
+                title={`${
+                  locale === "km"
+                    ? "ទិន្នន័យចាស់ មុនពេលអនុម័តនៅថ្ងៃទី"
+                    : "Old data - before the change approved on"
+                } ${new Date(oldDataOf.at).toLocaleDateString(locale === "km" ? "km-KH" : "en-GB")}`}
+                reference={oldDataOf.previous_reference}
+                certificatePath={`/v1/requests/${id}/certificate/previous/${(oldDataOf.no ?? 0) - 1}`}
+                locale={locale}
+                onClose={() => setOldDataOf(null)}
+              />
+            )}
+
+            {requestedOpen && request && (
+              <OldDataDialog
+                title={`${changeTypeLabel(request.request_type)} - ${
+                  locale === "km" ? pendingChangeLabel?.km : pendingChangeLabel?.en
+                }`}
+                reference={(request.reference ?? {}) as Record<string, unknown>}
+                steps={getHalalCertSteps(
+                  request.request_type,
+                  String(request.reference?.[REF_KEYS.amendSection] ?? ""),
+                )}
+                locale={locale}
+                onClose={() => setRequestedOpen(false)}
+              />
+            )}
             {tab === "info" && (
               <div className="space-y-4">
-                {oldDataOf?.previous_reference && (
-                  <OldDataDialog
-                    title={`${
-                      locale === "km"
-                        ? "ទិន្នន័យចាស់ មុនពេលអនុម័តនៅថ្ងៃទី"
-                        : "Old data - before the change approved on"
-                    } ${new Date(oldDataOf.at).toLocaleDateString(locale === "km" ? "km-KH" : "en-GB")}`}
-                    reference={oldDataOf.previous_reference}
-                    certificatePath={`/v1/requests/${id}/certificate/previous/${request.change_history?.indexOf(oldDataOf)}`}
-                    locale={locale}
-                    onClose={() => setOldDataOf(null)}
-                  />
-                )}
-                {isHalalCert && historyShown.length > 0 && (
-                  <div className="rounded-xl border border-slate-200 shadow-sm bg-white overflow-hidden">
-                    <div className="flex items-center gap-2 px-5 py-3.5 border-b border-slate-100">
-                      <History className="h-4 w-4 text-blue-600 flex-shrink-0" />
-                      <h3 className="text-sm font-semibold text-slate-800">
-                        {locale === "km"
-                          ? "ប្រវត្តិបន្តសុពលភាព និងការកែប្រែ"
-                          : "Renewal & Amendment History"}
-                      </h3>
-                    </div>
-                    <ul className="divide-y divide-slate-100">
-                      {historyShown.map((h, i) => (
-                        <li
-                          key={i}
-                          className="flex flex-wrap items-center gap-3 px-5 py-2.5 text-sm"
-                        >
-                          <span className="font-medium text-slate-700">
-                            {h.request_type === HALAL_REQUEST_TYPES.AMENDMENT
-                              ? locale === "km"
-                                ? "ការកែប្រែ"
-                                : "Amendment"
-                              : locale === "km"
-                                ? "ការបន្តសុពលភាព"
-                                : "Renewal"}
-                          </span>
-                          <span
-                            className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
-                              h.outcome === "APPROVED"
-                                ? "bg-green-100 text-green-700"
-                                : "bg-red-100 text-red-700"
-                            }`}
-                          >
-                            {h.outcome === "APPROVED"
-                              ? locale === "km"
-                                ? "បានអនុម័ត"
-                                : "Approved"
-                              : locale === "km"
-                                ? "បានបដិសេធ"
-                                : "Rejected"}
-                          </span>
-                          <span className="text-xs text-slate-500">
-                            {new Date(h.at).toLocaleDateString(locale === "km" ? "km-KH" : "en-GB")}
-                          </span>
-                          {h.previous_reference && (
-                            <button
-                              type="button"
-                              onClick={() => setOldDataOf(h)}
-                              className="text-xs font-medium text-blue-600 hover:underline"
-                            >
-                              {locale === "km" ? "មើលទិន្នន័យចាស់" : "View old data"}
-                            </button>
-                          )}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                )}
                 {isHalalCert && (
                   <div className="rounded-xl border border-slate-200 shadow-sm bg-white px-5 py-4">
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                      {HALAL_META_FIELDS.filter((m) => reference[m.key]).map((m) => (
+                      {HALAL_META_FIELDS.filter((m) => infoReference[m.key]).map((m) => (
                         <div key={m.key}>
                           <p className="text-xs text-slate-500">
                             {locale === "km" ? m.labelKm : m.labelEn}
                           </p>
                           <p className="mt-0.5 text-sm font-medium text-slate-800">
                             {m.key === REF_KEYS.applicantType
-                              ? applicantTypeLabel(reference[m.key], locale === "km")
-                              : String(reference[m.key])}
+                              ? applicantTypeLabel(infoReference[m.key], locale === "km")
+                              : String(infoReference[m.key])}
                           </p>
                         </div>
                       ))}
@@ -1164,300 +1188,306 @@ export default function ApplicationDetail({
                         </div>
                         <div className="px-5 py-5 space-y-4">
                           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                            {s.fields.map((field) => (
-                              <div
-                                key={field.key}
-                                className={
-                                  field.type === "textarea" ||
-                                  field.type === "business_types" ||
-                                  field.type === "document_checklist" ||
-                                  field.type === "product_changes" ||
-                                  field.type === "address"
-                                    ? "sm:col-span-2 lg:col-span-3"
-                                    : ""
-                                }
-                              >
-                                <p className="text-xs text-slate-500">
-                                  {locale === "km" ? field.labelKm : field.labelEn}
-                                </p>
-                                {field.type === "document_checklist" ? (
-                                  (() => {
-                                    const raw = String(reference[field.key] ?? "");
-                                    let data: {
-                                      checked: number[];
-                                      filesByItem: Record<
-                                        string,
-                                        {
-                                          _id: string;
-                                          original_name: string;
-                                          mimetype: string;
-                                          size: number;
-                                        }[]
-                                      >;
-                                    } = { checked: [], filesByItem: {} };
-                                    try {
-                                      const parsed = JSON.parse(raw);
-                                      data = {
-                                        checked: parsed.checked ?? [],
-                                        filesByItem: parsed.filesByItem ?? {},
-                                      };
-                                    } catch {}
-                                    // RENEWAL / AMENDMENT required items are never "ticked" —
-                                    // having a file attached is what counts.
-                                    const checkedSet = new Set([
-                                      ...(data.checked ?? []),
-                                      ...Object.keys(data.filesByItem)
-                                        .filter((k) => data.filesByItem[k]?.length)
-                                        .map(Number),
-                                    ]);
-                                    if (!checkedSet.size)
-                                      return <p className="mt-0.5 text-sm text-slate-400">-</p>;
-                                    return (
-                                      <div className="mt-1 space-y-1.5">
-                                        {docItems.map((item, itemIndex) => {
-                                          const isChecked = checkedSet.has(item.no);
-                                          const files = data.filesByItem[String(item.no)] ?? [];
-                                          return (
-                                            <div key={item.no}>
-                                              <div
-                                                className={`flex items-start gap-2 text-sm ${isChecked ? "text-slate-700" : "text-slate-400"}`}
-                                              >
-                                                {isChecked ? (
-                                                  <CheckCircle2 className="h-4 w-4 text-green-500 flex-shrink-0 mt-0.5" />
-                                                ) : (
-                                                  <span className="h-4 w-4 rounded-full border border-slate-300 flex-shrink-0 mt-0.5" />
-                                                )}
-                                                <span>
-                                                  <span className="text-slate-400 mr-1">
-                                                    {request.request_type ===
-                                                      HALAL_REQUEST_TYPES.NEW ||
-                                                    request.request_type ===
-                                                      HALAL_REQUEST_TYPES.RENEWAL
-                                                      ? item.no
-                                                      : itemIndex + 1}
-                                                    .
-                                                  </span>
-                                                  {locale === "km" ? item.labelKm : item.labelEn}
-                                                </span>
-                                              </div>
-                                              {files.length > 0 && (
-                                                <div className="ml-6 mt-1 space-y-1">
-                                                  {files.map((f) => (
-                                                    <div
-                                                      key={f._id}
-                                                      className="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2"
-                                                    >
-                                                      <FileText className="h-4 w-4 text-blue-500 flex-shrink-0" />
-                                                      <span className="flex-1 text-sm text-slate-700 truncate">
-                                                        {f.original_name}
-                                                      </span>
-                                                      <span className="text-xs text-slate-400">
-                                                        {(f.size / 1024).toFixed(0)} KB
-                                                      </span>
-                                                      <button
-                                                        type="button"
-                                                        onClick={() =>
-                                                          void openPreview(
-                                                            f._id,
-                                                            f.original_name,
-                                                            f.mimetype,
-                                                          )
-                                                        }
-                                                        className="flex items-center gap-1 text-xs text-slate-500 hover:text-blue-600 flex-shrink-0"
-                                                      >
-                                                        <Eye className="h-3.5 w-3.5" />
-                                                        {locale === "km" ? "មើល" : "Preview"}
-                                                      </button>
-                                                      <button
-                                                        type="button"
-                                                        onClick={() =>
-                                                          downloadRequestFile(f._id).then(
-                                                            (blob) => {
-                                                              const url = URL.createObjectURL(blob);
-                                                              const a = document.createElement("a");
-                                                              a.href = url;
-                                                              a.download = f.original_name;
-                                                              a.click();
-                                                              URL.revokeObjectURL(url);
-                                                            },
-                                                          )
-                                                        }
-                                                        className="flex items-center gap-1 text-xs text-blue-500 hover:text-blue-700 flex-shrink-0"
-                                                      >
-                                                        <Download className="h-3.5 w-3.5" />
-                                                        {locale === "km" ? "ទាញយក" : "Download"}
-                                                      </button>
-                                                    </div>
-                                                  ))}
-                                                </div>
-                                              )}
-                                            </div>
-                                          );
-                                        })}
-                                      </div>
-                                    );
-                                  })()
-                                ) : field.type === "product_changes" ? (
-                                  <ProductChangesView
-                                    raw={reference[field.key]}
-                                    km={locale === "km"}
-                                  />
-                                ) : field.type === "business_types" ? (
-                                  (() => {
-                                    const raw = withAmendmentProducts(
-                                      String(reference[field.key] ?? ""),
-                                      request.change_history,
-                                    );
-                                    let data: {
-                                      type: string;
-                                      products: ProductEntry[];
-                                      food_category?: FoodCategoryRef;
-                                    }[] = [];
-                                    try {
-                                      data = JSON.parse(raw);
-                                    } catch {}
-                                    if (!data.length)
-                                      return <p className="mt-0.5 text-sm text-slate-400">-</p>;
-                                    // Status only matters once items were added to an
-                                    // approved certificate; there's no "old item" badge.
-                                    const hasNewItems = data.some((d) =>
-                                      d.products?.some((p) => p.is_new),
-                                    );
-                                    return (
-                                      <div className="mt-1 overflow-hidden rounded-lg border border-slate-200">
-                                        <table className="w-full text-sm">
-                                          <thead className="bg-slate-50">
-                                            <tr>
-                                              <th className="px-3 py-2 text-left font-medium text-slate-600">
-                                                {locale === "km" ? "ប្រភេទ" : "Type"}
-                                              </th>
-                                              <th className="w-20 px-3 py-2 text-left font-medium text-slate-600">
-                                                {locale === "km" ? "រូបភាព" : "Image"}
-                                              </th>
-                                              <th className="px-3 py-2 text-left font-medium text-slate-600">
-                                                {locale === "km" ? "ម៉ាក" : "Brand"}
-                                              </th>
-                                              <th className="px-3 py-2 text-left font-medium text-slate-600">
-                                                {locale === "km"
-                                                  ? "ឈ្មោះផលិតផល (ខ្មែរ)"
-                                                  : "Product name (Khmer)"}
-                                              </th>
-                                              <th className="px-3 py-2 text-left font-medium text-slate-600">
-                                                {locale === "km"
-                                                  ? "ឈ្មោះផលិតផល (ឡាតាំង)"
-                                                  : "Product name (Latin)"}
-                                              </th>
-                                              {hasNewItems && (
-                                                <th className="w-28 px-3 py-2 text-left font-medium text-slate-600">
-                                                  {locale === "km" ? "ស្ថានភាព" : "Status"}
-                                                </th>
-                                              )}
-                                            </tr>
-                                          </thead>
-                                          <tbody className="divide-y divide-slate-100 bg-white">
-                                            {data.flatMap((d, di) => {
-                                              const bt = BUSINESS_TYPES.find(
-                                                (b) => b.value === d.type,
-                                              );
-                                              const label = bt
-                                                ? locale === "km"
-                                                  ? bt.labelKm
-                                                  : bt.labelEn
-                                                : d.type;
-                                              const products = d.products?.length
-                                                ? d.products
-                                                : [{ name: "-" }];
-                                              return products.map((p, pi) => (
-                                                <tr
-                                                  key={`${di}-${d.type}-${pi}`}
-                                                  className={p.is_new ? "bg-green-50/60" : ""}
-                                                >
-                                                  {pi === 0 && (
-                                                    <td
-                                                      className="px-3 py-2 align-top font-medium text-slate-800"
-                                                      rowSpan={products.length}
-                                                    >
-                                                      {d.food_category
-                                                        ? locale === "km"
-                                                          ? d.food_category.name_kh ||
-                                                            d.food_category.name_en
-                                                          : d.food_category.name_en
-                                                        : label}
-                                                      {d.food_category && (
-                                                        <span className="block text-xs font-normal text-slate-500">
-                                                          {d.food_category.code}
-                                                        </span>
-                                                      )}
-                                                    </td>
-                                                  )}
-                                                  <td className="px-3 py-2 align-top">
-                                                    {p.imageId ? (
-                                                      <ProductImage
-                                                        id={p.imageId}
-                                                        name={p.imageName}
-                                                      />
-                                                    ) : (
-                                                      <span className="text-slate-400">-</span>
-                                                    )}
-                                                  </td>
-                                                  <td className="px-3 py-2 align-top text-slate-600">
-                                                    {p.brand || "-"}
-                                                  </td>
-                                                  <td className="px-3 py-2 align-top text-slate-600">
-                                                    {productNameParts(p).kh || "-"}
-                                                  </td>
-                                                  <td className="px-3 py-2 align-top text-slate-600">
-                                                    {productNameParts(p).en || "-"}
-                                                  </td>
-                                                  {hasNewItems && (
-                                                    <td className="px-3 py-2">
-                                                      {p.is_new && (
-                                                        <span className="inline-flex items-center rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-700">
-                                                          {locale === "km"
-                                                            ? "ទំនិញថ្មី"
-                                                            : "New item"}
-                                                        </span>
-                                                      )}
-                                                    </td>
-                                                  )}
-                                                </tr>
-                                              ));
-                                            })}
-                                          </tbody>
-                                        </table>
-                                      </div>
-                                    );
-                                  })()
-                                ) : (
-                                  <p className="mt-0.5 text-sm font-medium text-slate-800 whitespace-pre-wrap">
-                                    {(field.type === "address"
-                                      ? formatAddress(reference[field.key], locale === "km")
-                                      : String(reference[field.key] ?? "")) || "-"}
+                            {s.fields
+                              .filter(
+                                (f) => !(f.key === "tb_business_type" && !infoReference[f.key]),
+                              )
+                              .map((field) => (
+                                <div
+                                  key={field.key}
+                                  className={
+                                    field.type === "textarea" ||
+                                    field.type === "business_types" ||
+                                    field.type === "document_checklist" ||
+                                    field.type === "product_changes" ||
+                                    field.type === "address"
+                                      ? "sm:col-span-2 lg:col-span-3"
+                                      : ""
+                                  }
+                                >
+                                  <p className="text-xs text-slate-500">
+                                    {locale === "km" ? field.labelKm : field.labelEn}
                                   </p>
-                                )}
-                                {request.status === "RETURNED" && returnRemarks[field.key] && (
-                                  <p className="mt-1 text-xs text-orange-600">
-                                    {returnRemarks[field.key]}
-                                  </p>
-                                )}
-                                {/* Remarks on single products / documents of this field. */}
-                                {request.status === "RETURNED" &&
-                                  Object.entries(returnRemarks)
-                                    .filter(([k]) => k.startsWith(`${field.key}#`))
-                                    .map(([k, text]) => {
-                                      const n = Number(k.slice(field.key.length + 1));
-                                      const what =
-                                        field.type === "document_checklist"
-                                          ? `${locale === "km" ? "ឯកសារ" : "Document"} ${n}`
-                                          : `${locale === "km" ? "ផលិតផល" : "Product"} ${n + 1}`;
+                                  {field.type === "document_checklist" ? (
+                                    (() => {
+                                      const raw = String(infoReference[field.key] ?? "");
+                                      let data: {
+                                        checked: number[];
+                                        filesByItem: Record<
+                                          string,
+                                          {
+                                            _id: string;
+                                            original_name: string;
+                                            mimetype: string;
+                                            size: number;
+                                          }[]
+                                        >;
+                                      } = { checked: [], filesByItem: {} };
+                                      try {
+                                        const parsed = JSON.parse(raw);
+                                        data = {
+                                          checked: parsed.checked ?? [],
+                                          filesByItem: parsed.filesByItem ?? {},
+                                        };
+                                      } catch {}
+                                      // RENEWAL / AMENDMENT required items are never "ticked" —
+                                      // having a file attached is what counts.
+                                      const checkedSet = new Set([
+                                        ...(data.checked ?? []),
+                                        ...Object.keys(data.filesByItem)
+                                          .filter((k) => data.filesByItem[k]?.length)
+                                          .map(Number),
+                                      ]);
+                                      if (!checkedSet.size)
+                                        return <p className="mt-0.5 text-sm text-slate-400">-</p>;
                                       return (
-                                        <p key={k} className="mt-1 text-xs text-orange-600">
-                                          {what}: {text}
-                                        </p>
+                                        <div className="mt-1 space-y-1.5">
+                                          {docItems.map((item, itemIndex) => {
+                                            const isChecked = checkedSet.has(item.no);
+                                            const files = data.filesByItem[String(item.no)] ?? [];
+                                            return (
+                                              <div key={item.no}>
+                                                <div
+                                                  className={`flex items-start gap-2 text-sm ${isChecked ? "text-slate-700" : "text-slate-400"}`}
+                                                >
+                                                  {isChecked ? (
+                                                    <CheckCircle2 className="h-4 w-4 text-green-500 flex-shrink-0 mt-0.5" />
+                                                  ) : (
+                                                    <span className="h-4 w-4 rounded-full border border-slate-300 flex-shrink-0 mt-0.5" />
+                                                  )}
+                                                  <span>
+                                                    <span className="text-slate-400 mr-1">
+                                                      {request.request_type ===
+                                                        HALAL_REQUEST_TYPES.NEW ||
+                                                      request.request_type ===
+                                                        HALAL_REQUEST_TYPES.RENEWAL
+                                                        ? item.no
+                                                        : itemIndex + 1}
+                                                      .
+                                                    </span>
+                                                    {locale === "km" ? item.labelKm : item.labelEn}
+                                                  </span>
+                                                </div>
+                                                {files.length > 0 && (
+                                                  <div className="ml-6 mt-1 space-y-1">
+                                                    {files.map((f) => (
+                                                      <div
+                                                        key={f._id}
+                                                        className="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2"
+                                                      >
+                                                        <FileText className="h-4 w-4 text-blue-500 flex-shrink-0" />
+                                                        <span className="flex-1 text-sm text-slate-700 truncate">
+                                                          {f.original_name}
+                                                        </span>
+                                                        <span className="text-xs text-slate-400">
+                                                          {(f.size / 1024).toFixed(0)} KB
+                                                        </span>
+                                                        <button
+                                                          type="button"
+                                                          onClick={() =>
+                                                            void openPreview(
+                                                              f._id,
+                                                              f.original_name,
+                                                              f.mimetype,
+                                                            )
+                                                          }
+                                                          className="flex items-center gap-1 text-xs text-slate-500 hover:text-blue-600 flex-shrink-0"
+                                                        >
+                                                          <Eye className="h-3.5 w-3.5" />
+                                                          {locale === "km" ? "មើល" : "Preview"}
+                                                        </button>
+                                                        <button
+                                                          type="button"
+                                                          onClick={() =>
+                                                            downloadRequestFile(f._id).then(
+                                                              (blob) => {
+                                                                const url =
+                                                                  URL.createObjectURL(blob);
+                                                                const a =
+                                                                  document.createElement("a");
+                                                                a.href = url;
+                                                                a.download = f.original_name;
+                                                                a.click();
+                                                                URL.revokeObjectURL(url);
+                                                              },
+                                                            )
+                                                          }
+                                                          className="flex items-center gap-1 text-xs text-blue-500 hover:text-blue-700 flex-shrink-0"
+                                                        >
+                                                          <Download className="h-3.5 w-3.5" />
+                                                          {locale === "km" ? "ទាញយក" : "Download"}
+                                                        </button>
+                                                      </div>
+                                                    ))}
+                                                  </div>
+                                                )}
+                                              </div>
+                                            );
+                                          })}
+                                        </div>
                                       );
-                                    })}
-                              </div>
-                            ))}
+                                    })()
+                                  ) : field.type === "product_changes" ? (
+                                    <ProductChangesView
+                                      raw={infoReference[field.key]}
+                                      km={locale === "km"}
+                                    />
+                                  ) : field.type === "business_types" ? (
+                                    (() => {
+                                      const raw = withAmendmentProducts(
+                                        String(infoReference[field.key] ?? ""),
+                                        request.change_history,
+                                      );
+                                      let data: {
+                                        type: string;
+                                        products: ProductEntry[];
+                                        food_category?: FoodCategoryRef;
+                                      }[] = [];
+                                      try {
+                                        data = JSON.parse(raw);
+                                      } catch {}
+                                      if (!data.length)
+                                        return <p className="mt-0.5 text-sm text-slate-400">-</p>;
+                                      // Status only matters once items were added to an
+                                      // approved certificate; there's no "old item" badge.
+                                      const hasNewItems = data.some((d) =>
+                                        d.products?.some((p) => p.is_new),
+                                      );
+                                      return (
+                                        <div className="mt-1 overflow-hidden rounded-lg border border-slate-200">
+                                          <table className="w-full text-sm">
+                                            <thead className="bg-slate-50">
+                                              <tr>
+                                                <th className="px-3 py-2 text-left font-medium text-slate-600">
+                                                  {locale === "km" ? "ប្រភេទ" : "Type"}
+                                                </th>
+                                                <th className="w-20 px-3 py-2 text-left font-medium text-slate-600">
+                                                  {locale === "km" ? "រូបភាព" : "Image"}
+                                                </th>
+                                                <th className="px-3 py-2 text-left font-medium text-slate-600">
+                                                  {locale === "km" ? "ម៉ាក" : "Brand"}
+                                                </th>
+                                                <th className="px-3 py-2 text-left font-medium text-slate-600">
+                                                  {locale === "km"
+                                                    ? "ឈ្មោះផលិតផល (ខ្មែរ)"
+                                                    : "Product name (Khmer)"}
+                                                </th>
+                                                <th className="px-3 py-2 text-left font-medium text-slate-600">
+                                                  {locale === "km"
+                                                    ? "ឈ្មោះផលិតផល (ឡាតាំង)"
+                                                    : "Product name (Latin)"}
+                                                </th>
+                                                {hasNewItems && (
+                                                  <th className="w-28 px-3 py-2 text-left font-medium text-slate-600">
+                                                    {locale === "km" ? "ស្ថានភាព" : "Status"}
+                                                  </th>
+                                                )}
+                                              </tr>
+                                            </thead>
+                                            <tbody className="divide-y divide-slate-100 bg-white">
+                                              {data.flatMap((d, di) => {
+                                                const bt = BUSINESS_TYPES.find(
+                                                  (b) => b.value === d.type,
+                                                );
+                                                const label = bt
+                                                  ? locale === "km"
+                                                    ? bt.labelKm
+                                                    : bt.labelEn
+                                                  : d.type;
+                                                const products = d.products?.length
+                                                  ? d.products
+                                                  : [{ name: "-" }];
+                                                return products.map((p, pi) => (
+                                                  <tr
+                                                    key={`${di}-${d.type}-${pi}`}
+                                                    className={p.is_new ? "bg-green-50/60" : ""}
+                                                  >
+                                                    {pi === 0 && (
+                                                      <td
+                                                        className="px-3 py-2 align-top font-medium text-slate-800"
+                                                        rowSpan={products.length}
+                                                      >
+                                                        {d.food_category
+                                                          ? locale === "km"
+                                                            ? d.food_category.name_kh ||
+                                                              d.food_category.name_en
+                                                            : d.food_category.name_en
+                                                          : label}
+                                                        {d.food_category && (
+                                                          <span className="block text-xs font-normal text-slate-500">
+                                                            {d.food_category.code}
+                                                          </span>
+                                                        )}
+                                                      </td>
+                                                    )}
+                                                    <td className="px-3 py-2 align-top">
+                                                      {p.imageId ? (
+                                                        <ProductImage
+                                                          id={p.imageId}
+                                                          name={p.imageName}
+                                                        />
+                                                      ) : (
+                                                        <span className="text-slate-400">-</span>
+                                                      )}
+                                                    </td>
+                                                    <td className="px-3 py-2 align-top text-slate-600">
+                                                      {p.brand || "-"}
+                                                    </td>
+                                                    <td className="px-3 py-2 align-top text-slate-600">
+                                                      {productNameParts(p).kh || "-"}
+                                                    </td>
+                                                    <td className="px-3 py-2 align-top text-slate-600">
+                                                      {productNameParts(p).en || "-"}
+                                                    </td>
+                                                    {hasNewItems && (
+                                                      <td className="px-3 py-2">
+                                                        {p.is_new && (
+                                                          <span className="inline-flex items-center rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-700">
+                                                            {locale === "km"
+                                                              ? "ទំនិញថ្មី"
+                                                              : "New item"}
+                                                          </span>
+                                                        )}
+                                                      </td>
+                                                    )}
+                                                  </tr>
+                                                ));
+                                              })}
+                                            </tbody>
+                                          </table>
+                                        </div>
+                                      );
+                                    })()
+                                  ) : (
+                                    <p className="mt-0.5 text-sm font-medium text-slate-800 whitespace-pre-wrap">
+                                      {(field.type === "address"
+                                        ? formatAddress(infoReference[field.key], locale === "km")
+                                        : String(infoReference[field.key] ?? "")) || "-"}
+                                    </p>
+                                  )}
+                                  {request.status === "RETURNED" && returnRemarks[field.key] && (
+                                    <p className="mt-1 text-xs text-orange-600">
+                                      {returnRemarks[field.key]}
+                                    </p>
+                                  )}
+                                  {/* Remarks on single products / documents of this field. */}
+                                  {request.status === "RETURNED" &&
+                                    Object.entries(returnRemarks)
+                                      .filter(([k]) => k.startsWith(`${field.key}#`))
+                                      .map(([k, text]) => {
+                                        const n = Number(k.slice(field.key.length + 1));
+                                        const what =
+                                          field.type === "document_checklist"
+                                            ? `${locale === "km" ? "ឯកសារ" : "Document"} ${n}`
+                                            : `${locale === "km" ? "ផលិតផល" : "Product"} ${n + 1}`;
+                                        return (
+                                          <p key={k} className="mt-1 text-xs text-orange-600">
+                                            {what}: {text}
+                                          </p>
+                                        );
+                                      })}
+                                </div>
+                              ))}
                           </div>
                           {(s.noteKm || s.noteEn) && (
                             <p className="text-sm text-slate-600 border-t border-slate-100 pt-4">
@@ -1816,6 +1846,31 @@ export default function ApplicationDetail({
                       );
                     })}
                   </ol>
+                )}
+              </div>
+            )}
+
+            {tab === "changes" && isHalalCert && (
+              <div className="space-y-4">
+                {pendingChangeLabel || pastChanges.length > 0 ? (
+                  <div className="rounded-xl border border-slate-200 shadow-sm bg-white overflow-hidden">
+                    <div className="flex items-center gap-2 px-5 py-3.5 border-b border-slate-100">
+                      <History className="h-4 w-4 text-blue-600 flex-shrink-0" />
+                      <h3 className="text-sm font-semibold text-slate-800">
+                        {locale === "km"
+                          ? "ប្រវត្តិបន្តសុពលភាព និងការកែប្រែ"
+                          : "Renewal & Amendment History"}
+                      </h3>
+                    </div>
+                    <ul className="divide-y divide-slate-100">
+                      {pendingChangeRow}
+                      {pastChanges.map((h) => renderChangeRow(h))}
+                    </ul>
+                  </div>
+                ) : (
+                  <p className="text-sm text-slate-400">
+                    {locale === "km" ? "មិនទាន់មានប្រវត្តិ" : "No history yet"}
+                  </p>
                 )}
               </div>
             )}

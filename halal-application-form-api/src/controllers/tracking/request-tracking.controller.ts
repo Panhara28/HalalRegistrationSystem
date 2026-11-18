@@ -425,6 +425,8 @@ export const create = async (req: Request, res: Response) => {
             payment_status: PAYMENT_STATUS.UNPAID,
             awaiting_payment_at: new Date(),
             expert_review_status: null,
+            // A new audit needs a fresh inspection record.
+            inspection_record: null,
           },
         };
         break;
@@ -447,6 +449,7 @@ export const create = async (req: Request, res: Response) => {
             payment_status: PAYMENT_STATUS.UNPAID,
             awaiting_payment_at: new Date(),
             expert_review_status: null,
+            inspection_record: null,
             amendment_status: AMENDMENT_STATUS.RE_ONSITE_AUDIT,
           },
         };

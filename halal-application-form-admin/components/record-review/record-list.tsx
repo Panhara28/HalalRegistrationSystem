@@ -161,6 +161,7 @@ function resolveStatusLabel(value: string) {
 const KIND_LIST_EXTRA_STATUSES = [
   "Awaiting Payment",
   "Expert Review",
+  "Draft Audit",
   "Approved",
   "Returned",
   "Rejected",
@@ -180,7 +181,9 @@ function resolveStatusFilter(value: string, kind: Kind, wholeLifecycle = false) 
     // assigned requests (the API scopes those to just them) show up under
     // "All" too. The decided-records list behind Applications defaults to
     // all of its own statuses.
-    return kind === "requests" ? "REQUEST,REVIEWING,EXPERT_REVIEW" : "";
+    // DRAFT_AUDIT: a request the Halal Expert saved as a draft audit stays in
+    // this list (it is also on the Draft Application page) instead of vanishing.
+    return kind === "requests" ? "REQUEST,REVIEWING,EXPERT_REVIEW,DRAFT_AUDIT" : "";
   }
   // Sentinel the API's adminListFilter recognizes to mean "has a pending
   // add-item request", regardless of the record's actual status (it's
@@ -342,12 +345,11 @@ export default function RecordList({
         // adminListFilter in the API) -- the auto-assigned user is only a
         // load-balancing detail, not who's actually responsible, so show
         // the role instead of implying it's that one person's job.
-        assign:
-          ["EXPERT_REVIEW", "DRAFT_AUDIT"].includes(String(item?.status || "").toUpperCase())
-            ? "Halal Expert"
-            : item?.user
-              ? formatPersonName(item.user)
-              : "N/A",
+        assign: ["EXPERT_REVIEW", "DRAFT_AUDIT"].includes(String(item?.status || "").toUpperCase())
+          ? "Halal Expert"
+          : item?.user
+            ? formatPersonName(item.user)
+            : "N/A",
         submittedAt: submittedAt ? String(submittedAt) : "",
         submittedLabel: formatDateLabel(submittedAt),
         status: resolveStatusLabel(String(item?.status || "")),
