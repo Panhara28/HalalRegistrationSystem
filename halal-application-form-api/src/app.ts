@@ -58,7 +58,7 @@ app.use(
 applyRoutes("/v1", v1Routes, app);
 
 app.get("/", (_req: Request, res: Response) => {
-  res.json({ status: 1, message: "halal-application-form-api", deployTest: "4" });
+  res.json({ status: 1, message: "halal-application-form-api", deployTest: "5" });
 });
 
 // 404 + error handlers (template: middleware/error-handlers.ts)
