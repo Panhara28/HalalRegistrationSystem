@@ -443,6 +443,7 @@ import {
 } from "@/lib/halal-cert-fields";
 import { ProductChangesView } from "./product-changes-view";
 import { PrintPreview } from "./print-preview";
+import { CodexCombobox } from "./codex-combobox";
 import { useLocale } from "@/components/locale-provider";
 import { t } from "@/lib/i18n";
 
@@ -3406,8 +3407,8 @@ export default function RecordDetail({ kind, id }: { kind: Kind; id: string }) {
                 {!businessEdit?.length ? (
                   <p className="text-sm text-gray-400">-</p>
                 ) : (
-                  <div className="overflow-hidden rounded-lg border border-gray-200">
-                    <table className="w-full text-sm">
+                  <div className="overflow-x-auto rounded-lg border border-gray-200">
+                    <table className="w-full min-w-[56rem] text-sm">
                       <thead className="bg-gray-50">
                         <tr>
                           <th className="px-3 py-2 text-left font-medium text-gray-600">
@@ -3430,7 +3431,7 @@ export default function RecordDetail({ kind, id }: { kind: Kind; id: string }) {
                             <span className="text-red-500">*</span>
                           </th>
                           {isHalalExpertUser && (
-                            <th className="w-24 px-3 py-2 text-left font-medium text-gray-600">
+                            <th className="sticky right-0 z-10 w-24 bg-gray-50 px-3 py-2 text-left font-medium text-gray-600 shadow-[-4px_0_6px_-4px_rgba(0,0,0,0.15)]">
                               {locale === "km" ? "សម្រេចចិត្ត" : "Decision"}
                             </th>
                           )}
@@ -3474,12 +3475,13 @@ export default function RecordDetail({ kind, id }: { kind: Kind; id: string }) {
                                 </td>
                                 <td className="px-3 py-2">
                                   {codexEditable ? (
-                                    <select
+                                    <CodexCombobox
                                       value={p.food_category?.code ?? ""}
-                                      onChange={(e) => {
-                                        const picked = codexCategories.find(
-                                          (c) => c.code === e.target.value,
-                                        );
+                                      options={options}
+                                      locale={locale}
+                                      invalid={!p.food_category}
+                                      onChange={(code) => {
+                                        const picked = codexCategories.find((c) => c.code === code);
                                         setBusinessEdit((prev) => {
                                           if (!prev) return prev;
                                           return prev.map((entry, ei) =>
@@ -3505,21 +3507,7 @@ export default function RecordDetail({ kind, id }: { kind: Kind; id: string }) {
                                           );
                                         });
                                       }}
-                                      className={cn(
-                                        "w-full min-w-[18rem] rounded-lg border px-2 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white",
-                                        p.food_category ? "border-gray-300" : "border-red-300",
-                                      )}
-                                    >
-                                      <option value="">
-                                        {locale === "km" ? "ជ្រើសរើស" : "Select"}
-                                      </option>
-                                      {options.map((c) => (
-                                        <option key={c.code} value={c.code}>
-                                          {c.code} ·{" "}
-                                          {locale === "km" ? c.name_kh || c.name_en : c.name_en}
-                                        </option>
-                                      ))}
-                                    </select>
+                                    />
                                   ) : (
                                     <span className="text-gray-700">
                                       {p.food_category
@@ -3533,7 +3521,7 @@ export default function RecordDetail({ kind, id }: { kind: Kind; id: string }) {
                                   )}
                                 </td>
                                 {isHalalExpertUser && (
-                                  <td className="px-3 py-2">
+                                  <td className="sticky right-0 z-10 bg-white px-3 py-2 shadow-[-4px_0_6px_-4px_rgba(0,0,0,0.15)]">
                                     <div className="flex items-center gap-1.5">
                                       <button
                                         type="button"

@@ -3,7 +3,13 @@
 import { useEffect, useState } from "react";
 import { useLocale } from "next-intl";
 import { cn } from "@/lib/utils";
-import { getCommunes, getDistricts, getProvinces, type ReferenceOption } from "@/lib/domain-api";
+import {
+  getCommunes,
+  getDistricts,
+  getProvinces,
+  getVillages,
+  type ReferenceOption,
+} from "@/lib/domain-api";
 import {
   ADDRESS_LEVELS,
   emptyAddress,
@@ -12,8 +18,7 @@ import {
   type AddressValue,
 } from "@/lib/halal-cert-fields";
 
-// Village is typed in, not picked, so only these three levels have a list.
-type Level = "province" | "district" | "commune";
+type Level = "province" | "district" | "commune" | "village";
 
 const toPart = (o: ReferenceOption): AddressPart => ({
   code: o.code,
@@ -26,6 +31,7 @@ const CLEARS: Record<Level, Array<Level | "village">> = {
   province: ["district", "commune", "village"],
   district: ["commune", "village"],
   commune: ["village"],
+  village: [],
 };
 
 type Props = {
@@ -36,8 +42,8 @@ type Props = {
   showErrors?: boolean;
 };
 
-// Province → District → Commune → Village cascade, plus street and house
-// number. Used for every address on the Halal certificate forms.
+// Province → District → Commune → Village cascade (each picked from a list or
+// typed in), plus street and house number. Used for every address on the Halal certificate forms.
 export default function AddressField({ value, onChange, onBlur, disabled, showErrors }: Props) {
   const locale = useLocale();
   const km = locale === "km";
@@ -48,6 +54,7 @@ export default function AddressField({ value, onChange, onBlur, disabled, showEr
     province: [],
     district: [],
     commune: [],
+    village: [],
   });
 
   const load = (level: Level, loader: () => Promise<ReferenceOption[]>) => {
@@ -63,14 +70,39 @@ export default function AddressField({ value, onChange, onBlur, disabled, showEr
   useEffect(() => load("province", getProvinces), []);
   useEffect(() => load("district", () => getDistricts(provinceCode)), [provinceCode]);
   useEffect(() => load("commune", () => getCommunes(districtCode)), [districtCode]);
+  useEffect(() => load("village", () => getVillages(communeCode)), [communeCode]);
 
   const update = (next: AddressValue) => onChange(JSON.stringify(next));
 
-  const pick = (level: Level, code: string) => {
-    const option = options[level].find((o) => o.code === code);
-    const next: AddressValue = { ...address, [level]: option ? toPart(option) : null };
-    for (const lower of CLEARS[level]) next[lower] = null;
+  // Every level is picked from its list, or typed in by choosing "Type manually".
+  // A typed name is stored with no code (the name goes in both languages).
+  // Changing which listed place is chosen clears the levels below it, since their
+  // lists belong to it.
+  const MANUAL = "__manual__";
+  const [manual, setManual] = useState<Partial<Record<Level, boolean>>>({});
+  const nameOf = (v: { name_en: string; name_kh?: string }) =>
+    km ? v.name_kh || v.name_en : v.name_en || v.name_kh || "";
+  const setPart = (level: Level, part: AddressPart | null) => {
+    const next: AddressValue = { ...address, [level]: part };
+    if ((address[level]?.code ?? "") !== (part?.code ?? "")) {
+      for (const lower of CLEARS[level]) next[lower] = null;
+    }
     update(next);
+  };
+  const pick = (level: Level, code: string) => {
+    if (code === MANUAL) {
+      setManual((m) => ({ ...m, [level]: true }));
+      setPart(level, null);
+      return;
+    }
+    const option = options[level].find((o) => o.code === code);
+    setPart(level, option ? toPart(option) : null);
+  };
+  const type = (level: Level, text: string) =>
+    setPart(level, text.trim() ? { code: "", name_en: text, name_kh: text } : null);
+  const backToList = (level: Level) => {
+    setManual((m) => ({ ...m, [level]: false }));
+    setPart(level, null);
   };
 
   // Fields that can't be filled yet (the level above isn't picked, or the
@@ -107,57 +139,59 @@ export default function AddressField({ value, onChange, onBlur, disabled, showEr
     >
       {ADDRESS_LEVELS.map((lvl, i) => {
         const selected = address[lvl.key];
-        const parentPicked = i === 0 || !!address[ADDRESS_LEVELS[i - 1].key];
+        const parent = i === 0 ? null : address[ADDRESS_LEVELS[i - 1].key];
+        const parentPicked = i === 0 || !!parent;
         const locked = !!disabled || !parentPicked;
-        if (lvl.key === "village") {
-          // Free text: stored with no code, the typed name goes in both languages.
-          const text = selected
-            ? km
-              ? selected.name_kh || selected.name_en
-              : selected.name_en || selected.name_kh
-            : "";
-          return (
-            <div key={lvl.key}>
-              {label(km ? lvl.labelKm : lvl.labelEn, locked)}
-              <input
-                type="text"
-                value={text}
-                disabled={locked}
-                placeholder={km ? "វាយឈ្មោះភូមិ" : "Type village name"}
-                onChange={(e) => {
-                  const v = e.target.value;
-                  update({
-                    ...address,
-                    village: v.trim() ? { code: "", name_en: v, name_kh: v } : null,
-                  });
-                }}
-                className={inputClass(!selected, locked)}
-              />
-            </div>
-          );
-        }
+        // Typed in: chosen with "Type manually", already saved as typed text, or
+        // under a parent that was typed (it has no list of its own).
+        const typing =
+          !!manual[lvl.key] ||
+          (!!selected && !selected.code) ||
+          (i > 0 && !!parent && !parent.code);
         return (
           <div key={lvl.key}>
             {label(km ? lvl.labelKm : lvl.labelEn, locked)}
-            <select
-              value={selected?.code ?? ""}
-              disabled={locked}
-              onChange={(e) => pick(lvl.key, e.target.value)}
-              className={inputClass(!selected, locked)}
-            >
-              <option value="">{km ? "ជ្រើសរើស..." : "Select..."}</option>
-              {/* Keep a saved value visible even if it's no longer in the list. */}
-              {selected && !options[lvl.key].some((o) => o.code === selected.code) && (
-                <option value={selected.code}>
-                  {km ? selected.name_kh || selected.name_en : selected.name_en}
-                </option>
-              )}
-              {options[lvl.key].map((o) => (
-                <option key={o.code} value={o.code}>
-                  {km ? o.name_kh || o.name_en : o.name_en || o.name_kh}
-                </option>
-              ))}
-            </select>
+            {typing ? (
+              <div>
+                <input
+                  type="text"
+                  value={selected ? nameOf(selected) : ""}
+                  disabled={locked}
+                  autoFocus={!!manual[lvl.key] && !selected}
+                  placeholder={km ? "វាយបញ្ចូល" : "Type here"}
+                  onChange={(e) => type(lvl.key, e.target.value)}
+                  className={inputClass(!selected, locked)}
+                />
+                {!locked && !(i > 0 && !!parent && !parent.code) && (
+                  <button
+                    type="button"
+                    onClick={() => backToList(lvl.key)}
+                    className="mt-1 text-xs font-medium text-blue-600 hover:underline"
+                  >
+                    {km ? "ជ្រើសរើសពីបញ្ជី" : "Choose from list"}
+                  </button>
+                )}
+              </div>
+            ) : (
+              <select
+                value={selected?.code ?? ""}
+                disabled={locked}
+                onChange={(e) => pick(lvl.key, e.target.value)}
+                className={inputClass(!selected, locked)}
+              >
+                <option value="">{km ? "ជ្រើសរើស..." : "Select..."}</option>
+                {/* Keep a saved value visible even if it's no longer in the list. */}
+                {selected && !options[lvl.key].some((o) => o.code === selected.code) && (
+                  <option value={selected.code}>{nameOf(selected)}</option>
+                )}
+                {options[lvl.key].map((o) => (
+                  <option key={o.code} value={o.code}>
+                    {nameOf(o)}
+                  </option>
+                ))}
+                <option value={MANUAL}>{km ? "✎ វាយបញ្ចូលដោយខ្លួនឯង" : "✎ Type manually"}</option>
+              </select>
+            )}
           </div>
         );
       })}
@@ -193,11 +227,16 @@ export async function sampleAddress(): Promise<string> {
   if (!province) return "";
   const [district] = await getDistricts(province.code);
   const [commune] = district ? await getCommunes(district.code) : [];
+  const [village] = commune ? await getVillages(commune.code) : [];
   const value: AddressValue = {
     province: toPart(province),
     district: district ? toPart(district) : null,
     commune: commune ? toPart(commune) : null,
-    village: commune ? { code: "", name_en: "Sample Village", name_kh: "ភូមិគំរូ" } : null,
+    village: village
+      ? toPart(village)
+      : commune
+        ? { code: "", name_en: "Sample Village", name_kh: "ភូមិគំរូ" }
+        : null,
     street: "271",
     house_no: "12A",
   };

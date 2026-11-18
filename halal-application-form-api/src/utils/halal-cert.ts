@@ -232,12 +232,11 @@ function isCompleteAddress(raw: unknown): boolean {
   const a = parseJson<
     Record<string, { code?: unknown; name_en?: unknown; name_kh?: unknown } | undefined>
   >(raw, {});
-  // Street and house number are optional. The village is typed in, so it has a
-  // name but no code (older records picked it from a list and have a code).
-  return (
-    ["province", "district", "commune"].every((k) => a[k]?.code) &&
-    !!(a.village?.code || a.village?.name_en || a.village?.name_kh)
-  );
+  // Street and house number are optional. Every level can be picked from the
+  // list (it has a code) or typed in (a name but no code).
+  const filled = (part: { code?: unknown; name_en?: unknown; name_kh?: unknown } | undefined) =>
+    !!(part?.code || String(part?.name_en ?? "").trim() || String(part?.name_kh ?? "").trim());
+  return ["province", "district", "commune", "village"].every((k) => filled(a[k]));
 }
 
 type DocChecklistData = { checked: number[]; filesByItem: Record<string, unknown[]> };
