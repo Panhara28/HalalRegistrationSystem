@@ -56,7 +56,7 @@ export default async function LoginPage({
                 className="object-contain"
               />
               <div>
-                <h1 className="text-4xl font-bold leading-tight">ក្រសួងពាណិជ្ជកម្ម</h1>
+                <h1 className="text-4xl font-bold leading-tight">ក្រសួងពាណិជ្ជកម្ម (deploy test 1)</h1>
                 <p className="mt-1 text-lg font-semibold text-blue-100">Ministry Of Commerce</p>
                 <p className="mt-0.5 text-sm text-blue-200/80">ការចុះបញ្ជីវិញ្ញាបនបត្រហាឡាល</p>
               </div>
