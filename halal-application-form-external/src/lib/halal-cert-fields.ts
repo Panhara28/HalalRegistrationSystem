@@ -282,7 +282,7 @@ export const ALLOWED_DOC_MIMES = [
   "image/png",
   "image/webp",
 ] as const;
-export const MAX_DOC_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
+export const MAX_DOC_SIZE_BYTES = 20 * 1024 * 1024; // 20 MB
 
 export const BUSINESS_TYPES: { value: string; labelKm: string; labelEn: string }[] = [
   { value: "Services", labelKm: "សេវាកម្ម", labelEn: "Services" },

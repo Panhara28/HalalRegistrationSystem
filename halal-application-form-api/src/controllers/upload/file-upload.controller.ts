@@ -9,7 +9,7 @@ import CommonUtil from "../../utils/common";
 import { MAX_UPLOAD_BYTES, UploadedFile } from "../../middleware/form-handlers";
 import { openFile, storeFile } from "../../utils/file-storage";
 
-const MAX_DOC_SIZE = 5 * 1024 * 1024; // 5 MB
+const MAX_DOC_SIZE = 20 * 1024 * 1024; // 20 MB
 
 // The only file types this system stores. The type is read from the file's
 // own leading bytes — the Content-Type and filename sent by the client are
@@ -113,11 +113,11 @@ async function handleUpload(
   }
 }
 
-// Request / application attachments — PDF or image, up to 10 MB.
+// Request / application attachments — PDF or image, up to 20 MB.
 export const upload = (req: Request, res: Response) =>
   handleUpload(req, res, MAX_UPLOAD_BYTES, null);
 
-// Identity / passport documents and audit evidence — PDF or image, up to 5 MB.
+// Identity / passport documents and audit evidence — PDF or image, up to 20 MB.
 export const uploadDocument = (req: Request, res: Response) =>
   handleUpload(req, res, MAX_DOC_SIZE, "id_card_passport");
 

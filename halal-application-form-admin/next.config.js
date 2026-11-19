@@ -21,7 +21,7 @@ const nextConfig = {
   poweredByHeader: false,
   experimental: {
     // Uploads pass through proxy.ts on their way to the API, which accepts up to 10 MB per file.
-    proxyClientMaxBodySize: "12mb",
+    proxyClientMaxBodySize: "22mb",
   },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];

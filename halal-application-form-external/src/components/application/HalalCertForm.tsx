@@ -517,8 +517,8 @@ export default function HalalCertForm({
       setUploadingProduct((p) => ({ ...p, [uploadKey]: false }));
       return;
     }
-    if (file.size > 10 * 1024 * 1024) {
-      showErrorToast("Image must be 10 MB or smaller");
+    if (file.size > 20 * 1024 * 1024) {
+      showErrorToast("Image must be 20 MB or smaller");
       setUploadingProduct((p) => ({ ...p, [uploadKey]: false }));
       return;
     }
@@ -593,7 +593,7 @@ export default function HalalCertForm({
         : `File type "${file.type}" is not allowed. Accepted: PDF, JPG, PNG, WEBP`;
     }
     if (file.size > MAX_DOC_SIZE_BYTES) {
-      return locale === "km" ? "ឯកសារធំពេក — ទំហំអតិបរមា 5MB" : "File exceeds the 5 MB limit";
+      return locale === "km" ? "ឯកសារធំពេក — ទំហំអតិបរមា 20MB" : "File exceeds the 20 MB limit";
     }
     return null;
   };
@@ -1622,8 +1622,8 @@ export default function HalalCertForm({
                                     ? "កំពុងបញ្ចូល..."
                                     : "Uploading…"
                                   : locale === "km"
-                                    ? "ភ្ជាប់ឯកសារ (PDF, JPG, PNG, WEBP · អតិបរមា 5MB)"
-                                    : "Attach file (PDF, JPG, PNG, WEBP · max 5 MB)"}
+                                    ? "ភ្ជាប់ឯកសារ (PDF, JPG, PNG, WEBP · អតិបរមា 20MB)"
+                                    : "Attach file (PDF, JPG, PNG, WEBP · max 20 MB)"}
                               </span>
                               <input
                                 type="file"

@@ -106,11 +106,11 @@ function ImageField({
       if (input.current) input.current.value = "";
       return;
     }
-    if (file.size > 10 * 1024 * 1024) {
+    if (file.size > 20 * 1024 * 1024) {
       onError(
         km
-          ? "ឯកសារធំពេក។ ទំហំអតិបរមា 10 MB។"
-          : "File is too large. The limit is 10 MB.",
+          ? "ឯកសារធំពេក។ ទំហំអតិបរមា 20 MB។"
+          : "File is too large. The limit is 20 MB.",
       );
       if (input.current) input.current.value = "";
       return;

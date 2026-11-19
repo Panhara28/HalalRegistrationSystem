@@ -5,7 +5,7 @@ import { HTTP400Error } from "../utils/http-errors";
 
 // Hard ceiling for any single uploaded file; formidable's own default is
 // 200 MB. Individual endpoints may enforce something smaller.
-export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024;
+export const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
 
 // A formidable file, under the property names its major versions have used.
 type RawFile = {
@@ -52,7 +52,7 @@ export default class FormHandler {
         return res.status(tooLarge ? 413 : 400).json({
           status: -1,
           message: tooLarge
-            ? "File is too large. The limit is 10 MB."
+            ? "File is too large. The limit is 20 MB."
             : "Could not read the uploaded form.",
         });
       }

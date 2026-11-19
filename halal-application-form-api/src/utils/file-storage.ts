@@ -42,7 +42,7 @@ export function storageDriver(): StorageDriver {
 
 const UPLOAD_DIR = process.env.UPLOAD_DIR || path.join(process.cwd(), "uploads");
 
-/** Requests to MOC Object Storage give up after this long (uploads are at most 10 MB). */
+/** Requests to MOC Object Storage give up after this long (uploads are at most 20 MB). */
 const MOC_TIMEOUT_MS = Number(process.env.MOC_STORAGE_TIMEOUT_MS) || 60_000;
 
 function bucket() {
