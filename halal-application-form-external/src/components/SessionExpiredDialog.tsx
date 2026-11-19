@@ -3,13 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocale } from "next-intl";
 import { Clock } from "lucide-react";
-import {
-  apiFetch,
-  clearAuthSession,
-  getStoredLoginName,
-  saveAuthSession,
-  type ApiEnvelope,
-} from "@/lib/api";
+import { clearAuthSession, extendSession, getStoredLoginName } from "@/lib/api";
 import { registerSessionExpiredHandler } from "@/lib/session-expired";
 
 // Shown when the session can't be renewed quietly. The page underneath is
@@ -19,7 +13,6 @@ export default function SessionExpiredDialog() {
   const locale = useLocale();
   const km = locale === "km";
   const [open, setOpen] = useState(false);
-  const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const resolver = useRef<((extended: boolean) => void) | null>(null);
@@ -29,7 +22,6 @@ export default function SessionExpiredDialog() {
       () =>
         new Promise<boolean>((resolve) => {
           resolver.current = resolve;
-          setPassword("");
           setError("");
           setOpen(true);
         }),
@@ -41,30 +33,25 @@ export default function SessionExpiredDialog() {
 
   const loginName = getStoredLoginName();
 
+  // Extends with the refresh token: no password. If that has expired too, the
+  // session can't be extended and the user has to sign in again.
   const extend = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!password || busy) return;
+    if (busy) return;
     setBusy(true);
     setError("");
     try {
-      const result = await apiFetch<unknown>("/v1/auth/login", {
-        method: "POST",
-        auth: false,
-        retryOnUnauthorized: false,
-        body: JSON.stringify({ username: loginName, password }),
-      });
-      saveAuthSession(result as ApiEnvelope<unknown>);
-      setOpen(false);
-      resolver.current?.(true);
-      resolver.current = null;
-    } catch (err) {
-      setError(
-        err instanceof Error && err.message
-          ? err.message
-          : km
-            ? "មិនអាចបន្តសម័យបានទេ"
-            : "Could not extend the session",
-      );
+      if (await extendSession()) {
+        setOpen(false);
+        resolver.current?.(true);
+        resolver.current = null;
+      } else {
+        setError(
+          km
+            ? "មិនអាចបន្តសម័យបានទេ សូមចាកចេញ ហើយចូលម្តងទៀត។"
+            : "This session can no longer be extended. Please sign out and sign in again.",
+        );
+      }
     } finally {
       setBusy(false);
     }
@@ -97,8 +84,8 @@ export default function SessionExpiredDialog() {
             </h2>
             <p className="mt-1 text-sm text-slate-600">
               {km
-                ? "បញ្ចូលពាក្យសម្ងាត់ដើម្បីបន្តសម័យ។ ទិន្នន័យដែលអ្នកបានបំពេញនឹងមិនបាត់ឡើយ។"
-                : "Enter your password to extend it. Everything you have filled in is kept."}
+                ? "ចុច «បន្តសម័យ» ដើម្បីបន្តធ្វើការ ឬចាកចេញ។ ទិន្នន័យដែលអ្នកបានបំពេញនឹងមិនបាត់ឡើយ។"
+                : "Extend it to keep working, or sign out. Everything you have filled in is kept."}
             </p>
           </div>
         </div>
@@ -109,17 +96,7 @@ export default function SessionExpiredDialog() {
             <span className="font-medium text-slate-800">{loginName}</span>
           </p>
         )}
-        <input
-          type="password"
-          autoFocus
-          autoComplete="current-password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          placeholder={km ? "ពាក្យសម្ងាត់" : "Password"}
-          disabled={busy}
-          className="mt-2 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-        />
-        {error && <p className="mt-2 text-xs text-red-600">{error}</p>}
+        {error && <p className="mt-3 text-xs text-red-600">{error}</p>}
 
         <div className="mt-5 flex items-center justify-end gap-2">
           <button
@@ -132,7 +109,7 @@ export default function SessionExpiredDialog() {
           </button>
           <button
             type="submit"
-            disabled={busy || !password}
+            disabled={busy}
             className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60"
           >
             {busy ? (km ? "កំពុងដំណើរការ..." : "Working...") : km ? "បន្តសម័យ" : "Extend session"}

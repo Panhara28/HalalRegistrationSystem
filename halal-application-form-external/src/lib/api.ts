@@ -1,4 +1,4 @@
-import { requestReauth } from "@/lib/session-expired";
+import { hasSessionExpiredHandler, requestReauth } from "@/lib/session-expired";
 
 const ACCESS_TOKEN_KEY = "moc_access_token";
 const REFRESH_TOKEN_KEY = "moc_refresh_token";
@@ -89,13 +89,9 @@ export async function apiFetch<T>(path: string, options: ApiFetchOptions = {}) {
     response.result.message === "Unauthorized" &&
     retryOnUnauthorized
   ) {
-    const refreshed = await refreshAccessToken();
-    if (refreshed) {
-      return apiFetch<T>(path, { ...fetchOptions, retryOnUnauthorized: false });
-    }
-    // Couldn't renew quietly: ask the user to extend the session in a dialog,
-    // then run this request again, so nothing on the page is lost.
-    if (hadSession && (await requestReauth())) {
+    // The session expired: the user extends it (or signs out) in a dialog, then
+    // this request runs again, so nothing on the page is lost.
+    if (await renewSession(hadSession)) {
       return apiFetch<T>(path, { ...fetchOptions, retryOnUnauthorized: false });
     }
   }
@@ -166,7 +162,7 @@ export async function apiDownload(path: string, options: ApiFetchOptions = {}) {
   });
 
   if (response.status === 401 && auth && retryOnUnauthorized) {
-    if ((await refreshAccessToken()) || (await requestReauth())) {
+    if (await renewSession(true)) {
       return apiDownload(path, { ...options, retryOnUnauthorized: false });
     }
   }
@@ -177,6 +173,17 @@ export async function apiDownload(path: string, options: ApiFetchOptions = {}) {
 
   return response.blob();
 }
+
+// With the session dialog mounted, an expired session asks the user (Extend or
+// Sign out); otherwise it is renewed quietly with the refresh token.
+async function renewSession(hadSession: boolean) {
+  if (hasSessionExpiredHandler()) return hadSession ? requestReauth() : false;
+  return refreshAccessToken();
+}
+
+// Extends the session with the refresh token - no password needed. False when
+// the refresh token has expired too.
+export const extendSession = () => refreshAccessToken();
 
 async function refreshAccessToken() {
   const refreshToken = getRefreshToken();

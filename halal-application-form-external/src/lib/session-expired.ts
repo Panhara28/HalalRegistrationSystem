@@ -24,3 +24,6 @@ export function requestReauth(): Promise<boolean> {
   }
   return pending;
 }
+
+// Whether a dialog is mounted to ask the user (so the client doesn't renew silently).
+export const hasSessionExpiredHandler = () => handler !== null;

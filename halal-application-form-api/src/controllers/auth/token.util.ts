@@ -15,7 +15,7 @@ export function signRefreshToken(id: string, kind: "applicant" | "user") {
     { id, kind },
     process.env.refresh_secret as string,
     {
-      expiresIn: process.env.REFRESH_TOKEN_EXPIRES_IN || "2h",
+      expiresIn: process.env.REFRESH_TOKEN_EXPIRES_IN || "24h",
     } as jwt.SignOptions,
   );
 }

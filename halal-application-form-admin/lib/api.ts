@@ -2,7 +2,7 @@
 // pointed at the admin-scoped endpoints and using separate storage keys so
 // this app's session never collides with the external app's in one browser.
 
-import { requestReauth } from "./session-expired";
+import { hasSessionExpiredHandler, requestReauth } from "./session-expired";
 
 // Same-origin: proxy.ts forwards /v1/* to the API (HALAL_API_ORIGIN, read at runtime).
 export const API_BASE = "/v1";
@@ -100,13 +100,9 @@ export async function apiFetch<T>(path: string, options: ApiFetchOptions = {}) {
     response.result.message === "Unauthorized" &&
     retryOnUnauthorized
   ) {
-    const refreshed = await refreshAccessToken();
-    if (refreshed) {
-      return apiFetch<T>(path, { ...fetchOptions, retryOnUnauthorized: false });
-    }
-    // Couldn't renew quietly: ask the user to extend the session in a dialog,
-    // then run this request again, so nothing on the page is lost.
-    if (hadSession && (await requestReauth())) {
+    // The session expired: the user extends it (or signs out) in a dialog, then
+    // this request runs again, so nothing on the page is lost.
+    if (await renewSession(hadSession)) {
       return apiFetch<T>(path, { ...fetchOptions, retryOnUnauthorized: false });
     }
   }
@@ -152,6 +148,17 @@ async function performApiFetch<T>(path: string, options: ApiFetchOptions = {}) {
   return { response, result };
 }
 
+// With the session dialog mounted, an expired session asks the user (Extend or
+// Sign out); otherwise it is renewed quietly with the refresh token.
+async function renewSession(hadSession: boolean) {
+  if (hasSessionExpiredHandler()) return hadSession ? requestReauth() : false;
+  return refreshAccessToken();
+}
+
+// Extends the session with the refresh token - no password needed. False when
+// the refresh token has expired too.
+export const extendSession = () => refreshAccessToken();
+
 async function refreshAccessToken() {
   const refreshToken = getRefreshToken();
   if (!refreshToken) return false;
@@ -182,7 +189,7 @@ export async function apiDownload(path: string, retried = false): Promise<Blob> 
   if (token) headers["Authorization"] = `Bearer ${token}`;
   const response = await fetch(url, { headers, cache: "no-store" });
   if (response.status === 401 && token && !retried) {
-    if ((await refreshAccessToken()) || (await requestReauth())) return apiDownload(path, true);
+    if (await renewSession(true)) return apiDownload(path, true);
   }
   if (!response.ok) throw new Error(`Download failed with status ${response.status}`);
   return response.blob();
