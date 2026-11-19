@@ -84,6 +84,34 @@ describe("request type filter", () => {
     expect(ids(amendments.body.data.requests)).not.toContain("NEW-REAUDITED");
   });
 
+  it("counts only unopened expert-stage requests with expert_review_status=PENDING_REVIEW", async () => {
+    const expert = await createUser(ROLES.HALAL_EXPERT);
+    await createRequest({
+      applicant: applicant.applicant._id,
+      status: APP_STATUS.EXPERT_REVIEW,
+      single_id: "NEW-UNOPENED",
+      request_type: "NEW_HALAL_CERT",
+      request_types: "NEW_REQUEST",
+      expert_review_status: "PENDING_REVIEW",
+    });
+    await createRequest({
+      applicant: applicant.applicant._id,
+      status: APP_STATUS.EXPERT_REVIEW,
+      single_id: "NEW-OPENED",
+      request_type: "NEW_HALAL_CERT",
+      request_types: "NEW_REQUEST",
+      expert_review_status: "REVIEWING",
+    });
+    const res = await request(app)
+      .get(
+        "/v1/admin/requests?status=EXPERT_REVIEW&expert_review_status=PENDING_REVIEW&request_types=NEW_REQUEST",
+      )
+      .set(bearer(expert.token));
+
+    expect(ids(res.body.data.requests)).toContain("NEW-UNOPENED");
+    expect(ids(res.body.data.requests)).not.toContain("NEW-OPENED");
+  });
+
   it("ignores a value that isn't a request type", async () => {
     const res = await request(app)
       .get("/v1/my-records?request_types=BOGUS")

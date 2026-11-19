@@ -847,6 +847,15 @@ export const adminListFilter = async (req: Request, statusOverride?: string) => 
     condition.status = statuses.length > 1 ? { $in: statuses } : statuses[0];
   }
   if (type) condition.request_type = type;
+  // ?expert_review_status=PENDING_REVIEW: records at the expert stage nobody has
+  // opened yet (one from before the field existed has none, which counts as
+  // pending too) — the Halal Expert's "new" count.
+  const expertReviewStatus = String(req.query.expert_review_status ?? "").trim();
+  if (expertReviewStatus === EXPERT_REVIEW_STATUS.PENDING_REVIEW) {
+    condition.expert_review_status = { $in: [EXPERT_REVIEW_STATUS.PENDING_REVIEW, null] };
+  } else if (expertReviewStatus) {
+    condition.expert_review_status = expertReviewStatus;
+  }
   const kind = requestKindQuery(req.query.request_types);
   if (kind) {
     // A Re-Audit turns request_types into RE_AUDIT_REQUEST, but the request is

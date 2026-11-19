@@ -267,8 +267,14 @@ export default function Sidebar() {
       const entries = await Promise.all(
         types.map(async (type) => {
           try {
+            // A Halal Expert's "new" are the requests waiting at their stage that
+            // nobody has opened; admin / reviewer count those not yet reviewed.
+            const filter =
+              currentRole === "halal_expert"
+                ? "status=EXPERT_REVIEW&expert_review_status=PENDING_REVIEW"
+                : "status=REQUEST";
             const res = await apiFetch<any>(
-              `/admin/requests?page=1&limit=1&status=REQUEST&request_types=${type}`,
+              `/admin/requests?page=1&limit=1&${filter}&request_types=${type}`,
             );
             const data = res.data || {};
             return [type, Number(data.pagination?.total ?? data.total ?? 0)] as const;
@@ -286,7 +292,7 @@ export default function Sidebar() {
       window.clearInterval(timer);
     };
     // Refresh whenever the admin moves between pages (e.g. after opening a request).
-  }, [canSeeRequests, pathname]);
+  }, [canSeeRequests, currentRole, pathname]);
 
   const countBadge = (n: number) =>
     n > 0 ? (
