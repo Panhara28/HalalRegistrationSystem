@@ -15,6 +15,8 @@ export default function SessionExpiredDialog() {
   const [open, setOpen] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  // The session can't be extended any more (its refresh token expired too).
+  const [ended, setEnded] = useState(false);
   const resolver = useRef<((extended: boolean) => void) | null>(null);
 
   useEffect(() => {
@@ -23,6 +25,7 @@ export default function SessionExpiredDialog() {
         new Promise<boolean>((resolve) => {
           resolver.current = resolve;
           setError("");
+          setEnded(false);
           setOpen(true);
         }),
     );
@@ -46,6 +49,7 @@ export default function SessionExpiredDialog() {
         resolver.current?.(true);
         resolver.current = null;
       } else {
+        setEnded(true);
         setError(
           km
             ? "មិនអាចបន្តសម័យបានទេ សូមចាកចេញ ហើយចូលម្តងទៀត។"
@@ -103,17 +107,23 @@ export default function SessionExpiredDialog() {
             type="button"
             onClick={signOut}
             disabled={busy}
-            className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+            className={
+              ended
+                ? "rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60"
+                : "rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+            }
           >
-            {km ? "ចាកចេញ" : "Sign out"}
+            {ended ? (km ? "ចូលម្តងទៀត" : "Sign in again") : km ? "ចាកចេញ" : "Sign out"}
           </button>
-          <button
-            type="submit"
-            disabled={busy}
-            className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60"
-          >
-            {busy ? (km ? "កំពុងដំណើរការ..." : "Working...") : km ? "បន្តសម័យ" : "Extend session"}
-          </button>
+          {!ended && (
+            <button
+              type="submit"
+              disabled={busy}
+              className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60"
+            >
+              {busy ? (km ? "កំពុងដំណើរការ..." : "Working...") : km ? "បន្តសម័យ" : "Extend session"}
+            </button>
+          )}
         </div>
       </form>
     </div>
