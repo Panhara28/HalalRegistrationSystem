@@ -135,6 +135,21 @@ const muol = (text: string, size: number, color = BLACK) =>
 const en = (text: string, size: number, color = BLACK) =>
   Text(text).font(TIMES).size(size).color(color).lineHeight(1.2);
 
+// Khmer runs (including Khmer digits) in the Khmer font, everything else in
+// Times, so user-entered values never hit a font that lacks the glyphs.
+const KHMER_RUN = /([ក-៿᧠-᧿]+(?:\s+[ក-៿᧠-᧿]+)*)/;
+const mixedSpans = (text: string, khFont = SIEMREAP) =>
+  text
+    .split(KHMER_RUN)
+    .filter(Boolean)
+    .map((run) => (KHMER_RUN.test(run) ? Span(run).font(khFont) : Span(run).font(TIMES)));
+// A whole value rendered with mixedSpans at one size.
+const mixed = (text: string, size: number, khFont = SIEMREAP, color = BLACK) =>
+  Text(...mixedSpans(text ?? "", khFont))
+    .size(size)
+    .color(color)
+    .lineHeight(1.5);
+
 // A dot leader of roughly `width` points — the source's convention for blank
 // fields (register no., dates, certificate no.).
 function dots(width: number, size: number) {
@@ -212,12 +227,12 @@ function certificatePage(c: HalalCertificate) {
     Column(
       Row(
         kh(labelKh, 10.5).width(LABEL_W),
-        kh(valueKh, 9).flex(1).margin(2, 0, 0, 0),
+        mixed(valueKh, 9).flex(1).margin(2, 0, 0, 0),
         tailKh ? kh(tailKh, 9).width(200).margin(2, 0, 0, 0) : null,
       ),
       Row(
         en(labelEn, 9).width(LABEL_W),
-        en(valueEn, 9).flex(1),
+        mixed(valueEn, 9).flex(1),
         tailEn ? en(tailEn, 9).width(200) : null,
       ),
     ).gap(gap);
@@ -272,8 +287,8 @@ function certificatePage(c: HalalCertificate) {
     ).margin(2, 0, 0, 0),
     Column(kh("សូមបញ្ជាក់ថា៖", 9), en("This is to certify that:", 9)).margin(17, 0, 0, 35),
     Column(
-      muol(c.company.nameKhmer, 11).align("center"),
-      en(c.company.nameEn, 11.2).align("center"),
+      mixed(c.company.nameKhmer, 11, MUOL).lineHeight(1.6).align("center"),
+      mixed(c.company.nameEn, 11.2).lineHeight(1.2).align("center"),
     ).margin(12, 0, 0, 0),
     Column(
       labelRow(
@@ -556,23 +571,13 @@ function productHeaderRow() {
   );
 }
 
-// Khmer runs in the Khmer font, everything else in Times.
-const KHMER_RUN = /([ក-៿᧠-᧿]+(?:\s+[ក-៿᧠-᧿]+)*)/;
-const mixedSpans = (text: string) =>
-  text
-    .split(KHMER_RUN)
-    .filter(Boolean)
-    .map((run) => (KHMER_RUN.test(run) ? Span(run).font(SIEMREAP).size(9) : Span(run).font(TIMES)));
 
 // One product per row: the brand, the Khmer name and the Latin name each have
 // their own column so they line up down the table.
 function productRow(p: HalalCertificate["products"][number]) {
   const text = (value?: string, width = COL_BRAND) =>
     cell(
-      Text(...mixedSpans(value?.trim() ?? ""))
-        .size(10)
-        .color(BLACK)
-        .lineHeight(1.5),
+      mixed(value?.trim() ?? "", 10),
     )
       .width(width)
       .paddingBottom(9);
