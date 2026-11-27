@@ -36,7 +36,8 @@ type Notification = {
     | "CERTIFICATE_READY_FOR_REVIEW"
     | "ADD_ITEM_ACCEPTED"
     | "ADD_ITEM_RETURNED"
-    | "ADD_ITEM_REJECTED";
+    | "ADD_ITEM_REJECTED"
+    | "REQUEST_RETURNED";
   request: string;
   data: {
     single_id?: string;
@@ -162,6 +163,14 @@ export default function NotificationBell() {
         body: km
           ? `អ្នកគ្រប់គ្រងបានបដិសេធសំណើបន្ថែមទំនិញរបស់អ្នកសម្រាប់ ${ref}${n.data.reason ? `៖ "${n.data.reason}"` : "។"}`
           : `Admin rejected your add-item request for ${ref}${n.data.reason ? `: "${n.data.reason}"` : "."}`,
+      };
+    }
+    if (n.type === "REQUEST_RETURNED") {
+      return {
+        title: km ? "សំណើត្រូវបានបញ្ជូនត្រឡប់" : "Application returned",
+        body: km
+          ? `មន្ត្រីបានពិនិត្យ ហើយបញ្ជូនសំណើ ${ref} ត្រឡប់មកវិញ${n.data.reason ? `៖ "${n.data.reason}"` : "។"} សូមកែប្រែ ហើយដាក់ស្នើម្តងទៀត។`
+          : `An officer reviewed ${ref} and returned it${n.data.reason ? `: "${n.data.reason}"` : "."} Please update and resubmit.`,
       };
     }
     if (n.type === "AUDIT_FAILED") {
@@ -297,7 +306,8 @@ export default function NotificationBell() {
                             ? "text-blue-600"
                             : n.type === "AUDIT_EVIDENCE_RETURNED" ||
                                 n.type === "NC_EVIDENCE_RETURNED" ||
-                                n.type === "ADD_ITEM_RETURNED"
+                                n.type === "ADD_ITEM_RETURNED" ||
+                                n.type === "REQUEST_RETURNED"
                               ? "text-amber-600"
                               : n.type === "CERTIFICATE_READY_FOR_REVIEW" ||
                                   n.type === "ADD_ITEM_ACCEPTED"

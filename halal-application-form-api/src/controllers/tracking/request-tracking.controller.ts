@@ -32,6 +32,7 @@ import {
 } from "../../utils/halal-cert";
 import { autoAssignHalalExpert } from "../../utils/auto-assign-halal-expert";
 import { startCertificateApproval } from "../certificates/halal-certificate.controller";
+import { notifyApplicant } from "../notifications/applicant-notification.controller";
 
 const MAX_DECISION_ATTACHMENTS = 5;
 
@@ -501,6 +502,12 @@ export const create = async (req: Request, res: Response) => {
 
     if (!data) {
       return CommonUtil.fail(res, -1, "Request is in an invalid status or not found");
+    }
+
+    if (status === TRACKING_STATUS.RETURN) {
+      await notifyApplicant(data._id as Types.ObjectId, "REQUEST_RETURNED", {
+        reason: typeof description === "string" ? description : null,
+      });
     }
 
     // A renewal/amendment runs on the certificate's own record: approving
