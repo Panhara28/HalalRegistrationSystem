@@ -142,6 +142,7 @@ export default function TopNav() {
       name_kh?: string;
       name_en?: string;
       count?: number;
+      resubmitted?: boolean;
     };
     read_at?: string | null;
     createdAt: string;
@@ -201,8 +202,8 @@ export default function TopNav() {
     }
     if (n.type === "REQUEST_SUBMITTED") {
       return {
-        title: "New application submitted",
-        body: `${n.data.single_id ?? "A new application"} ${n.data.name_en ?? n.data.name_kh ?? ""} was just submitted.`,
+        title: n.data.resubmitted ? "Application resubmitted after correction" : "New application submitted",
+        body: `${n.data.single_id ?? "A new application"} ${n.data.name_en ?? n.data.name_kh ?? ""} was just ${n.data.resubmitted ? "resubmitted" : "submitted"}.`,
       };
     }
     if (n.type === "CERTIFICATE_APPROVAL_REQUESTED") {
