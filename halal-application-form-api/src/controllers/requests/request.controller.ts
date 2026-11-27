@@ -405,7 +405,8 @@ export const submit = async (req: Request, res: Response) => {
     // A brand-new application (not a resubmission after RETURNED) —
     // pop a notification for every active admin.
     // (An amendment that must be paid first notifies them once it is paid.)
-    if (!isResubmit && !payFirst) await notifyAdminsOfSubmission(request);
+    // A resubmission after RETURNED also alerts them (flagged resubmitted).
+    if (!payFirst) await notifyAdminsOfSubmission(request, isResubmit);
 
     // A section F amendment comes back with its fee so the app can pop up the QR.
     return CommonUtil.success(res, "Success", {
@@ -581,7 +582,7 @@ async function notifyAdminsOfSubmission(request: {
   single_id: string;
   name_kh?: string | null;
   name_en?: string | null;
-}) {
+}, resubmitted = false) {
   const admins = await UserModel.find({
     role: { $in: [ROLES.ADMIN, ROLES.HALAL_EXPERT] },
     is_active: { $ne: false },
@@ -594,6 +595,7 @@ async function notifyAdminsOfSubmission(request: {
         single_id: request.single_id,
         name_kh: request.name_kh,
         name_en: request.name_en,
+        ...(resubmitted ? { resubmitted: true } : {}),
       }),
     ),
   );

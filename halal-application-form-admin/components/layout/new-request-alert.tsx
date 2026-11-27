@@ -24,7 +24,7 @@ type RequestSubmittedNotification = {
   _id: string;
   type: string;
   request: string;
-  data: { single_id?: string; name_kh?: string; name_en?: string };
+  data: { single_id?: string; name_kh?: string; name_en?: string; resubmitted?: boolean };
   createdAt: string;
 };
 
@@ -132,7 +132,13 @@ export default function NewRequestAlert() {
             }}
           >
             <p className="text-sm font-semibold text-slate-900">
-              {km ? "មានពាក្យស្នើសុំថ្មី" : "New application submitted"}
+              {p.data.resubmitted
+                ? km
+                  ? "ពាក្យស្នើសុំត្រូវបានកែប្រែ និងបញ្ជូនម្តងទៀត"
+                  : "Application resubmitted after correction"
+                : km
+                  ? "មានពាក្យស្នើសុំថ្មី"
+                  : "New application submitted"}
             </p>
             <p className="mt-0.5 truncate text-xs text-slate-600">
               {p.data.single_id ?? ""}{" "}
