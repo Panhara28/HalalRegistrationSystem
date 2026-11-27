@@ -99,7 +99,10 @@ export default function AgreementDialog({
           </button>
         </div>
 
-        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-5 text-sm leading-7 text-slate-800">
+        <div
+          lang="km"
+          className="min-h-0 flex-1 space-y-4 overflow-y-auto break-words px-6 py-5 text-sm leading-7 text-slate-800 [word-break:normal]"
+        >
           <div className="text-center">
             <p className="text-base font-bold">{AGREEMENT.title}</p>
             <p className="font-bold">{AGREEMENT.subtitle}</p>
