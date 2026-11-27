@@ -32,6 +32,8 @@ export const APPLICANT_NOTIFICATION_TYPES = [
   "NC_EVIDENCE_RETURNED",
   // The expert approved the non-conformance once every remark was checked.
   "NC_APPROVED",
+  // An officer reviewed the application and sent it back to the applicant.
+  "REQUEST_RETURNED",
 ] as const;
 export type ApplicantNotificationType = (typeof APPLICANT_NOTIFICATION_TYPES)[number];
 
