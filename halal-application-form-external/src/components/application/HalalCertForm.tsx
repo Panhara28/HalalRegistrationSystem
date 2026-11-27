@@ -29,6 +29,7 @@ import {
   getHalalCertSteps,
   getDocumentItems,
   isAmendSection,
+  khmerDigits,
   type AmendSection,
   addressError,
   HALAL_REQUEST_TYPES,
@@ -90,9 +91,9 @@ const COMPANY_SIZE_FEE_KHR: Record<CompanySize, number> = {
 };
 const COMPANY_SIZE_LABEL: Record<CompanySize, { km: string; en: string }> = {
   MICRO_BUSINESS: { km: "សហគ្រាសធុនមីក្រូ", en: "Micro Enterprise" },
-  SMALL_BUSINESS: { km: "អាជីវកម្មខ្នាតតូច", en: "Small Industry/Business" },
-  MEDIUM_BUSINESS: { km: "អាជីវកម្មខ្នាតមធ្យម", en: "Medium Industry/Business" },
-  LARGE_BUSINESS: { km: "អាជីវកម្មខ្នាតធំ", en: "Large Industry/Business" },
+  SMALL_BUSINESS: { km: "អាជីវកម្មខ្នាតតូច", en: "Small Business" },
+  MEDIUM_BUSINESS: { km: "អាជីវកម្មខ្នាតមធ្យម", en: "Medium Business" },
+  LARGE_BUSINESS: { km: "អាជីវកម្មខ្នាតធំ", en: "Large Business" },
 };
 
 // Embedded instead of fetched from /public: some browser extensions (e.g.
@@ -176,11 +177,9 @@ const KHMER_STEP_LETTERS: Record<string, string> = {
   F: "ច",
   G: "ឆ",
 };
-// Section numbers/letters as shown in the step list: "1 A." -> "១ ក." in Khmer.
+// Section letters as shown in the step list: "A." -> "ក." in Khmer.
 const stepLetter = (letter: string, km: boolean) =>
   km ? (KHMER_STEP_LETTERS[letter] ?? letter) : letter;
-const stepNumber = (n: number, km: boolean) =>
-  km ? String(n).replace(/\d/g, (d) => "០១២៣៤៥៦៧៨៩"[Number(d)]) : String(n);
 
 // Khmer digits (០-៩) -> Latin, so number boxes accepts the Khmer keyboard.
 function khmerToLatinDigits(v: string): string {
@@ -323,8 +322,8 @@ export default function HalalCertForm({
   const [imagePreview, setImagePreview] = useState<{ src: string; name?: string } | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
-  const [docUploading, setDocUploading] = useState<Record<number, boolean>>({});
-  const [docFileErrors, setDocFileErrors] = useState<Record<number, string>>({});
+  const [docUploading, setDocUploading] = useState<Record<string, boolean>>({});
+  const [docFileErrors, setDocFileErrors] = useState<Record<string, string>>({});
   const [docPreviewUrls, setDocPreviewUrls] = useState<Record<string, string>>({});
   const [previewModal, setPreviewModal] = useState<{
     url: string;
@@ -598,7 +597,7 @@ export default function HalalCertForm({
     return null;
   };
 
-  const handleDocUpload = async (itemNo: number, file: File) => {
+  const handleDocUpload = async (itemNo: number | string, file: File) => {
     const err = validateDocFile(file);
     if (err) {
       setDocFileErrors((p) => ({ ...p, [itemNo]: err }));
@@ -660,7 +659,7 @@ export default function HalalCertForm({
     }
   };
 
-  const removeDocItemFile = (itemNo: number, fileId: string) => {
+  const removeDocItemFile = (itemNo: number | string, fileId: string) => {
     setSectionData((prev) => {
       const raw = prev[docStepKey]?.["doc_checklist_data"] ?? "";
       let data: DocChecklistData = { checked: [], filesByItem: {} };
@@ -860,7 +859,7 @@ export default function HalalCertForm({
     if (Number.isNaN(total)) return "";
     if (muslim > total) {
       return locale === "km"
-        ? "ចំនួនបុគ្គលិកមូស្លីមមិនអាចលើសពីចំនួនបុគ្គលិកសរុបបានទេ។"
+        ? "ចំនួនបុគ្គលិកមុស្លីមមិនអាចលើសពីចំនួនបុគ្គលិកសរុបបានទេ។"
         : "Muslim employees cannot exceed total employees.";
     }
     return "";
@@ -987,7 +986,11 @@ export default function HalalCertForm({
 
       const filesByItem: Record<string, DocChecklistFileRef[]> = {};
       for (const item of DOC_ITEMS) {
-        filesByItem[String(item.no)] = [pdfRef, imgRef];
+        for (const key of item.subItems?.length
+          ? item.subItems.map((sub) => sub.key)
+          : [String(item.no)]) {
+          filesByItem[key] = [pdfRef, imgRef];
+        }
       }
 
       setSectionData((prev) => ({
@@ -1460,11 +1463,6 @@ export default function HalalCertForm({
                     <span>{fieldRemark}</span>
                   </p>
                 )}
-                <p className="text-xs text-slate-500 mb-3">
-                  {locale === "km"
-                    ? "សូមធីកលើឯកសារដែលអ្នកមាន ហើយភ្ជាប់ឯកសារ"
-                    : "Tick the documents you have prepared and attach files"}
-                </p>
                 <div
                   className={cn(
                     "divide-y divide-slate-100 rounded-lg border overflow-hidden",
@@ -1477,9 +1475,6 @@ export default function HalalCertForm({
                     // Required items (RENEWAL / AMENDMENT) are always ticked —
                     // the applicant only has to attach files to them.
                     const checked = !!item.required || data.checked.includes(item.no);
-                    const itemFiles = data.filesByItem[String(item.no)] ?? [];
-                    const uploading = docUploading[item.no] ?? false;
-                    const fileError = docFileErrors[item.no] ?? "";
                     // The admin can return single documents ("doc_checklist_data#<n>",
                     // n = the number shown): only those stay editable.
                     const docNo = docsNumbered ? item.no : itemIndex + 1;
@@ -1488,121 +1483,76 @@ export default function HalalCertForm({
                       : undefined;
                     const itemLocked =
                       isResubmit && productRemarkKeys.length > 0 && !fieldRemark && !itemRemark;
-                    return (
-                      <div
-                        key={item.no}
-                        className={cn(
-                          "bg-white",
-                          itemRemark && "bg-amber-50/60",
-                          itemLocked && "opacity-60 pointer-events-none",
-                        )}
-                      >
-                        {itemRemark && (
-                          <p className="flex items-start gap-1 px-4 pt-2 text-xs text-amber-700">
-                            <Info className="mt-0.5 h-3.5 w-3.5 flex-shrink-0" />
-                            <span>{itemRemark}</span>
-                          </p>
-                        )}
-                        <label className="flex items-start gap-3 px-4 py-3 cursor-pointer hover:bg-slate-50 transition-colors">
-                          <input
-                            type="checkbox"
-                            checked={checked}
-                            disabled={fieldIsLocked || !!item.required}
-                            onChange={(e) => toggleChecked(item.no, e.target.checked)}
-                            className="mt-0.5 h-4 w-4 flex-shrink-0 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
-                          />
-                          <div className="flex-1 min-w-0 flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                            <span className="text-xs font-medium text-slate-500">
-                              {docsNumbered ? item.no : itemIndex + 1}.
-                            </span>
-                            <span className="text-sm text-slate-700">
-                              {locale === "km" ? item.labelKm : item.labelEn}
-                            </span>
-                            {!docsAsNew && (
-                              <span
-                                className={cn(
-                                  "rounded-full px-2 py-0.5 text-[11px] font-semibold",
-                                  item.required
-                                    ? "bg-red-50 text-red-600"
-                                    : "bg-slate-100 text-slate-500",
-                                )}
+                    const renderSlot = (slotKey: string, filesOnly = false) => {
+                      const itemFiles = data.filesByItem[slotKey] ?? [];
+                      const uploading = docUploading[slotKey] ?? false;
+                      const fileError = docFileErrors[slotKey] ?? "";
+                      return (
+                        <>
+                          {itemFiles.map((f) => {
+                            const isImg = f.mimetype.startsWith("image/");
+                            const previewUrl = docPreviewUrls[f._id];
+                            return (
+                              <div
+                                key={f._id}
+                                className="flex items-center gap-3 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5"
                               >
-                                {item.required
-                                  ? locale === "km"
-                                    ? "ចាំបាច់"
-                                    : "Required"
-                                  : locale === "km"
-                                    ? "ស្រេចចិត្ត"
-                                    : "Optional"}
-                              </span>
-                            )}
-                          </div>
-                        </label>
-                        {checked && (
-                          <div className="px-11 pb-3 space-y-2">
-                            {itemFiles.map((f) => {
-                              const isImg = f.mimetype.startsWith("image/");
-                              const previewUrl = docPreviewUrls[f._id];
-                              return (
-                                <div
-                                  key={f._id}
-                                  className="flex items-center gap-3 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5"
-                                >
-                                  {isImg && previewUrl ? (
-                                    <button
-                                      type="button"
-                                      onClick={() =>
-                                        setPreviewModal({
-                                          url: previewUrl,
-                                          filename: f.original_name,
-                                          isImage: true,
-                                        })
-                                      }
-                                      className="flex-shrink-0"
-                                    >
-                                      <img
-                                        src={previewUrl}
-                                        alt={f.original_name}
-                                        className="h-12 w-12 rounded object-cover border border-slate-200 hover:opacity-80 transition-opacity"
-                                      />
-                                    </button>
-                                  ) : (
-                                    <button
-                                      type="button"
-                                      onClick={() =>
-                                        previewUrl &&
-                                        setPreviewModal({
-                                          url: previewUrl,
-                                          filename: f.original_name,
-                                          isImage: false,
-                                        })
-                                      }
-                                      className="flex-shrink-0 flex h-12 w-12 items-center justify-center rounded bg-red-50 border border-red-100 hover:opacity-80 transition-opacity"
-                                    >
-                                      <FileText className="h-6 w-6 text-red-500" />
-                                    </button>
-                                  )}
-                                  <div className="flex-1 min-w-0">
-                                    <p className="text-sm font-medium text-slate-700 truncate">
-                                      {f.original_name}
-                                    </p>
-                                    <p className="text-xs text-slate-400">
-                                      {f.mimetype.includes("pdf")
-                                        ? "PDF"
-                                        : f.mimetype.split("/")[1]?.toUpperCase()}{" "}
-                                      · {(f.size / 1024).toFixed(0)} KB
-                                    </p>
-                                  </div>
+                                {isImg && previewUrl ? (
                                   <button
                                     type="button"
-                                    onClick={() => removeDocItemFile(item.no, f._id)}
-                                    className="text-xs text-red-400 hover:text-red-600 flex-shrink-0"
+                                    onClick={() =>
+                                      setPreviewModal({
+                                        url: previewUrl,
+                                        filename: f.original_name,
+                                        isImage: true,
+                                      })
+                                    }
+                                    className="flex-shrink-0"
                                   >
-                                    {locale === "km" ? "លុប" : "Remove"}
+                                    <img
+                                      src={previewUrl}
+                                      alt={f.original_name}
+                                      className="h-12 w-12 rounded object-cover border border-slate-200 hover:opacity-80 transition-opacity"
+                                    />
                                   </button>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      previewUrl &&
+                                      setPreviewModal({
+                                        url: previewUrl,
+                                        filename: f.original_name,
+                                        isImage: false,
+                                      })
+                                    }
+                                    className="flex-shrink-0 flex h-12 w-12 items-center justify-center rounded bg-red-50 border border-red-100 hover:opacity-80 transition-opacity"
+                                  >
+                                    <FileText className="h-6 w-6 text-red-500" />
+                                  </button>
+                                )}
+                                <div className="flex-1 min-w-0">
+                                  <p className="text-sm font-medium text-slate-700 truncate">
+                                    {f.original_name}
+                                  </p>
+                                  <p className="text-xs text-slate-400">
+                                    {f.mimetype.includes("pdf")
+                                      ? "PDF"
+                                      : f.mimetype.split("/")[1]?.toUpperCase()}{" "}
+                                    · {(f.size / 1024).toFixed(0)} KB
+                                  </p>
                                 </div>
-                              );
-                            })}
+                                <button
+                                  type="button"
+                                  onClick={() => removeDocItemFile(slotKey, f._id)}
+                                  className="text-xs text-red-400 hover:text-red-600 flex-shrink-0"
+                                >
+                                  {locale === "km" ? "លុប" : "Remove"}
+                                </button>
+                              </div>
+                            );
+                          })}
+                          {!filesOnly && (
                             <label
                               className={cn(
                                 "flex items-center gap-2 rounded-lg border-2 border-dashed px-4 py-3 text-sm transition-colors",
@@ -1634,14 +1584,93 @@ export default function HalalCertForm({
                                 onChange={(e) => {
                                   const files = Array.from(e.target.files ?? []);
                                   const uploadAll = async () => {
-                                    for (const f of files) await handleDocUpload(item.no, f);
+                                    for (const f of files) await handleDocUpload(slotKey, f);
                                   };
                                   void uploadAll();
                                   e.target.value = "";
                                 }}
                               />
                             </label>
-                            {fileError && <p className="text-xs text-red-600">{fileError}</p>}
+                          )}
+                          {fileError && <p className="text-xs text-red-600">{fileError}</p>}
+                        </>
+                      );
+                    };
+                    return (
+                      <div
+                        key={item.no}
+                        className={cn(
+                          "bg-white",
+                          itemRemark && "bg-amber-50/60",
+                          itemLocked && "opacity-60 pointer-events-none",
+                        )}
+                      >
+                        {itemRemark && (
+                          <p className="flex items-start gap-1 px-4 pt-2 text-xs text-amber-700">
+                            <Info className="mt-0.5 h-3.5 w-3.5 flex-shrink-0" />
+                            <span>{itemRemark}</span>
+                          </p>
+                        )}
+                        <label className="flex items-start gap-3 px-4 py-3 cursor-pointer hover:bg-slate-50 transition-colors">
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            disabled={fieldIsLocked || !!item.required}
+                            onChange={(e) => toggleChecked(item.no, e.target.checked)}
+                            className="mt-0.5 h-4 w-4 flex-shrink-0 rounded border-slate-300 text-blue-600 focus:ring-blue-500"
+                          />
+                          <div className="flex-1 min-w-0 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                            <span className="text-xs font-medium text-slate-500">
+                              {locale === "km"
+                                ? khmerDigits(docsNumbered ? item.no : itemIndex + 1)
+                                : docsNumbered
+                                  ? item.no
+                                  : itemIndex + 1}
+                              .
+                            </span>
+                            <span className="text-sm text-slate-700">
+                              {locale === "km" ? item.labelKm : item.labelEn}
+                            </span>
+                            {!docsAsNew && (
+                              <span
+                                className={cn(
+                                  "rounded-full px-2 py-0.5 text-[11px] font-semibold",
+                                  item.required
+                                    ? "bg-red-50 text-red-600"
+                                    : "bg-slate-100 text-slate-500",
+                                )}
+                              >
+                                {item.required
+                                  ? locale === "km"
+                                    ? "ចាំបាច់"
+                                    : "Required"
+                                  : locale === "km"
+                                    ? "ស្រេចចិត្ត"
+                                    : "Optional"}
+                              </span>
+                            )}
+                          </div>
+                        </label>
+                        {checked && (
+                          <div className="px-11 pb-3 space-y-2">
+                            {item.subItems?.length ? (
+                              <>
+                                {/* A single upload saved before item 13 was split stays visible. */}
+                                {(data.filesByItem[String(item.no)] ?? []).length > 0 &&
+                                  renderSlot(String(item.no), true)}
+                                {item.subItems.map((sub) => (
+                                  <div key={sub.key} className="space-y-2">
+                                    <p className="text-xs font-medium text-slate-600">
+                                      {locale === "km" ? khmerDigits(sub.key) : sub.key}.{" "}
+                                      {locale === "km" ? sub.labelKm : sub.labelEn}
+                                    </p>
+                                    {renderSlot(sub.key)}
+                                  </div>
+                                ))}
+                              </>
+                            ) : (
+                              renderSlot(String(item.no))
+                            )}
                           </div>
                         )}
                       </div>
@@ -2047,9 +2076,7 @@ export default function HalalCertForm({
                       }
                       className="h-4 w-4 rounded border-slate-300"
                     />
-                    {locale === "km"
-                      ? "អាស័យដ្ឋានដូចព័ត៌មានផលិតកម្ម"
-                      : "Address same as Production Information"}
+                    {t("sameAsProduction")}
                   </label>
                 )}
                 <AddressField
@@ -2137,7 +2164,12 @@ export default function HalalCertForm({
                             locale === "km" ? "labelKm" : "labelEn"
                           ] ?? opt)
                         : field.key === "ad_sex" && locale === "km"
-                          ? ({ Male: "ប្រុស", Female: "ស្រី", Other: "ផ្សេងៗ" } as Record<string, string>)[opt] ?? opt
+                          ? ((
+                              { Male: "ប្រុស", Female: "ស្រី", Other: "ផ្សេងៗ" } as Record<
+                                string,
+                                string
+                              >
+                            )[opt] ?? opt)
                           : opt}
                     </option>
                   ))}
@@ -2149,6 +2181,11 @@ export default function HalalCertForm({
                   type={field.type === "number" ? "text" : field.type}
                   inputMode={field.type === "number" ? "numeric" : undefined}
                   maxLength={field.key === "ad_age" ? 3 : undefined}
+                  // No password-manager / autofill badge inside the email boxes.
+                  autoComplete={field.type === "email" ? "off" : undefined}
+                  {...(field.type === "email"
+                    ? { "data-lpignore": "true", "data-1p-ignore": true, "data-bwignore": "true" }
+                    : {})}
                   value={value}
                   min={field.type === "number" ? (field.min ?? 0) : undefined}
                   max={field.type === "number" ? field.max : undefined}
@@ -2450,25 +2487,18 @@ export default function HalalCertForm({
                   style={openStep === -1 ? { backgroundColor: kindColor } : undefined}
                   aria-expanded={openStep === -1}
                 >
-                  <span
-                    className={cn(
-                      "flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full text-xs font-semibold",
-                      openStep === -1
-                        ? "bg-white text-slate-800"
-                        : companySize
-                          ? "bg-green-100 text-green-700"
-                          : "bg-slate-100 text-slate-400",
-                    )}
-                  >
-                    {companySize && openStep !== -1 ? <Check className="h-3.5 w-3.5" /> : "$"}
-                  </span>
+                  {companySize && openStep !== -1 && (
+                    <span className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full bg-green-100 text-xs font-semibold text-green-700">
+                      <Check className="h-3.5 w-3.5" />
+                    </span>
+                  )}
                   <span
                     className={cn(
                       "flex-1 text-sm font-medium",
                       openStep === -1 ? "text-slate-900" : "text-slate-700",
                     )}
                   >
-                    {locale === "km" ? "ទំហំក្រុមហ៊ុន និងថ្លៃសេវា" : "Company Size & Fee"}
+                    {t("feeSectionTitle")}
                   </span>
                   <ChevronDown
                     className={cn(
@@ -2479,11 +2509,7 @@ export default function HalalCertForm({
                 </button>
                 {openStep === -1 && (
                   <div className="px-5 pb-5 pt-5">
-                    <p className="mb-3 text-sm text-slate-600">
-                      {locale === "km"
-                        ? "ជ្រើសរើសទំហំក្រុមហ៊ុនរបស់អ្នក ដើម្បីកំណត់ថ្លៃសេវាសម្រាប់វិញ្ញាបនបត្រនេះ។ ថ្លៃនេះត្រូវទូទាត់ពេលដាក់ស្នើ។"
-                        : "Pick your company size to set this certificate's fee. It's paid when you submit."}
-                    </p>
+                    <p className="mb-3 text-sm text-slate-600">{t("feeSectionHint")}</p>
                     <div
                       role="radiogroup"
                       aria-required="true"
@@ -2601,26 +2627,22 @@ export default function HalalCertForm({
                     aria-expanded={isOpen}
                     aria-disabled={lockedBySize}
                   >
-                    <span
-                      className={cn(
-                        "flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full text-xs font-semibold",
-                        isOpen
-                          ? "bg-white text-slate-800"
-                          : needsFixCount > 0
-                            ? "bg-amber-100 text-amber-700"
-                            : complete
-                              ? "bg-green-100 text-green-700"
-                              : "bg-slate-100 text-slate-400",
-                      )}
-                    >
-                      {lockedBySize ? (
-                        <Lock className="h-3 w-3" />
-                      ) : complete && !isOpen && needsFixCount === 0 ? (
-                        <Check className="h-3.5 w-3.5" />
-                      ) : (
-                        stepNumber(index + 1, locale === "km")
-                      )}
-                    </span>
+                    {(lockedBySize || (complete && !isOpen && needsFixCount === 0)) && (
+                      <span
+                        className={cn(
+                          "flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full text-xs font-semibold",
+                          lockedBySize
+                            ? "bg-slate-100 text-slate-400"
+                            : "bg-green-100 text-green-700",
+                        )}
+                      >
+                        {lockedBySize ? (
+                          <Lock className="h-3 w-3" />
+                        ) : (
+                          <Check className="h-3.5 w-3.5" />
+                        )}
+                      </span>
+                    )}
                     <span
                       className={cn(
                         "flex-1 text-sm font-medium",
@@ -2634,8 +2656,7 @@ export default function HalalCertForm({
                           : step.step,
                         locale === "km",
                       )}
-                      .{" "}
-                      {locale === "km" ? step.titleKm : step.titleEn}
+                      . {locale === "km" ? step.titleKm : step.titleEn}
                     </span>
                     {needsFixCount > 0 && (
                       <span
@@ -2737,17 +2758,13 @@ export default function HalalCertForm({
                   : locale === "km"
                     ? "ទូទាត់ថ្លៃសេវាកែប្រែ"
                     : "Pay the amendment fee"
-                : locale === "km"
-                  ? "ទូទាត់ថ្លៃសេវាវិញ្ញាបនបត្រ"
-                  : "Pay the certification fee"}
+                : t("payTitle")}
             </h2>
             <div className="mt-4 flex flex-col items-center gap-3">
               <PaymentQr />
               <p className="text-2xl font-bold text-slate-900">{payAmount.toLocaleString()}៛</p>
               {!amendFee && companySize && (
-                <p className="text-center text-xs text-slate-500">
-                  {COMPANY_SIZE_LABEL[companySize][locale === "km" ? "km" : "en"]}
-                </p>
+                <p className="text-center text-xs text-slate-500">{t("paidNonRefundable")}</p>
               )}
             </div>
             <div className="mt-5 flex items-center justify-end gap-2">

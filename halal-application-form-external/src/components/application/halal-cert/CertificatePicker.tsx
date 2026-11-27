@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { CheckCircle2, Loader2, Search } from "lucide-react";
 import { getMyCertificates, type CertificateSummary } from "@/lib/domain-api";
 
@@ -24,6 +24,7 @@ function formatDate(iso: string | null): string {
 // one to renew or amend. The rest of the form stays hidden until then.
 export default function CertificatePicker({ value, onChange, disabled, error }: Props) {
   const locale = useLocale();
+  const t = useTranslations("request");
   const km = locale === "km";
   const [certificates, setCertificates] = useState<CertificateSummary[]>([]);
   const [loading, setLoading] = useState(true);
@@ -78,7 +79,7 @@ export default function CertificatePicker({ value, onChange, disabled, error }: 
     <div className="space-y-3">
       <div>
         <label className="mb-1 block text-xs font-medium text-slate-600">
-          {km ? "លេខចុះបញ្ជី" : "Reg. No."} <span className="text-red-500">*</span>
+          {t("certRegNo")} <span className="text-red-500">*</span>
         </label>
         <div className="flex max-w-xl gap-2">
           <input
@@ -131,7 +132,7 @@ export default function CertificatePicker({ value, onChange, disabled, error }: 
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-50">
                   <th className="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-slate-600">
-                    {km ? "លេខចុះបញ្ជី" : "Reg. No."}
+                    {t("certRegNo")}
                   </th>
                   <th className="px-4 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-slate-600">
                     {km ? "ឈ្មោះ (ភាសាខ្មែរ)" : "Name (Khmer)"}

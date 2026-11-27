@@ -422,6 +422,7 @@ import { cn } from "@/lib/utils";
 import { apiFetch, apiDownload, getStoredUser } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
 import {
+  docItemFileKeys,
   HALAL_CERT_STEPS,
   HALAL_META_FIELDS,
   HALAL_REQUEST_TYPES,
@@ -1229,7 +1230,7 @@ function RecordInfoPanel({
                                 ...(data.checked ?? []),
                                 ...Object.keys(data.filesByItem)
                                   .filter((k) => data.filesByItem[k]?.length)
-                                  .map(Number),
+                                  .map((k) => parseInt(k, 10)),
                               ]);
                               return (
                                 <div className="mt-2 space-y-1.5">
@@ -1238,8 +1239,9 @@ function RecordInfoPanel({
                                     r.reference?.[REF_KEYS.amendSection],
                                   ).map((item, itemIndex) => {
                                     const isChecked = checkedSet.has(item.no);
-                                    const files: DocChecklistFileRef[] =
-                                      data.filesByItem[String(item.no)] ?? [];
+                                    const files: DocChecklistFileRef[] = docItemFileKeys(
+                                      item,
+                                    ).flatMap((k) => data.filesByItem[k] ?? []);
                                     // Remark key: the number shown next to the document.
                                     const docNo =
                                       r.request_type === HALAL_REQUEST_TYPES.AMENDMENT
@@ -2786,7 +2788,7 @@ export default function RecordDetail({ kind, id }: { kind: Kind; id: string }) {
                                             ...(data.checked ?? []),
                                             ...Object.keys(data.filesByItem)
                                               .filter((k) => data.filesByItem[k]?.length)
-                                              .map(Number),
+                                              .map((k) => parseInt(k, 10)),
                                           ]);
                                           return (
                                             <div className="mt-2 space-y-1.5">
@@ -2796,7 +2798,9 @@ export default function RecordDetail({ kind, id }: { kind: Kind; id: string }) {
                                               ).map((item, itemIndex) => {
                                                 const isChecked = checkedSet.has(item.no);
                                                 const files: DocChecklistFileRef[] =
-                                                  data.filesByItem[String(item.no)] ?? [];
+                                                  docItemFileKeys(item).flatMap(
+                                                    (k) => data.filesByItem[k] ?? [],
+                                                  );
                                                 return (
                                                   <div key={item.no}>
                                                     <div className="flex items-start gap-2">

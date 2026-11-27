@@ -176,20 +176,27 @@ export type DocChecklistItem = {
   labelKm: string;
   labelEn: string;
   // RENEWAL / AMENDMENT only: must have at least one file attached.
-  required?: boolean;
+  required?: boolean; // An item with several separate uploads (e.g. 13.1, 13.2, 13.3). Their files are
+  // kept under filesByItem[sub.key] instead of filesByItem[String(no)].
+  subItems?: { key: string; labelKm: string; labelEn: string }[];
 };
+
+// Every filesByItem key an item's files can be stored under (a legacy single
+// upload for item 13 sits under "13").
+export const docItemFileKeys = (item: { no: number; subItems?: { key: string }[] }): string[] =>
+  item.subItems?.length ? [String(item.no), ...item.subItems.map((s) => s.key)] : [String(item.no)];
 
 // NEW application checklist — at least one item must be ticked.
 export const DOCUMENT_CHECKLIST_ITEMS: DocChecklistItem[] = [
   { no: 1, labelKm: "ប្រវត្តិក្រុមហ៊ុន រចនាសម្ព័ន្ធ", labelEn: "Organization Profile & Chart" },
   {
     no: 2,
-    labelKm: "ស្លាកសញ្ញារបស់ក្រុមហ៊ុន/សហប្រតិបត្តិការ/អាជីវកម្ម",
+    labelKm: "ស្លាកសញ្ញារបស់ក្រុមហ៊ុន/សហគ្រាស/អាជីវកម្ម",
     labelEn: "Organization Logo/Trademark",
   },
   {
     no: 3,
-    labelKm: "ច្បាប់ចម្លងវិញ្ញាបនបត្រច្បាប់ចុះបញ្ជីពាណិជ្ជកម្ម",
+    labelKm: "ច្បាប់ចម្លងវិញ្ញាបនបត្រចុះបញ្ជីពាណិជ្ជកម្ម",
     labelEn: "Copy of Business Registration/License",
   },
   {
@@ -205,14 +212,14 @@ export const DOCUMENT_CHECKLIST_ITEMS: DocChecklistItem[] = [
   {
     no: 6,
     labelKm:
-      "ច្បាប់ចម្លងអត្តសញ្ញាណប័ណ្ណ ឬលិខិតឆ្លងដែន ឬលិខិតមានតម្លៃស្មើររបស់ម្ចាស់អាជីវកម្ម និងអ្នកស្នើសុំ (ក្នុងករណីអ្នកស្នើសុំមិនមែនជាម្ចាស់អាជីវកម្ម ត្រូវភ្ជាប់មកជាមួយលិខិតផ្ទេរសិទ្ធិពីម្ចាស់អាជីវកម្ម)",
+      "ច្បាប់ចម្លងអត្តសញ្ញាណប័ណ្ណ ឬលិខិតឆ្លងដែន ឬលិខិតមានតម្លៃស្មើររបស់ម្ចាស់អាជីវកម្ម និងបុគ្គលស្នើសុំ (ក្នុងករណីបុគ្គលស្នើសុំមិនមែនជាម្ចាស់អាជីវកម្ម ត្រូវភ្ជាប់មកជាមួយលិខិតផ្ទេរសិទ្ធិពីម្ចាស់អាជីវកម្ម)",
     labelEn:
       "Copy of Director's and Representative's ID Card or Passport (if a Representative, an assigned letter from Administration is needed)",
   },
   {
     no: 7,
     labelKm:
-      "ច្បាប់ចម្លងវិញ្ញាបនបត្ររញ្ជាក់ស្តង់ដា និងគុណភាពផ្សេងទៀត ដូចជា HACCP, ISO, GHP, GMP, TQM, ISC … (បើមាន)",
+      "ច្បាប់ចម្លងវិញ្ញាបនបត្ររញ្ជាក់ស្តង់ដា និងគុណភាពផ្សេងទៀត ដូចជា HACCP, ISO, GHP, GMP, TQM, ISC … ផ្សេងៗ…",
     labelEn: "Copy of other Standard Certificates (HACCP, ISO, GHP, GMP, TQM, ISC… if any)",
   },
   {
@@ -225,26 +232,32 @@ export const DOCUMENT_CHECKLIST_ITEMS: DocChecklistItem[] = [
   {
     no: 9,
     labelKm:
-      "សំណាកគំរូផលិតផល ឬរូបភាពសម្ភារៈវេចខ្ចប់របស់ផលិតផល ឬស្លាកយីហោខាងមុខ (ភោជនីយដ្ឋាន ឬអាហារដ្ឋាន ឬសត្វឃាត់ដ្ឋាន ឬមធ្យោបាយដឹកជញ្ជូន ឬសេវាកម្ម)",
+      "សំណាកគំរូផលិតផល ឬរូបភាពសម្ភារៈវេចខ្ចប់របស់ផលិតផល ឬស្លាកយីហោខាងមុខ (ភោជនីយដ្ឋាន ឬអាហារដ្ឋាន ឬសត្តឃាតដ្ឋាន ឬមធ្យោបាយដឹកជញ្ជូន ឬសេវាកម្ម)",
     labelEn:
       "Sample of Product's Labeling/Packaging or Marks of (Restaurant or Canteen, Slaughterhouse, Transportation, and Services)",
   },
   {
     no: 10,
     labelKm:
-      "របាយការណ៍ពីសារធាតុគីមីបន្ថែម ដែលបានប្រើប្រាស់ (សូមភ្ជាប់វិញ្ញាបនបត្រដែលពាក់ព័ន្ធសម្រាប់នេះ)",
-    labelEn: "Food Additive Description, attached with Related Certificates (if any)",
+      "ការបរិយាយពីសារធាតុគីមីបន្ថែម ដែលបានប្រើប្រាស់ (សូមភ្ជាប់វិញ្ញាបនបត្រដែលពាក់ព័ន្ធសម្រាប់នេះ)",
+    labelEn: "Food Additive Description, Attached with Related Certificates (if any)",
   },
   { no: 11, labelKm: "ព័ត៌មានលំហូរផលិតកម្ម", labelEn: "Information on Production Flow" },
   {
     no: 12,
-    labelKm: "នីតិវិធីនាំចូល និងផលិតកម្ម",
+    labelKm: "នីតិវិធីនៃការកែច្នៃ និងផលិតកម្ម",
     labelEn: "Processing and Production Procedures",
   },
   {
     no: 13,
-    labelKm: "រូបភាពផលិតផល រូបភាពខ្សែសង្វាក់ផលិតកម្ម រូបភាពទីតាំងផលិត និងផ្សេងទៀត",
-    labelEn: "The Picture of Products, Products Chain, Production Location and Map",
+    labelKm: "រូបភាពខ្សែសង្វាក់ផលិតកម្ម, រូបភាពទីតាំងផលិត និងផែនទី",
+    labelEn: "The Picture of Product Chains, Production Location and Navigation Map",
+    // Three separate uploads, saved under filesByItem["13.1"] ... ["13.3"].
+    subItems: [
+      { key: "13.1", labelKm: "រូបភាពខ្សែសង្វាក់ផលិតកម្ម", labelEn: "Product Chains" },
+      { key: "13.2", labelKm: "រូបភាពទីតាំងផលិត", labelEn: "Production Location" },
+      { key: "13.3", labelKm: "ផែនទី", labelEn: "Navigation Map" },
+    ],
   },
 ];
 
@@ -373,8 +386,8 @@ export const HALAL_CERT_STEPS: StepConfig[] = [
       },
       {
         key: "ci_muslim_employees",
-        labelKm: "បុគ្គលិកមូស្លីម",
-        labelEn: "Muslim Employees",
+        labelKm: "បុគ្គលិកមុស្លីម",
+        labelEn: "Muslim Employee",
         type: "number",
       },
       { key: "ci_phone", labelKm: "លេខទូរស័ព្ទ", labelEn: "Phone", type: "text", required: true },
@@ -410,8 +423,8 @@ export const HALAL_CERT_STEPS: StepConfig[] = [
       },
       {
         key: "proInfo_muslim_employees",
-        labelKm: "បុគ្គលិកមូស្លីម",
-        labelEn: "Muslim Employees",
+        labelKm: "បុគ្គលិកមុស្លីម",
+        labelEn: "Muslim Employee",
         type: "number",
       },
       {
@@ -451,8 +464,8 @@ export const HALAL_CERT_STEPS: StepConfig[] = [
       },
       {
         key: "packInfo_muslim_employees",
-        labelKm: "បុគ្គលិកមូស្លីម",
-        labelEn: "Muslim Employees",
+        labelKm: "បុគ្គលិកមុស្លីម",
+        labelEn: "Muslim Employee",
         type: "number",
       },
       {
@@ -492,8 +505,8 @@ export const HALAL_CERT_STEPS: StepConfig[] = [
       },
       {
         key: "si_muslim_employees",
-        labelKm: "បុគ្គលិកមូស្លីម",
-        labelEn: "Muslim Employees",
+        labelKm: "បុគ្គលិកមុស្លីម",
+        labelEn: "Muslim Employee",
         type: "number",
       },
       { key: "si_phone", labelKm: "លេខទូរស័ព្ទ", labelEn: "Phone", type: "text", required: true },

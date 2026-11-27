@@ -10,6 +10,7 @@ import { downloadRequestFile } from "@/lib/domain-api";
 import ProductImage from "@/components/application/ProductImage";
 import {
   DOCUMENT_CHECKLIST_ITEMS,
+  docItemFileKeys,
   HALAL_CERT_STEPS,
   flattenBusinessRows,
   formatAddress,
@@ -343,8 +344,8 @@ export default function OldDataDialog({
                               reference[f.key],
                               {},
                             );
-                            const rows = DOCUMENT_CHECKLIST_ITEMS.filter(
-                              (item) => docs.filesByItem?.[String(item.no)]?.length,
+                            const rows = DOCUMENT_CHECKLIST_ITEMS.filter((item) =>
+                              docItemFileKeys(item).some((k) => docs.filesByItem?.[k]?.length),
                             );
                             if (!rows.length)
                               return <span className="text-sm text-slate-500">-</span>;
@@ -354,9 +355,11 @@ export default function OldDataDialog({
                                   {item.no}. {km ? item.labelKm : item.labelEn}
                                 </p>
                                 <ul className="ml-4 mt-1 space-y-1">
-                                  {docs.filesByItem![String(item.no)]!.map((file) => (
-                                    <OldFileRow key={file._id} file={file} />
-                                  ))}
+                                  {docItemFileKeys(item)
+                                    .flatMap((k) => docs.filesByItem?.[k] ?? [])
+                                    .map((file) => (
+                                      <OldFileRow key={file._id} file={file} />
+                                    ))}
                                 </ul>
                               </div>
                             ));

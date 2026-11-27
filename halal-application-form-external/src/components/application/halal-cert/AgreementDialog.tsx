@@ -80,14 +80,11 @@ export default function AgreementDialog({
       <div
         role="dialog"
         aria-modal="true"
-        aria-labelledby="agreement-title"
+        aria-label={AGREEMENT.title}
         className="flex max-h-[92vh] w-full max-w-3xl flex-col rounded-xl bg-white shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-start justify-between gap-3 border-b border-slate-200 px-5 py-4">
-          <h2 id="agreement-title" className="text-base font-semibold text-slate-900">
-            {km ? "លក្ខខណ្ឌនៃកិច្ចព្រមព្រៀង" : "Terms of Agreement"}
-          </h2>
+        <div className="flex items-start justify-end gap-3 px-5 pt-4">
           <button
             type="button"
             onClick={onClose}
@@ -101,8 +98,19 @@ export default function AgreementDialog({
 
         <div
           lang="km"
-          className="min-h-0 flex-1 space-y-4 overflow-y-auto break-words px-6 py-5 text-sm leading-7 text-slate-800 [word-break:normal]"
+          className="min-h-0 flex-1 space-y-4 overflow-y-auto break-words px-6 pb-5 pt-2 text-sm leading-7 text-slate-800 [word-break:normal]"
         >
+          {/* Letterhead, laid out like Annex 2 of the original document. */}
+          <div className="space-y-4">
+            <div className="text-center">
+              <p className="text-base font-bold leading-8">{AGREEMENT.kingdom}</p>
+              <p className="font-bold leading-8">{AGREEMENT.motto}</p>
+            </div>
+            <div className="w-fit text-center font-bold leading-7">
+              <p>{AGREEMENT.committee[0]}</p>
+              <p>{AGREEMENT.committee[1]}</p>
+            </div>
+          </div>
           <div className="text-center">
             <p className="text-base font-bold">{AGREEMENT.title}</p>
             <p className="font-bold">{AGREEMENT.subtitle}</p>
@@ -179,7 +187,7 @@ export default function AgreementDialog({
               />
               <span className="text-sm text-slate-700">
                 {km
-                  ? "ខ្ញុំបានអាន និងយល់ព្រមតាមលក្ខខណ្ឌនៃកិច្ចព្រមព្រៀងខាងលើ។"
+                  ? "ខ្ញុំបាទ/នាងខ្ញុំបានអាន និងយល់ព្រមតាមលក្ខខណ្ឌនៃកិច្ចព្រមព្រៀងខាងលើ។"
                   : "I have read and agree to the terms of the agreement above."}
               </span>
             </label>

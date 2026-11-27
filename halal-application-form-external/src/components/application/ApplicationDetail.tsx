@@ -35,6 +35,7 @@ import StatusBadge from "@/components/ui/StatusBadge";
 import { apiDownload, apiFetch, type ApiEnvelope } from "@/lib/api";
 import { downloadRequestFile } from "@/lib/domain-api";
 import {
+  docItemFileKeys,
   HALAL_CERT_STEPS,
   HALAL_REQUEST_TYPES,
   HALAL_FORM_SLUGS,
@@ -825,12 +826,12 @@ export default function ApplicationDetail({
   const tabs = [
     {
       key: "info" as const,
-      label: locale === "km" ? "ព័ត៌មានកំណត់ត្រា" : "Record information",
+      label: t("tabInfo"),
       icon: ClipboardList,
     },
     {
       key: "history" as const,
-      label: locale === "km" ? "ប្រវត្តិសកម្មភាព" : "Review History",
+      label: t("tabHistory"),
       icon: History,
     },
     ...(isHalalCert && (pendingChangeLabel || pastChanges.length > 0)
@@ -1236,7 +1237,7 @@ export default function ApplicationDetail({
                                         ...(data.checked ?? []),
                                         ...Object.keys(data.filesByItem)
                                           .filter((k) => data.filesByItem[k]?.length)
-                                          .map(Number),
+                                          .map((k) => parseInt(k, 10)),
                                       ]);
                                       if (!checkedSet.size)
                                         return <p className="mt-0.5 text-sm text-slate-400">-</p>;
@@ -1244,7 +1245,9 @@ export default function ApplicationDetail({
                                         <div className="mt-1 space-y-1.5">
                                           {docItems.map((item, itemIndex) => {
                                             const isChecked = checkedSet.has(item.no);
-                                            const files = data.filesByItem[String(item.no)] ?? [];
+                                            const files = docItemFileKeys(item).flatMap(
+                                              (k) => data.filesByItem[k] ?? [],
+                                            );
                                             return (
                                               <div key={item.no}>
                                                 <div

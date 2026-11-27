@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { Eye } from "lucide-react";
 import EmptyState from "@/components/ui/EmptyState";
@@ -10,7 +10,6 @@ import TablePagination from "@/components/ui/TablePagination";
 import { getMyApplications, type RawApplication } from "@/lib/domain-api";
 import { showSuccessToast } from "@/lib/toast";
 import { statusBadgeLabel } from "@/lib/request-status";
-import { REQUEST_KIND_LABELS } from "@/lib/halal-cert-fields";
 import RequestKindBadge from "@/components/ui/RequestKindBadge";
 
 function formatDate(iso: string): string {
@@ -22,18 +21,9 @@ function formatDate(iso: string): string {
 
 export default function ApplicationList() {
   const locale = useLocale();
+  const t = useTranslations("request");
   const router = useRouter();
 
-  const [applicantName, setApplicantName] = useState("");
-  const [status, setStatus] = useState("");
-  const [requestType, setRequestType] = useState("");
-  const [order, setOrder] = useState<"newest" | "oldest">("newest");
-  const [activeFilter, setActiveFilter] = useState({
-    name: "",
-    status: "",
-    requestType: "",
-    order: "newest" as "newest" | "oldest",
-  });
   const [page, setPage] = useState(1);
   const [applications, setApplications] = useState<RawApplication[]>([]);
   const [total, setTotal] = useState(0);
@@ -48,26 +38,9 @@ export default function ApplicationList() {
     }
   }, []);
 
-  const STATUS_OPTIONS: { value: string; label_en: string; label_km: string }[] = [
-    { value: "", label_en: "All", label_km: "ទាំងអស់" },
-    { value: "DRAFT", label_en: "Draft", label_km: "សេចក្តីព្រាង" },
-    { value: "REQUEST", label_en: "Requested", label_km: "បានស្នើសុំ" },
-    { value: "REVIEWING", label_en: "Reviewing", label_km: "កំពុងត្រួតពិនិត្យ" },
-    { value: "RETURNED", label_en: "Returned", label_km: "ត្រូវបានបញ្ជូនត្រឡប់" },
-    { value: "REJECTED", label_en: "Rejected", label_km: "បានបដិសេធ" },
-    { value: "AWAITING_PAYMENT", label_en: "Awaiting Payment", label_km: "រង់ចាំការទូទាត់" },
-    { value: "EXPERT_REVIEW", label_en: "Expert Review", label_km: "អ្នកជំនាញត្រួតពិនិត្យ" },
-    { value: "APPROVED", label_en: "Approved", label_km: "បានអនុម័ត" },
-  ];
-
   useEffect(() => {
     let cancelled = false;
-    getMyApplications(page, limit, {
-      name: activeFilter.name || undefined,
-      status: activeFilter.status || undefined,
-      requestType: activeFilter.requestType || undefined,
-      order: activeFilter.order,
-    })
+    getMyApplications(page, limit, { order: "newest" })
       .then(({ applications, pagination }) => {
         if (cancelled) return;
         setApplications(applications);
@@ -85,112 +58,12 @@ export default function ApplicationList() {
     return () => {
       cancelled = true;
     };
-  }, [page, activeFilter]);
-
-  const handleSearch = () => {
-    setLoading(true);
-    setActiveFilter({ name: applicantName, status, requestType, order });
-    setPage(1);
-  };
-
-  const handleReset = () => {
-    setLoading(true);
-    setApplicantName("");
-    setStatus("");
-    setRequestType("");
-    setOrder("newest");
-    setActiveFilter({ name: "", status: "", requestType: "", order: "newest" });
-    setPage(1);
-  };
+  }, [page]);
 
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold text-slate-800">
-          {locale === "km" ? "បញ្ជីពាក្យសុំ" : "Application Form Lists"}
-        </h1>
-      </div>
-
-      <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
-        <div className="flex flex-wrap gap-3 items-end">
-          <div className="flex-1 min-w-[200px]">
-            <label className="block text-xs font-medium text-slate-600 mb-1">
-              {locale === "km" ? "ឈ្មោះក្រុមហ៊ុន" : "Company Name"}
-            </label>
-            <input
-              type="text"
-              value={applicantName}
-              onChange={(e) => setApplicantName(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && handleSearch()}
-              placeholder={locale === "km" ? "ឈ្មោះក្រុមហ៊ុន" : "Company Name"}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-            />
-          </div>
-
-          <div className="flex-1 min-w-[160px]">
-            <label className="block text-xs font-medium text-slate-600 mb-1">
-              {locale === "km" ? "ស្ថានភាព" : "Status"}
-            </label>
-            <select
-              value={status}
-              onChange={(e) => setStatus(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
-            >
-              {STATUS_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {locale === "km" ? opt.label_km : opt.label_en}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="flex-1 min-w-[160px]">
-            <label className="block text-xs font-medium text-slate-600 mb-1">
-              {locale === "km" ? "ប្រភេទសំណើ" : "Request Type"}
-            </label>
-            <select
-              value={requestType}
-              onChange={(e) => setRequestType(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
-            >
-              <option value="">{locale === "km" ? "គ្រប់ប្រភេទសំណើ" : "All request types"}</option>
-              {Object.entries(REQUEST_KIND_LABELS).map(([value, label]) => (
-                <option key={value} value={value}>
-                  {locale === "km" ? label.km : label.en}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="flex-1 min-w-[160px]">
-            <label className="block text-xs font-medium text-slate-600 mb-1">
-              {locale === "km" ? "លំដាប់តាមកាលបរិច្ឆេទ" : "Order"}
-            </label>
-            <select
-              value={order}
-              onChange={(e) => setOrder(e.target.value as "newest" | "oldest")}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
-            >
-              <option value="newest">{locale === "km" ? "ថ្មីបំផុតមុន" : "Newest First"}</option>
-              <option value="oldest">{locale === "km" ? "ចាស់បំផុតមុន" : "Oldest First"}</option>
-            </select>
-          </div>
-
-          <div className="flex gap-2">
-            <button
-              onClick={handleReset}
-              className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors"
-            >
-              {locale === "km" ? "កំណត់ឡើងវិញ" : "Reset"}
-            </button>
-            <button
-              onClick={handleSearch}
-              className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 transition-colors"
-            >
-              {locale === "km" ? "ស្វែងរក" : "Search"}
-            </button>
-          </div>
-        </div>
+        <h1 className="text-xl font-semibold text-slate-800">{t("listTitle")}</h1>
       </div>
 
       <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
@@ -208,7 +81,7 @@ export default function ApplicationList() {
                   {locale === "km" ? "ឈ្មោះ (ជាអក្សរឡាតាំង)" : "Name (English)"}
                 </th>
                 <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600 uppercase tracking-wide whitespace-nowrap">
-                  {locale === "km" ? "កាលបរិច្ឆេទស្នើ" : "Submitted At"}
+                  {t("colSubmittedAt")}
                 </th>
                 <th className="px-4 py-3 text-left text-xs font-semibold text-slate-600 uppercase tracking-wide whitespace-nowrap">
                   {locale === "km" ? "ប្រភេទសំណើ" : "Request Type"}

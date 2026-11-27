@@ -90,7 +90,6 @@ export function AuthBrandSection() {
               {t("headlineEmphasis")}
             </span>
           </h2>
-          <p className="mt-4 text-lg text-slate-200/80 leading-relaxed">{t("description")}</p>
 
           <div className="mt-10 grid grid-cols-2 gap-4">
             <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
@@ -100,23 +99,10 @@ export function AuthBrandSection() {
               <p className="mt-2 text-2xl font-semibold">{t("statRegistrationsValue")}</p>
               <p className="text-xs text-slate-300/70">{t("statRegistrationsNote")}</p>
             </div>
-            <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
-              <p className="text-xs uppercase tracking-[0.2em] text-sky-200/70">
-                {t("statUsersLabel")}
-              </p>
-              <p className="mt-2 text-2xl font-semibold">{t("statUsersValue")}</p>
-              <p className="text-xs text-slate-300/70">{t("statUsersNote")}</p>
-            </div>
           </div>
         </div>
 
         <div className="grid grid-cols-2 gap-6 text-sm text-slate-200/80">
-          <div>
-            <p className="text-xs uppercase tracking-[0.2em] text-slate-300/70">
-              {t("feature1Label")}
-            </p>
-            <p className="mt-2 text-lg font-medium text-white">{t("feature1Value")}</p>
-          </div>
           <div>
             <p className="text-xs uppercase tracking-[0.2em] text-slate-300/70">
               {t("feature2Label")}
