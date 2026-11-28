@@ -792,10 +792,11 @@ async function renderPages(
     if (onCertificatePage) {
       // Big and over the signer titles, like the real stamps: Minister of
       // Commerce (left block), President of HICIRAC (right block).
-      drawContained(ctx, cabinetSeal, 109, 524, 132, 132);
+      // The seal is drawn after the signature and overlaps its left part.
       drawContained(ctx, cabinetSignature, 150, 590, 180, 80);
-      drawContained(ctx, oknhaSeal, 344, 524, 132, 132);
+      drawContained(ctx, cabinetSeal, 130, 560, 132, 132);
       drawContained(ctx, oknhaSignature, 418, 586, 142, 78);
+      drawContained(ctx, oknhaSeal, 400, 560, 132, 132);
       if (names) ctx.drawCanvas(names, 0, 664);
     } else {
       // Annex pages: the two seals large at the foot of the table, over its
