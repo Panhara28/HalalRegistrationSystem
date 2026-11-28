@@ -716,6 +716,7 @@ async function renderPages(
     emblemAt.add(contents.length);
     contents.push(...(await annexPages(annex)));
   }
+  const contentHeights = await Promise.all(contents.map((content) => heightOf(content)));
   const layers = await Promise.all(
     contents.map((content) =>
       sone(page(content), { width: PAGE_WIDTH, height: PAGE_HEIGHT }).canvas(),
@@ -801,8 +802,14 @@ async function renderPages(
     } else {
       // Annex pages: the two seals large at the foot of the table, over its
       // last rows.
-      drawContained(ctx, cabinetSeal, 34, PAGE_HEIGHT - 232, 150, 150);
-      drawContained(ctx, oknhaSeal, PAGE_WIDTH - 200, PAGE_HEIGHT - 252, 165, 165);
+      // Anchored to where the content (table + total) ends, so short tables
+      // still get the seals over their last rows.
+      const sealY = Math.max(
+        MARGIN_TOP,
+        Math.min(PAGE_HEIGHT - 232, MARGIN_TOP + (contentHeights[i] ?? CONTENT_HEIGHT) - 170),
+      );
+      drawContained(ctx, cabinetSeal, 34, sealY, 150, 150);
+      drawContained(ctx, oknhaSeal, PAGE_WIDTH - 200, sealY - 20, 165, 165);
     }
   });
   return { output, pageCount: layers.length };
