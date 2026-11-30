@@ -217,7 +217,7 @@ export const DOCUMENT_CHECKLIST_ITEMS: DocChecklistItem[] = [
   {
     no: 6,
     labelKm:
-      "ច្បាប់ចម្លងអត្តសញ្ញាណប័ណ្ណ ឬលិខិតឆ្លងដែន ឬលិខិតមានតម្លៃស្មើររបស់ម្ចាស់អាជីវកម្ម និងបុគ្គលស្នើសុំ (ក្នុងករណីបុគ្គលស្នើសុំមិនមែនជាម្ចាស់អាជីវកម្ម ត្រូវភ្ជាប់មកជាមួយលិខិតផ្ទេរសិទ្ធិពីម្ចាស់អាជីវកម្ម)",
+      "ច្បាប់ចម្លងអត្តសញ្ញាណប័ណ្ណ ឬលិខិតឆ្លងដែន ឬលិខិតមានតម្លៃស្នើរបស់ម្ចាស់អាជីវកម្ម និងបុគ្គលស្នើសុំ (ក្នុងករណីបុគ្គលស្នើសុំមិនមែនជាម្ចាស់អាជីវកម្ម ត្រូវភ្ជាប់មកជាមួយលិខិតផ្ទេរសិទ្ធិពីម្ចាស់អាជីវកម្ម)",
     labelEn:
       "Copy of Director's and Representative's ID Card or Passport (if a Representative, an assigned letter from Administration is needed)",
   },
@@ -559,7 +559,7 @@ export const HALAL_CERT_STEPS: StepConfig[] = [
     noteEn:
       "Note: All documents must be legible and clearly readable. Copies must be certified if required.",
     noteKm:
-      "ទីចំណាំ: ឯកសារទាំងអស់ត្រូវតែច្បាស់លាស់ និងអាចអានបាន។ ច្បាប់ចម្លងឯកសារណាមួយ ត្រូវបញ្ជាក់បើតម្រូវ។",
+      "សម្គាល់៖ ឯកសារទាំងអស់ត្រូវតែច្បាស់លាស់ និងអាចអានបាន។ ច្បាប់ចម្លងឯកសារណាមួយ ត្រូវបញ្ជាក់បើតម្រូវ។",
   },
 ];
 

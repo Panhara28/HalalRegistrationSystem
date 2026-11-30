@@ -20,6 +20,7 @@
   },
   "auth": {
     "brand": {
+      "description": "Register your business, manage applications, and track progress with our comprehensive platform.",
       "department": "Department of Halal Affairs",
       "copyright": "© 2026 Department of Halal Affairs, Ministry of Commerce. All Rights Reserved.",
       "systemName": "Halal Application Form",

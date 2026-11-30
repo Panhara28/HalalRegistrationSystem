@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import { useLocale } from "next-intl";
 import localFont from "next/font/local";
 import { X } from "lucide-react";
@@ -32,16 +32,58 @@ const muol = localFont({
   display: "swap",
 });
 
-// Placeholder for the traditional divider under the motto, until the official
-// artwork is supplied.
+// Words that the browser's Khmer dictionary cuts in two at the end of a line.
+const KEEP_WHOLE = /(ប្រការ|ឧបសគ្គ|លក្ខខណ្ឌ|ព្រមព្រៀង|ប្រើប្រាស់|ស៊ើបអង្កេត)/;
+
+// Keeps those words whole. A zero-width space, added only between two Khmer
+// words, lets the line wrap just before or after them instead.
+function khmerWrap(text: string) {
+  const parts = text.split(KEEP_WHOLE);
+  return parts.map((part, i) =>
+    i % 2 === 0 ? (
+      part
+    ) : (
+      <Fragment key={i}>
+        {/[\u1780-\u17d3]$/.test(parts[i - 1]!) && "\u200B"}
+        <span className="whitespace-nowrap">{part}</span>
+        {/^[\u1780-\u17b3]/.test(parts[i + 1]!) && "\u200B"}
+      </Fragment>
+    ),
+  );
+}
+
+// The divider under the motto on official letterheads. Drawn here to look like
+// the one typed with the "Tacteing" font, which is not licensed for bundling.
 function MottoOrnament() {
+  // The left side; the right side is its mirror image.
+  const half = (
+    <>
+      <path d="M-140 10 -77 9.6v.8ZM-74 9.55h48v.9h-48Z" />
+      <circle cx="-75.5" cy="10" r="2.6" />
+      <circle cx="-61" cy="7.2" r="1.3" />
+      <circle cx="-61" cy="12.8" r="1.3" />
+      <circle cx="-55.5" cy="7.2" r="1.3" />
+      <circle cx="-55.5" cy="12.8" r="1.3" />
+      <path d="M-51 6.9 -33 6.4v1.4l-18-.4ZM-51 13.1l18 .5v-1.4l-18 .4Z" />
+      <circle cx="-32" cy="5.4" r="2.2" />
+      <circle cx="-32" cy="14.6" r="2.2" />
+      <path d="M-29 10c4-.5 4-5 8-5 3 0 5 3 5 5s-2 5-5 5c-4 0-4-4.5-8-5Z" />
+      <path d="M-15 4.2c4-2.4 8-.8 9.5 2l-2 1.6c-2.5-2.3-6-.8-6 2.200s3.5 4.5 6 2.200l2 1.6c-1.5 2.800-5.5 4.400-9.5 2 2-1.6 3-3.6 3-5.800s-1-4.200-3-5.800Z" />
+    </>
+  );
   return (
-    <svg viewBox="0 0 160 16" className="mx-auto mt-1 h-4 w-40" aria-hidden="true">
-      <g fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round">
-        <path d="M6 8h48c6 0 9-5 15-5 4 0 6 3 4 5s-5 0-3-2" />
-        <path d="M154 8h-48c-6 0-9-5-15-5-4 0-6 3-4 5s5 0 3-2" />
-      </g>
-      <path d="M80 2l6 6-6 6-6-6z" fill="currentColor" />
+    <svg
+      viewBox="-140 0 280 20"
+      fill="currentColor"
+      className="mx-auto mt-1 h-4 w-56"
+      aria-hidden="true"
+    >
+      {half}
+      <g transform="scale(-1 1)">{half}</g>
+      <path
+        fillRule="evenodd"
+        d="M-5.5 10a5.5 5.5 0 1 0 11 0a5.5 5.5 0 1 0-11 0ZM-2.8 10a2.8 2.8 0 1 0 5.6 0a2.800 2.800 0 1 0-5.6 0Z"
+      />
     </svg>
   );
 }
@@ -124,8 +166,8 @@ export default function AgreementDialog({
           {/* Letterhead, laid out like Annex 2 of the original document. */}
           <div className="space-y-4">
             <div className="text-center">
-              <p className={`${muol.className} text-base leading-9`}>{AGREEMENT.kingdom}</p>
-              <p className={`${muol.className} leading-9`}>{AGREEMENT.motto}</p>
+              <p className={`${muol.className} font-normal text-base leading-9`}>{AGREEMENT.kingdom}</p>
+              <p className={`${muol.className} font-normal leading-9`}>{AGREEMENT.motto}</p>
               <MottoOrnament />
             </div>
             <div className="w-fit text-center font-bold leading-7">
@@ -135,12 +177,12 @@ export default function AgreementDialog({
           </div>
           <div className="text-center">
             <p className="text-base font-bold">{AGREEMENT.title}</p>
-            <p className="font-bold">{AGREEMENT.subtitle}</p>
+            <p className="font-bold">{khmerWrap(AGREEMENT.subtitle)}</p>
           </div>
           <p>
             {AGREEMENT.preamble.map((part, i) =>
               typeof part === "string" ? (
-                <span key={i}>{part} </span>
+                <span key={i}>{khmerWrap(part)} </span>
               ) : (
                 <span key={i} className="font-medium">
                   {blankValue(part.blank)}{" "}
@@ -148,25 +190,25 @@ export default function AgreementDialog({
               ),
             )}
           </p>
-          <p className="font-bold">{AGREEMENT.agree}</p>
+          <p className="font-bold">{khmerWrap(AGREEMENT.agree)}</p>
           {AGREEMENT.articles.map((article) => (
             <section key={article.no} className="space-y-2">
               <h3 className="font-bold">
                 {article.no}
-                {article.title ? `៖ ${article.title}` : "៖"}
+                {khmerWrap(article.title ? `៖ ${article.title}` : "៖")}
               </h3>
               {article.clauses.map((clause, i) => (
                 <div key={`${article.no}-${i}`} className="space-y-1">
                   <p className="flex gap-2">
                     {clause.no && <span className="flex-shrink-0 font-medium">{clause.no}</span>}
-                    <span>{fill(clause.text)}</span>
+                    <span>{khmerWrap(fill(clause.text))}</span>
                   </p>
                   {clause.bullets && (
                     <ul className="ml-6 space-y-1">
                       {clause.bullets.map((b) => (
                         <li key={b} className="flex gap-2">
                           <span aria-hidden>-</span>
-                          <span>{b}</span>
+                          <span>{khmerWrap(b)}</span>
                         </li>
                       ))}
                     </ul>
@@ -176,7 +218,7 @@ export default function AgreementDialog({
                       {clause.subs.map((s) => (
                         <li key={s.no} className="flex gap-2">
                           <span className="flex-shrink-0 font-medium">{s.no}</span>
-                          <span>{s.text}</span>
+                          <span>{khmerWrap(s.text)}</span>
                         </li>
                       ))}
                     </ul>
@@ -209,7 +251,7 @@ export default function AgreementDialog({
               />
               <span className="text-sm text-slate-700">
                 {km
-                  ? "ខ្ញុំបាទ/នាងខ្ញុំបានអាន និងយល់ព្រមតាមលក្ខខណ្ឌនៃកិច្ចព្រមព្រៀងខាងលើ។"
+                  ? khmerWrap("ខ្ញុំបាទ/នាងខ្ញុំបានអាន និងយល់ព្រមតាមលក្ខខណ្ឌនៃកិច្ចព្រមព្រៀងខាងលើ។")
                   : "I have read and agree to the terms of the agreement above."}
               </span>
             </label>
