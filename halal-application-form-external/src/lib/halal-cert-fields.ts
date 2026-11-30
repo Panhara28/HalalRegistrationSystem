@@ -197,6 +197,8 @@ export type DocChecklistFileRef = {
 export type DocChecklistData = {
   checked: number[];
   filesByItem: Record<string, DocChecklistFileRef[]>;
+  // Pins dropped on a map, keyed like filesByItem ("13.3").
+  locations?: Record<string, MapLocation>;
 };
 
 export type DocChecklistItem = {
@@ -207,8 +209,11 @@ export type DocChecklistItem = {
   required?: boolean;
   // An item with several separate uploads (e.g. 13.1, 13.2, 13.3). Their files are
   // kept under filesByItem[sub.key] instead of filesByItem[String(no)].
-  subItems?: { key: string; labelKm: string; labelEn: string }[];
+  // `map`: the sub-item also takes a pin on a map (saved in `locations`).
+  subItems?: { key: string; labelKm: string; labelEn: string; map?: boolean }[];
 };
+
+export type MapLocation = { lat: number; lng: number };
 
 // Latin digits -> Khmer digits ("13.1" -> "១៣.១").
 export const khmerDigits = (value: string | number): string =>
@@ -239,7 +244,7 @@ export const DOCUMENT_CHECKLIST_ITEMS: DocChecklistItem[] = [
   },
   {
     no: 5,
-    labelKm: "ច្បាប់ចម្លងរ័ណ្ណពន្ធប៉ាតង់ ឆ្នាំចុងក្រោយ",
+    labelKm: "ច្បាប់ចម្លងប័ណ្ណពន្ធប៉ាតង់ ឆ្នាំចុងក្រោយ",
     labelEn: "Copy of Latest Year Patent Tax",
   },
   {
@@ -252,27 +257,26 @@ export const DOCUMENT_CHECKLIST_ITEMS: DocChecklistItem[] = [
   {
     no: 7,
     labelKm:
-      "ច្បាប់ចម្លងវិញ្ញាបនបត្ររញ្ជាក់ស្តង់ដា និងគុណភាពផ្សេងទៀត ដូចជា HACCP, ISO, GHP, GMP, TQM, ISC … ផ្សេងៗ…",
+      "ច្បាប់ចម្លងវិញ្ញាបនបត្របញ្ជាក់ស្តង់ដា និងគុណភាពផ្សេងទៀត ដូចជា HACCP, ISO, GHP, GMP, TQM, ISC … ផ្សេងៗ (បើមាន)",
     labelEn: "Copy of other Standard Certificates (HACCP, ISO, GHP, GMP, TQM, ISC… if any)",
   },
   {
     no: 8,
     labelKm:
-      "សៀវភៅបញ្ជី ឬព័ត៌មានស្តីពីគ្រឿងផ្សំទាំងឡាយដែលពាក់ព័ន្ធ (សូមភ្ជាប់វិញ្ញាបនបត្រហាឡាល និង/ឬវិញ្ញាបនបត្រដែលពាក់ព័ន្ធ)",
+      "សៀវភៅបន្ទុក ឬព័ត៌មានស្តីពីគ្រឿងផ្សំទាំងឡាយដែលពាក់ព័ន្ធ (សូមភ្ជាប់វិញ្ញាបនបត្រហាឡាល និង/ឬវិញ្ញាបនបត្រដែលពាក់ព័ន្ធ)",
     labelEn:
       "Chart book or Information of Related Ingredients, attached with Halal Certificates or other Related Certificates",
   },
   {
     no: 9,
     labelKm:
-      "សំណាកគំរូផលិតផល ឬរូបភាពសម្ភារៈវេចខ្ចប់របស់ផលិតផល ឬស្លាកយីហោខាងមុខ (ភោជនីយដ្ឋាន ឬអាហារដ្ឋាន ឬសត្តឃាតដ្ឋាន ឬមធ្យោបាយដឹកជញ្ជូន ឬសេវាកម្ម)",
+      "សំណាកគំរូផលិតផល ឬរូបភាពសម្បកវេចខ្ចប់របស់ផលិតផល ឬស្លាកយីហោខាងមុខ (ភោជនីយដ្ឋាន ឬអាហារដ្ឋាន ឬសត្តឃាតដ្ឋាន ឬមធ្យោបាយដឹកជញ្ជូន ឬសេវាកម្ម)",
     labelEn:
       "Sample of Product's Labeling/Packaging or Marks of (Restaurant or Canteen, Slaughterhouse, Transportation, and Services)",
   },
   {
     no: 10,
-    labelKm:
-      "ការបរិយាយពីសារធាតុគីមីបន្ថែម ដែលបានប្រើប្រាស់ (សូមភ្ជាប់វិញ្ញាបនបត្រដែលពាក់ព័ន្ធ បើមាន)",
+    labelKm: "បរិយាយពីសារធាតុគីមីបន្ថែម ដែលបានប្រើប្រាស់ (សូមភ្ជាប់វិញ្ញាបនបត្រដែលពាក់ព័ន្ធ បើមាន)",
     labelEn: "Food Additive Description, Attached with Related Certificates (if any)",
   },
   { no: 11, labelKm: "ព័ត៌មានលំហូរផលិតកម្ម", labelEn: "Information on Production Flow" },
@@ -283,23 +287,18 @@ export const DOCUMENT_CHECKLIST_ITEMS: DocChecklistItem[] = [
   },
   {
     no: 13,
-    labelKm: "រូបភាពខ្សែសង្វាក់ផលិតកម្ម, រូបភាពទីតាំងផលិត និងផែនទី",
+    labelKm: "រូបភាពខ្សែចង្វាក់ផលិតកម្ម, រូបភាពទីតាំងផលិត និងផែនទី",
     labelEn: "The Picture of Product Chains, Production Location and Navigation Map",
     // Three separate uploads, saved under filesByItem["13.1"] ... ["13.3"].
     subItems: [
-      { key: "13.1", labelKm: "រូបភាពខ្សែសង្វាក់ផលិតកម្ម", labelEn: "Product Chains" },
+      { key: "13.1", labelKm: "រូបភាពខ្សែចង្វាក់ផលិតកម្ម", labelEn: "Product Chains" },
       { key: "13.2", labelKm: "រូបភាពទីតាំងផលិត", labelEn: "Production Location" },
-      { key: "13.3", labelKm: "ផែនទី", labelEn: "Navigation Map" },
+      { key: "13.3", labelKm: "ផែនទី", labelEn: "Navigation Map", map: true },
     ],
   },
 ];
 
-export const ALLOWED_DOC_MIMES = [
-  "application/pdf",
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-] as const;
+export const ALLOWED_DOC_MIMES = ["application/pdf", "image/jpeg", "image/png"] as const;
 export const MAX_DOC_SIZE_BYTES = 20 * 1024 * 1024; // 20 MB
 
 export const BUSINESS_TYPES: { value: string; labelKm: string; labelEn: string }[] = [
@@ -325,7 +324,7 @@ export const BUSINESS_TYPES: { value: string; labelKm: string; labelEn: string }
 export const HALAL_CERT_STEPS: StepConfig[] = [
   {
     step: "A",
-    titleKm: "ព័ត៌មានអ្នកដាក់ពាក្យសុំ",
+    titleKm: "ព័ត៌មានអ្នកស្នើសុំ",
     titleEn: "Applicant Details",
     fields: [
       {
@@ -386,7 +385,7 @@ export const HALAL_CERT_STEPS: StepConfig[] = [
   },
   {
     step: "B",
-    titleKm: "ព័ត៌មានក្រុមហ៊ុន",
+    titleKm: "ព័ត៌មានអំពីក្រុមហ៊ុន/សហគ្រាស",
     titleEn: "Company Information",
     fields: [
       {
@@ -430,7 +429,7 @@ export const HALAL_CERT_STEPS: StepConfig[] = [
   },
   {
     step: "C",
-    titleKm: "ព័ត៌មានផលិតកម្ម",
+    titleKm: "ព័ត៌មានអំពីកន្លែងផលិត",
     titleEn: "Production Information",
     fields: [
       {
@@ -471,7 +470,7 @@ export const HALAL_CERT_STEPS: StepConfig[] = [
   },
   {
     step: "D",
-    titleKm: "ព័ត៌មានវេចខ្ចប់",
+    titleKm: "ព័ត៌មានអំពីកន្លែងវេចខ្ចប់",
     titleEn: "Packaging Information",
     fields: [
       {
@@ -512,7 +511,7 @@ export const HALAL_CERT_STEPS: StepConfig[] = [
   },
   {
     step: "E",
-    titleKm: "ព័ត៌មានឃ្លាំង",
+    titleKm: "ព័ត៌មានអំពីកន្លែងស្ដុកទុក",
     titleEn: "Storage Information",
     fields: [
       {
@@ -547,7 +546,7 @@ export const HALAL_CERT_STEPS: StepConfig[] = [
   },
   {
     step: "F",
-    titleKm: "ប្រភេទអាជីវកម្ម",
+    titleKm: "ព័ត៌មានអំពីប្រភេទអាជីវកម្ម",
     titleEn: "Type of Business Information",
     fields: [
       {

@@ -178,7 +178,7 @@ export const DOCUMENT_CATALOG: CatalogDoc[] = [
 ];
 
 // `name` is the matching key: the Latin name, else the Khmer one (older
-// entries only have `name`). `brand` is optional.
+// entries only have `name`). `brand` is required when an application is submitted.
 export type ProductEntry = {
   name: string;
   name_kh?: string;
@@ -832,11 +832,18 @@ export function validateHalalSubmission(
       return `Required documents are missing: #${missing.map((d) => d.no).join(", #")}.`;
   }
 
-  // Every listed product needs a Khmer or Latin name (brand is optional).
+  // Every listed product needs a Khmer or Latin name, and a brand.
   if (!isAmendment || section === "F") {
     const business = parseJson<BusinessEntry[]>(reference[REF_KEYS.businessData], []);
     if (business.some((b) => (b.products ?? []).some((p) => !productName(p)))) {
       return "Each product needs a name in Khmer or Latin.";
+    }
+    if (
+      business.some((b) =>
+        (b.products ?? []).some((p) => productName(p) && !String(p.brand ?? "").trim()),
+      )
+    ) {
+      return "Each product needs a brand.";
     }
   }
 

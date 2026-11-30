@@ -2,8 +2,10 @@
 
 import { Fragment, useEffect, useRef, useState } from "react";
 import { useTranslations, useLocale } from "next-intl";
+import MapPickerDialog from "@/components/ui/MapPickerDialog";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
+  MapPin,
   AlertTriangle,
   ArrowLeft,
   Camera,
@@ -30,6 +32,7 @@ import {
   getDocumentItems,
   isAmendSection,
   khmerDigits,
+  type MapLocation,
   type AmendSection,
   addressError,
   HALAL_REQUEST_TYPES,
@@ -511,8 +514,8 @@ export default function HalalCertForm({
     const uploadKey = `${type}-${productIndex}`;
     setUploadingProduct((p) => ({ ...p, [uploadKey]: true }));
     setImagePickerTarget(null);
-    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-      showErrorToast("Only JPEG, PNG or WEBP images are allowed");
+    if (!["image/jpeg", "image/png"].includes(file.type)) {
+      showErrorToast("Only JPEG or PNG images are allowed");
       setUploadingProduct((p) => ({ ...p, [uploadKey]: false }));
       return;
     }
@@ -568,7 +571,11 @@ export default function HalalCertForm({
     if (!raw) return { checked: [], filesByItem: {} };
     try {
       const parsed = JSON.parse(raw);
-      return { checked: parsed.checked ?? [], filesByItem: parsed.filesByItem ?? {} };
+      return {
+        ...parsed,
+        checked: parsed.checked ?? [],
+        filesByItem: parsed.filesByItem ?? {},
+      };
     } catch {
       return { checked: [], filesByItem: {} };
     }
@@ -576,6 +583,16 @@ export default function HalalCertForm({
 
   const setChecklistData = (data: DocChecklistData) =>
     setField(docStepKey, "doc_checklist_data", JSON.stringify(data));
+
+  // The map pin of a document sub-item (null removes it).
+  const [mapSlot, setMapSlot] = useState<string | null>(null);
+  const setDocLocation = (slotKey: string, location: MapLocation | null) => {
+    const data = getChecklistData();
+    const locations = { ...(data.locations ?? {}) };
+    if (location) locations[slotKey] = location;
+    else delete locations[slotKey];
+    setChecklistData({ ...data, locations });
+  };
 
   const toggleChecked = (no: number, isChecked: boolean) => {
     const data = getChecklistData();
@@ -588,8 +605,8 @@ export default function HalalCertForm({
   const validateDocFile = (file: File): string | null => {
     if (!ALLOWED_DOC_MIMES.includes(file.type as (typeof ALLOWED_DOC_MIMES)[number])) {
       return locale === "km"
-        ? `ប្រភេទឯកសារ "${file.type}" មិនត្រូវបានអនុញ្ញាត។ ទទួលយក: PDF, JPG, PNG, WEBP`
-        : `File type "${file.type}" is not allowed. Accepted: PDF, JPG, PNG, WEBP`;
+        ? `ប្រភេទឯកសារ "${file.type}" មិនត្រូវបានអនុញ្ញាត។ ទទួលយក: PDF, JPG, PNG`
+        : `File type "${file.type}" is not allowed. Accepted: PDF, JPG, PNG`;
     }
     if (file.size > MAX_DOC_SIZE_BYTES) {
       return locale === "km" ? "ឯកសារធំពេក — ទំហំអតិបរមា 20MB" : "File exceeds the 20 MB limit";
@@ -616,7 +633,11 @@ export default function HalalCertForm({
         let data: DocChecklistData = { checked: [], filesByItem: {} };
         try {
           const parsed = JSON.parse(raw);
-          data = { checked: parsed.checked ?? [], filesByItem: parsed.filesByItem ?? {} };
+          data = {
+            ...parsed,
+            checked: parsed.checked ?? [],
+            filesByItem: parsed.filesByItem ?? {},
+          };
         } catch {}
         const existing = data.filesByItem[String(itemNo)] ?? [];
         return {
@@ -665,7 +686,11 @@ export default function HalalCertForm({
       let data: DocChecklistData = { checked: [], filesByItem: {} };
       try {
         const parsed = JSON.parse(raw);
-        data = { checked: parsed.checked ?? [], filesByItem: parsed.filesByItem ?? {} };
+        data = {
+          ...parsed,
+          checked: parsed.checked ?? [],
+          filesByItem: parsed.filesByItem ?? {},
+        };
       } catch {}
       const remaining = (data.filesByItem[String(itemNo)] ?? []).filter((f) => f._id !== fileId);
       const filesByItem = { ...data.filesByItem };
@@ -810,6 +835,7 @@ export default function HalalCertForm({
           return !kh && !en;
         });
         if (unnamed) return unnamedProductMessage;
+        if (rows.some((p) => !p.brand?.trim())) return t("brandRequired");
         if (rows.some((p) => !p.business_type)) return missingTypeMessage;
       } catch {
         return t("required");
@@ -1483,6 +1509,36 @@ export default function HalalCertForm({
                       : undefined;
                     const itemLocked =
                       isResubmit && productRemarkKeys.length > 0 && !fieldRemark && !itemRemark;
+                    // Drop-location pin of a map sub-item.
+                    const renderLocation = (slotKey: string) => {
+                      const location = data.locations?.[slotKey];
+                      return (
+                        <div className="flex flex-wrap items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setMapSlot(slotKey)}
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-blue-300 bg-blue-50 px-3 py-2 text-sm font-medium text-blue-700 hover:bg-blue-100"
+                          >
+                            <MapPin className="h-4 w-4" />
+                            {location ? t("mapChange") : t("mapPick")}
+                          </button>
+                          {location && (
+                            <>
+                              <span className="text-xs text-slate-600">
+                                {t("mapChosen")}: {location.lat}, {location.lng}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => setDocLocation(slotKey, null)}
+                                className="text-xs text-red-500 hover:underline"
+                              >
+                                {t("mapRemove")}
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      );
+                    };
                     const renderSlot = (slotKey: string, filesOnly = false) => {
                       const itemFiles = data.filesByItem[slotKey] ?? [];
                       const uploading = docUploading[slotKey] ?? false;
@@ -1572,12 +1628,12 @@ export default function HalalCertForm({
                                     ? "កំពុងបញ្ចូល..."
                                     : "Uploading…"
                                   : locale === "km"
-                                    ? "ភ្ជាប់ឯកសារ (PDF, JPG, PNG, WEBP · អតិបរមា 20MB)"
-                                    : "Attach file (PDF, JPG, PNG, WEBP · max 20 MB)"}
+                                    ? "ភ្ជាប់ឯកសារ (PDF, JPG, PNG · អតិបរមា 20MB)"
+                                    : "Attach file (PDF, JPG, PNG · max 20 MB)"}
                               </span>
                               <input
                                 type="file"
-                                accept=".pdf,.jpg,.jpeg,.png,.webp"
+                                accept=".pdf,.jpg,.jpeg,.png"
                                 className="sr-only"
                                 disabled={uploading}
                                 multiple
@@ -1664,6 +1720,7 @@ export default function HalalCertForm({
                                       {locale === "km" ? khmerDigits(sub.key) : sub.key}.{" "}
                                       {locale === "km" ? sub.labelKm : sub.labelEn}
                                     </p>
+                                    {sub.map && renderLocation(sub.key)}
                                     {renderSlot(sub.key)}
                                   </div>
                                 ))}
@@ -1753,7 +1810,8 @@ export default function HalalCertForm({
                                     {locale === "km" ? "រូបភាព" : "Image"}
                                   </th>
                                   <th className="px-3 py-2">
-                                    {locale === "km" ? "ម៉ាក" : "Brand"}
+                                    {locale === "km" ? "ម៉ាក" : "Brand"}{" "}
+                                    <span className="text-red-500">*</span>
                                   </th>
                                   <th className="px-3 py-2">
                                     {locale === "km"
@@ -1790,6 +1848,10 @@ export default function HalalCertForm({
                                     !en &&
                                     (!isBlankProduct(product) ||
                                       products.every((p) => isBlankProduct(p)));
+                                  const noBrand =
+                                    (submitAttempted || !!productRowsTouched[uploadKey]) &&
+                                    !product.brand?.trim() &&
+                                    !isBlankProduct(product);
                                   const noType =
                                     (submitAttempted || !!productRowsTouched[uploadKey]) &&
                                     !product.business_type &&
@@ -1926,11 +1988,9 @@ export default function HalalCertForm({
                                           <input
                                             type="text"
                                             value={product.brand ?? ""}
-                                            placeholder={
-                                              locale === "km" ? "ស្រេចចិត្ត" : "Optional"
-                                            }
+                                            placeholder={t("brandPlaceholder")}
                                             onChange={(e) => setPart({ brand: e.target.value })}
-                                            className={inputClass(false)}
+                                            className={inputClass(noBrand)}
                                           />
                                         </td>
                                         <td className="px-3 py-2">
@@ -2243,7 +2303,7 @@ export default function HalalCertForm({
       <input
         ref={fileInputRef}
         type="file"
-        accept="image/jpeg,image/png,image/webp"
+        accept="image/jpeg,image/png"
         multiple
         className="sr-only"
         onChange={handlePickerFileChange}
@@ -2251,7 +2311,7 @@ export default function HalalCertForm({
       <input
         ref={cameraInputRef}
         type="file"
-        accept="image/jpeg,image/png,image/webp"
+        accept="image/jpeg,image/png"
         capture="environment"
         className="sr-only"
         onChange={handlePickerFileChange}
@@ -2487,11 +2547,18 @@ export default function HalalCertForm({
                   style={openStep === -1 ? { backgroundColor: kindColor } : undefined}
                   aria-expanded={openStep === -1}
                 >
-                  {companySize && openStep !== -1 && (
-                    <span className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full bg-green-100 text-xs font-semibold text-green-700">
-                      <Check className="h-3.5 w-3.5" />
-                    </span>
-                  )}
+                  <span
+                    className={cn(
+                      "flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full text-xs font-semibold",
+                      openStep === -1
+                        ? "bg-white text-slate-800"
+                        : companySize
+                          ? "bg-green-100 text-green-700"
+                          : "bg-slate-100 text-slate-400",
+                    )}
+                  >
+                    {companySize && openStep !== -1 ? <Check className="h-3.5 w-3.5" /> : "៛"}
+                  </span>
                   <span
                     className={cn(
                       "flex-1 text-sm font-medium",
@@ -2560,30 +2627,20 @@ export default function HalalCertForm({
                         </button>
                       ))}
                     </div>
-                    {/* The notes printed under the fee table (Khmer, as in the original). */}
+                    {/* The notes printed under the fee table. */}
                     <div className="mt-5 space-y-1.5 text-sm leading-7 text-slate-700">
-                      <p className="font-bold">កំណត់សម្គាល់៖</p>
-                      <p className="flex gap-2">
-                        <span className="flex-shrink-0 font-medium">១-</span>
-                        <span>
-                          ការកំណត់ អាជីវកម្មខ្នាតតូច អាជីវកម្មខ្នាតមធ្យម និងអាជីវកម្មខ្នាតធំ
-                          អនុលោមតាមចំណាត់ថ្នាក់ប្រភេទពន្ធ ដែលចែងក្នុងបណ្ណពន្ធប៉ាត់ង់។
-                        </span>
-                      </p>
-                      <p className="flex gap-2">
-                        <span className="flex-shrink-0 font-medium">២-</span>
-                        <span>
-                          សហគ្រាសធុនមីក្រូ
-                          សំដៅដល់សហគ្រាសពាណិជ្ជកម្មដែលត្រូវធ្វើចំណាត់ថ្នាក់ជាសហគ្រាសធុនមីក្រូតាមបទប្បញ្ញត្តិជាធរមាន។
-                        </span>
-                      </p>
+                      <p className="font-bold">{t("feeNotesTitle")}</p>
+                      {(["feeNote1", "feeNote2"] as const).map((key, i) => (
+                        <p key={key} className="flex gap-2">
+                          <span className="flex-shrink-0 font-medium">
+                            {locale === "km" ? `${khmerDigits(i + 1)}-` : `${i + 1}.`}
+                          </span>
+                          <span>{t(key)}</span>
+                        </p>
+                      ))}
                     </div>
                     {companySizeTouched && !companySize && (
-                      <p className="mt-2 text-xs text-red-600">
-                        {locale === "km"
-                          ? "សូមជ្រើសរើសទំហំក្រុមហ៊ុន"
-                          : "Please select a company size"}
-                      </p>
+                      <p className="mt-2 text-xs text-red-600">{t("feeSizeRequired")}</p>
                     )}
                   </div>
                 )}
@@ -2738,6 +2795,15 @@ export default function HalalCertForm({
         onAgree={() => void submitAfterAgreement()}
       />
 
+      {mapSlot && (
+        <MapPickerDialog
+          open
+          value={getChecklistData().locations?.[mapSlot] ?? null}
+          labelFn={(kmText, enText) => (locale === "km" ? kmText : enText)}
+          onSelect={(coords) => setDocLocation(mapSlot, coords)}
+          onClose={() => setMapSlot(null)}
+        />
+      )}
       {payDialogOpen && (companySize || amendFee) && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"

@@ -30,7 +30,7 @@ const certificateReference = {
   applicant_type: "LEGAL_ENTITY",
   tb_business_type: "Foods",
   tb_business_data: JSON.stringify([
-    { type: "Foods", products: [{ name: "Milk", name_en: "Milk", food_category: dairy }] },
+    { type: "Foods", products: [{ name: "Milk", brand: "Test Brand", name_en: "Milk", food_category: dairy }] },
   ]),
 };
 
@@ -89,7 +89,7 @@ describe("section 6 amendment: add new products only", () => {
   });
 
   it("refuses a product that is already on the certificate", async () => {
-    expect((await startAmendment([{ name: "Milk", name_en: "Milk" }])).body.status).toBe(1);
+    expect((await startAmendment([{ name: "Milk", brand: "Test Brand", name_en: "Milk" }])).body.status).toBe(1);
     expect((await submit()).body.status).toBe(-1);
   });
 
@@ -100,7 +100,7 @@ describe("section 6 amendment: add new products only", () => {
       { $set: { certification_fee_khr: 600000, payment_amount: 250000 } },
     );
     expect(
-      (await startAmendment([{ name: "Yogurt", name_en: "Yogurt", food_category: dairy }])).body
+      (await startAmendment([{ name: "Yogurt", brand: "Test Brand", name_en: "Yogurt", food_category: dairy }])).body
         .status,
     ).toBe(1);
     expect((await submit()).body.status).toBe(1);

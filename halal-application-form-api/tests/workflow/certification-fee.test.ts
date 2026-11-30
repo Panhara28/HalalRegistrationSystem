@@ -43,7 +43,7 @@ describe("certification fee", () => {
           packInfo_address: address,
           si_address: address,
           tb_business_data: JSON.stringify([
-            { type: "Foods", products: [{ name: "Milk", name_en: "Milk" }] },
+            { type: "Foods", products: [{ name: "Milk", brand: "Test Brand", name_en: "Milk" }] },
           ]),
           doc_checklist_data: JSON.stringify({ checked: [1], filesByItem: {} }),
           decl_accepted: "true",

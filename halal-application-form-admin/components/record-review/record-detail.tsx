@@ -1224,6 +1224,7 @@ function RecordInfoPanel({
                                 data = {
                                   checked: parsed.checked ?? [],
                                   filesByItem: parsed.filesByItem ?? {},
+                                  locations: parsed.locations ?? {},
                                 };
                               } catch {}
                               const checkedSet = new Set([
@@ -1292,6 +1293,23 @@ function RecordInfoPanel({
                                             {docRemark}
                                           </p>
                                         )}
+                                        {item.subItems
+                                          ?.filter((sub) => data.locations?.[sub.key])
+                                          .map((sub) => {
+                                            const at = data.locations![sub.key]!;
+                                            return (
+                                              <a
+                                                key={sub.key}
+                                                href={`https://www.google.com/maps?q=${at.lat},${at.lng}`}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="ml-6 mt-1 block text-xs font-medium text-blue-600 hover:underline"
+                                              >
+                                                {locale === "km" ? "មើលលើផែនទី" : "View on map"}:{" "}
+                                                {at.lat}, {at.lng}
+                                              </a>
+                                            );
+                                          })}
                                         {files.length > 0 && (
                                           <div className="ml-6 mt-1 space-y-1">
                                             {files.map((f) => (
@@ -2782,6 +2800,7 @@ export default function RecordDetail({ kind, id }: { kind: Kind; id: string }) {
                                             data = {
                                               checked: parsed.checked ?? [],
                                               filesByItem: parsed.filesByItem ?? {},
+                                              locations: parsed.locations ?? {},
                                             };
                                           } catch {}
                                           const checkedSet = new Set([
@@ -2827,6 +2846,25 @@ export default function RecordDetail({ kind, id }: { kind: Kind; id: string }) {
                                                           : ""}
                                                       </span>
                                                     </div>
+                                                    {item.subItems
+                                                      ?.filter((sub) => data.locations?.[sub.key])
+                                                      .map((sub) => {
+                                                        const at = data.locations![sub.key]!;
+                                                        return (
+                                                          <a
+                                                            key={sub.key}
+                                                            href={`https://www.google.com/maps?q=${at.lat},${at.lng}`}
+                                                            target="_blank"
+                                                            rel="noopener noreferrer"
+                                                            className="ml-6 mt-1 block text-xs font-medium text-blue-600 hover:underline"
+                                                          >
+                                                            {locale === "km"
+                                                              ? "មើលលើផែនទី"
+                                                              : "View on map"}
+                                                            : {at.lat}, {at.lng}
+                                                          </a>
+                                                        );
+                                                      })}
                                                     {files.length > 0 && (
                                                       <div className="ml-6 mt-1.5 space-y-1.5">
                                                         {files.map((f) => (
@@ -3280,7 +3318,7 @@ export default function RecordDetail({ kind, id }: { kind: Kind; id: string }) {
                           <input
                             type="file"
                             multiple
-                            accept="application/pdf,image/*"
+                            accept=".pdf,.jpg,.jpeg,.png"
                             className="sr-only"
                             disabled={inspectionUploading || inspectionSubmitting}
                             onChange={(e) => {
@@ -4289,7 +4327,7 @@ export default function RecordDetail({ kind, id }: { kind: Kind; id: string }) {
                   <input
                     type="file"
                     multiple
-                    accept="application/pdf,image/*"
+                    accept=".pdf,.jpg,.jpeg,.png"
                     className="sr-only"
                     disabled={decisionUploading || decidingRequest}
                     onChange={(e) => {

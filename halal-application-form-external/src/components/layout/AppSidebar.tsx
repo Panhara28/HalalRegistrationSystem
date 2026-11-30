@@ -167,7 +167,7 @@ export default function AppSidebar() {
                 Ministry Of Commerce
               </p>
               <p className="text-[10px] text-blue-200/80 leading-tight mt-0.5">
-                ប្រព័ន្ធស្វ័យប្រវត្តកម្មចុះបញ្ជី
+                {t("sidebarSubtitle")}
               </p>
             </div>
           )}

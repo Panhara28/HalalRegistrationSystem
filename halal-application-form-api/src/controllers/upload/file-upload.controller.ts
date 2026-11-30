@@ -18,7 +18,6 @@ const TYPE_EXTENSIONS: Record<string, string> = {
   "application/pdf": ".pdf",
   "image/jpeg": ".jpg",
   "image/png": ".png",
-  "image/webp": ".webp",
 };
 
 function detectType(filePath: string): string | null {
@@ -33,12 +32,6 @@ function detectType(filePath: string): string | null {
   if (head[0] === 0xff && head[1] === 0xd8 && head[2] === 0xff) return "image/jpeg";
   if (head.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])))
     return "image/png";
-  if (
-    head.subarray(0, 4).toString("latin1") === "RIFF" &&
-    head.subarray(8, 12).toString("latin1") === "WEBP"
-  ) {
-    return "image/webp";
-  }
   return null;
 }
 
@@ -96,7 +89,7 @@ async function handleUpload(
       return CommonUtil.fail(
         res,
         0,
-        "File type is not allowed. Accepted types: PDF, JPEG, PNG, WEBP.",
+        "File type is not allowed. Accepted types: PDF, JPEG, PNG.",
       );
     }
     const created = await saveFile(req, file, file.path, tag, mimetype);

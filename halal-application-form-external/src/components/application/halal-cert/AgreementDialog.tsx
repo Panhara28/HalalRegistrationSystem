@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useLocale } from "next-intl";
+import localFont from "next/font/local";
 import { X } from "lucide-react";
 import { AGREEMENT, BLANK_AGREEMENT_DATES, agreementDates } from "@/lib/agreement-terms";
 
@@ -24,6 +25,26 @@ type Props = {
   // The applicant read the agreement and accepted it.
   onAgree?: () => void;
 };
+
+// "Khmer OS Muol Light" (Danh Hong, LGPL), the letterhead font of official documents.
+const muol = localFont({
+  src: "../../../../public/fonts/KhmerOSmuollight.ttf",
+  display: "swap",
+});
+
+// Placeholder for the traditional divider under the motto, until the official
+// artwork is supplied.
+function MottoOrnament() {
+  return (
+    <svg viewBox="0 0 160 16" className="mx-auto mt-1 h-4 w-40" aria-hidden="true">
+      <g fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round">
+        <path d="M6 8h48c6 0 9-5 15-5 4 0 6 3 4 5s-5 0-3-2" />
+        <path d="M154 8h-48c-6 0-9-5-15-5-4 0-6 3-4 5s5 0 3-2" />
+      </g>
+      <path d="M80 2l6 6-6 6-6-6z" fill="currentColor" />
+    </svg>
+  );
+}
 
 // Shown when the applicant presses Submit: the full agreement for using the
 // Cambodia Halal Product Technical Standard certificate (see lib/agreement-terms.ts).
@@ -103,8 +124,9 @@ export default function AgreementDialog({
           {/* Letterhead, laid out like Annex 2 of the original document. */}
           <div className="space-y-4">
             <div className="text-center">
-              <p className="text-base font-bold leading-8">{AGREEMENT.kingdom}</p>
-              <p className="font-bold leading-8">{AGREEMENT.motto}</p>
+              <p className={`${muol.className} text-base leading-9`}>{AGREEMENT.kingdom}</p>
+              <p className={`${muol.className} leading-9`}>{AGREEMENT.motto}</p>
+              <MottoOrnament />
             </div>
             <div className="w-fit text-center font-bold leading-7">
               <p>{AGREEMENT.committee[0]}</p>

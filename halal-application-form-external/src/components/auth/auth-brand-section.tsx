@@ -47,6 +47,15 @@ function useToday(locale: string): string | null {
   return today;
 }
 
+// The Khmer date reads on two lines: the lunar date up to the Buddhist-era year,
+// then "ត្រូវនឹងថ្ងៃទី…" — a forced break, whatever the panel's width. Other
+// languages stay on one line.
+function dateLines(today: string | null): string[] {
+  if (!today) return [];
+  const at = today.indexOf("ត្រូវនឹង");
+  return at > 0 ? [today.slice(0, at).trim(), today.slice(at)] : [today];
+}
+
 export function AuthBrandSection() {
   const t = useTranslations("auth.brand");
   const today = useToday(useLocale());
@@ -91,36 +100,41 @@ export function AuthBrandSection() {
             </span>
           </h2>
 
-          <div className="mt-10 grid grid-cols-2 gap-4">
+          {/* Three matching cards in one row. */}
+          <div className="mt-10 grid grid-cols-3 gap-4">
             <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
               <p className="text-xs uppercase tracking-[0.2em] text-blue-200/70">
                 {t("statRegistrationsLabel")}
               </p>
-              <p className="mt-2 text-2xl font-semibold">{t("statRegistrationsValue")}</p>
+              <p className="mt-2 text-xl font-semibold">{t("statRegistrationsValue")}</p>
               <p className="text-xs text-slate-300/70">{t("statRegistrationsNote")}</p>
+            </div>
+            <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
+              <p className="text-xs uppercase tracking-[0.2em] text-blue-200/70">
+                {t("feature2Label")}
+              </p>
+              <p className="mt-2 text-xl font-semibold">{t("feature2Value")}</p>
+            </div>
+            <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
+              <p className="text-xs uppercase tracking-[0.2em] text-blue-200/70">
+                {t("feature3Label")}
+              </p>
+              <p className="mt-2 text-xl font-semibold">{t("feature3Value")}</p>
             </div>
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-6 text-sm text-slate-200/80">
-          <div>
-            <p className="text-xs uppercase tracking-[0.2em] text-slate-300/70">
-              {t("feature2Label")}
-            </p>
-            <p className="mt-2 text-lg font-medium text-white">{t("feature2Value")}</p>
-          </div>
-          <div>
-            <p className="text-xs uppercase tracking-[0.2em] text-slate-300/70">
-              {t("feature3Label")}
-            </p>
-            <p className="mt-2 text-lg font-medium text-white">{t("feature3Value")}</p>
-          </div>
-          <div>
-            <p className="text-xs uppercase tracking-[0.2em] text-slate-300/70">
-              {t("feature4Label")}
-            </p>
-            <p className="mt-2 min-h-7 text-lg font-medium text-white">{today}</p>
-          </div>
+        <div className="text-sm text-slate-200/80">
+          <p className="text-xs uppercase tracking-[0.2em] text-slate-300/70">
+            {t("feature4Label")}
+          </p>
+          <p className="mt-2 min-h-7 text-lg font-medium text-white">
+            {dateLines(today).map((line) => (
+              <span key={line} className="block">
+                {line}
+              </span>
+            ))}
+          </p>
         </div>
       </div>
 

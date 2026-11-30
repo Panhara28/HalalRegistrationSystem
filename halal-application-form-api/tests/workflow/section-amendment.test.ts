@@ -46,7 +46,7 @@ const certificateReference = {
   proInfo_address: address("Old Street"),
   tb_business_type: "Foods",
   tb_business_data: JSON.stringify([
-    { type: "Rice", products: [{ name: "Rice A", food_category: rice }] },
+    { type: "Rice", products: [{ name: "Rice A", brand: "Test Brand", food_category: rice }] },
   ]),
 };
 
@@ -117,7 +117,7 @@ describe("section amendment", () => {
   // Section F: paid, then reviewed by the Halal Expert.
   const toExpertReview = async () => {
     const products = JSON.stringify([
-      { type: "Rice", products: [{ name: "Rice B", food_category: rice }] },
+      { type: "Rice", products: [{ name: "Rice B", brand: "Test Brand", food_category: rice }] },
     ]);
     expect(
       (
@@ -159,7 +159,7 @@ describe("section amendment", () => {
 
   it("makes the applicant pay half the new-application fee for section F before the reviewer sees it", async () => {
     const products = JSON.stringify([
-      { type: "Rice", products: [{ name: "Rice B", food_category: rice }] },
+      { type: "Rice", products: [{ name: "Rice B", brand: "Test Brand", food_category: rice }] },
     ]);
     const started = await startAmendment({
       amend_section: "F",
@@ -252,7 +252,7 @@ describe("section amendment", () => {
     expect(record.amendment_status).toBe("AMENDMENT_PASS_ONSITE_AUDIT");
     expect(record.certificate_approval?.status).toBe(CERT_APPROVAL_STATUS.PENDING_OKNHA);
     expect(record.change_history?.at(-1)?.annex_products).toEqual([
-      { category: "Rice", name: "Rice B" },
+      { category: "Rice", name: "Rice B", brand: "Test Brand" },
     ]);
   });
 

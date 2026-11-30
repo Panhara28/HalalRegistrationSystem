@@ -46,7 +46,7 @@ const certificateReference = {
   si_address: address("E"),
   tb_business_type: "Foods",
   tb_business_data: JSON.stringify([
-    { type: "Foods", products: [{ name: "Milk", name_en: "Milk", food_category: dairy }] },
+    { type: "Foods", products: [{ name: "Milk", brand: "Test Brand", name_en: "Milk", food_category: dairy }] },
   ]),
 };
 
@@ -96,7 +96,7 @@ describe("renewal: pay first", () => {
           ...certificateReference,
           certificate_no: certificate.single_id,
           tb_business_data: JSON.stringify([
-            { type: "Foods", products: [{ name: "Milk", name_en: "Milk" }] },
+            { type: "Foods", products: [{ name: "Milk", brand: "Test Brand", name_en: "Milk" }] },
           ]),
           doc_checklist_data: renewalDocs,
           decl_accepted: "true",

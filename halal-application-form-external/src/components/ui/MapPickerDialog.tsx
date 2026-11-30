@@ -15,18 +15,30 @@ type Props = {
   onClose: () => void;
   onSelect: (coords: LatLng) => void;
   labelFn: (km: string, en: string) => string;
+  // The pin to start from (mount the dialog when opening it).
+  value?: LatLng | null;
+  // Only show the pin: no search, dragging or confirming.
+  readOnly?: boolean;
 };
 
-export default function MapPickerDialog({ open, onClose, onSelect, labelFn }: Props) {
+export default function MapPickerDialog({
+  open,
+  onClose,
+  onSelect,
+  labelFn,
+  value,
+  readOnly,
+}: Props) {
   const { isLoaded } = useJsApiLoader({
     googleMapsApiKey: GOOGLE_API_KEY,
     libraries: LIBRARIES,
   });
 
-  const [marker, setMarker] = useState<LatLng | null>(null);
+  const [marker, setMarker] = useState<LatLng | null>(value ?? null);
   const autocompleteRef = useRef<google.maps.places.Autocomplete | null>(null);
   const mapRef = useRef<google.maps.Map | null>(null);
 
+  // A click or the end of a drag places the pin.
   const onMapClick = useCallback((e: google.maps.MapMouseEvent) => {
     if (!e.latLng) return;
     const lat = Math.round(e.latLng.lat() * 1e6) / 1e6;
@@ -71,7 +83,7 @@ export default function MapPickerDialog({ open, onClose, onSelect, labelFn }: Pr
         </div>
 
         {/* Search */}
-        <div className="px-5 py-3 border-b border-slate-200">
+        <div className={readOnly ? "hidden" : "px-5 py-3 border-b border-slate-200"}>
           {isLoaded ? (
             <Autocomplete
               onLoad={(ac) => {
@@ -106,7 +118,7 @@ export default function MapPickerDialog({ open, onClose, onSelect, labelFn }: Pr
               mapContainerStyle={{ width: "100%", height: "100%" }}
               center={marker ?? DEFAULT_CENTER}
               zoom={marker ? 15 : 13}
-              onClick={onMapClick}
+              onClick={readOnly ? undefined : onMapClick}
               onLoad={(map) => {
                 mapRef.current = map;
               }}
@@ -116,7 +128,7 @@ export default function MapPickerDialog({ open, onClose, onSelect, labelFn }: Pr
                 fullscreenControl: false,
               }}
             >
-              {marker && <Marker position={marker} />}
+              {marker && <Marker position={marker} draggable={!readOnly} onDragEnd={onMapClick} />}
             </GoogleMap>
           ) : (
             <div className="h-full w-full animate-pulse bg-slate-100 flex items-center justify-center text-sm text-slate-400">
@@ -134,6 +146,7 @@ export default function MapPickerDialog({ open, onClose, onSelect, labelFn }: Pr
           </span>
           <button
             type="button"
+            hidden={readOnly}
             onClick={handleConfirm}
             disabled={!marker}
             className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"

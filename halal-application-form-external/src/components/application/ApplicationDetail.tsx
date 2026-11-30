@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import {
+  MapPin,
   ArrowLeft,
   Banknote,
   Briefcase,
@@ -36,6 +37,7 @@ import { apiDownload, apiFetch, type ApiEnvelope } from "@/lib/api";
 import { downloadRequestFile } from "@/lib/domain-api";
 import {
   docItemFileKeys,
+  type MapLocation,
   HALAL_CERT_STEPS,
   HALAL_REQUEST_TYPES,
   HALAL_FORM_SLUGS,
@@ -60,6 +62,7 @@ import { PaymentQr } from "@/components/application/PaymentQr";
 import OldDataDialog from "@/components/application/OldDataDialog";
 import AgreementDialog from "@/components/application/halal-cert/AgreementDialog";
 import ProductImage from "@/components/application/ProductImage";
+import MapPickerDialog from "@/components/ui/MapPickerDialog";
 type RequestDoc = {
   _id: string;
   single_id: string;
@@ -251,6 +254,8 @@ export default function ApplicationDetail({
   // Blob URL of the certificate shown in the full-screen preview.
   // The terms of agreement, read-only, dated from the Cabinet's approval.
   const [agreementOpen, setAgreementOpen] = useState(false);
+  // The saved map pin being viewed.
+  const [viewLocation, setViewLocation] = useState<MapLocation | null>(null);
   // Approved by the Oknha Expert and then the Cabinet.
   // While a renewal/amendment is pending the approved certificate (kept in the
   // snapshot) stays downloadable.
@@ -1223,12 +1228,14 @@ export default function ApplicationDetail({
                                             size: number;
                                           }[]
                                         >;
+                                        locations?: Record<string, MapLocation>;
                                       } = { checked: [], filesByItem: {} };
                                       try {
                                         const parsed = JSON.parse(raw);
                                         data = {
                                           checked: parsed.checked ?? [],
                                           filesByItem: parsed.filesByItem ?? {},
+                                          locations: parsed.locations ?? {},
                                         };
                                       } catch {}
                                       // RENEWAL / AMENDMENT required items are never "ticked" —
@@ -1271,6 +1278,22 @@ export default function ApplicationDetail({
                                                     {locale === "km" ? item.labelKm : item.labelEn}
                                                   </span>
                                                 </div>
+                                                {item.subItems
+                                                  ?.filter((sub) => data.locations?.[sub.key])
+                                                  .map((sub) => {
+                                                    const at = data.locations![sub.key]!;
+                                                    return (
+                                                      <button
+                                                        key={sub.key}
+                                                        type="button"
+                                                        onClick={() => setViewLocation(at)}
+                                                        className="ml-6 mt-1 inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:underline"
+                                                      >
+                                                        <MapPin className="h-3.5 w-3.5" />
+                                                        {t("mapView")}: {at.lat}, {at.lng}
+                                                      </button>
+                                                    );
+                                                  })}
                                                 {files.length > 0 && (
                                                   <div className="ml-6 mt-1 space-y-1">
                                                     {files.map((f) => (
@@ -1891,6 +1914,17 @@ export default function ApplicationDetail({
         certificateNo={request.cert_id}
         onClose={() => setAgreementOpen(false)}
       />
+
+      {viewLocation && (
+        <MapPickerDialog
+          open
+          readOnly
+          value={viewLocation}
+          labelFn={(kmText, enText) => (locale === "km" ? kmText : enText)}
+          onSelect={() => {}}
+          onClose={() => setViewLocation(null)}
+        />
+      )}
 
       {previewModal && (
         <div
