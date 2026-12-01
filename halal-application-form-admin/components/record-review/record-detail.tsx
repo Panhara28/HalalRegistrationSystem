@@ -132,6 +132,14 @@ const TIMELINE_META: Record<
     labelKm: "បានទូទាត់",
     labelEn: "Paid",
   },
+  CERTIFICATE_PAYMENT: {
+    icon: Banknote,
+    dot: "bg-green-500",
+    badge: "bg-green-100 text-green-700",
+    text: "text-green-600",
+    labelKm: "បានទូទាត់ថ្លៃវិញ្ញាបនបត្រ",
+    labelEn: "Certificate fee paid",
+  },
   RE_AUDIT: {
     icon: RotateCcw,
     dot: "bg-amber-500",
@@ -519,14 +527,12 @@ function formatPaymentAmount(amount?: number | null, currency?: string | null) {
 // real total when Approve is submitted.
 const CERT_BASE_FEE_KHR = 0;
 const COMPANY_SIZE_FEE_KHR = {
-  MICRO_BUSINESS: 200000,
-  SMALL_BUSINESS: 500000,
-  MEDIUM_BUSINESS: 1000000,
-  LARGE_BUSINESS: 1500000,
+  SMALL_BUSINESS: 1000000,
+  MEDIUM_BUSINESS: 1500000,
+  LARGE_BUSINESS: 2000000,
 } as const;
-type CompanySize = "MICRO_BUSINESS" | "SMALL_BUSINESS" | "MEDIUM_BUSINESS" | "LARGE_BUSINESS";
+type CompanySize = "SMALL_BUSINESS" | "MEDIUM_BUSINESS" | "LARGE_BUSINESS";
 const COMPANY_SIZE_LABEL: Record<CompanySize, { km: string; en: string }> = {
-  MICRO_BUSINESS: { km: "សហគ្រាសធុនមីក្រូ", en: "Micro Enterprise" },
   SMALL_BUSINESS: { km: "អាជីវកម្មខ្នាតតូច", en: "Small Industry/Business" },
   MEDIUM_BUSINESS: { km: "អាជីវកម្មខ្នាតមធ្យម", en: "Medium Industry/Business" },
   LARGE_BUSINESS: { km: "អាជីវកម្មខ្នាតធំ", en: "Large Industry/Business" },
@@ -1312,9 +1318,9 @@ function RecordInfoPanel({
                                           })}
                                         {files.length > 0 && (
                                           <div className="ml-6 mt-1 space-y-1">
-                                            {files.map((f) => (
+                                            {files.map((f, fileIndex) => (
                                               <div
-                                                key={f._id}
+                                                key={`${f._id}-${fileIndex}`}
                                                 className="flex items-center gap-3 rounded-lg border border-gray-200 bg-white px-3 py-2"
                                               >
                                                 <FileText className="h-4 w-4 text-blue-500 flex-shrink-0" />
@@ -1887,8 +1893,8 @@ export default function RecordDetail({ kind, id }: { kind: Kind; id: string }) {
     isSectionFAmendment &&
     (record?.amendment_status === "AMENDMENT_ONSITE_AUDIT" ||
       record?.amendment_status === "AMENDMENT_RE_ONSITE_AUDIT");
-  // A renewal is paid by the applicant at submission (same fee as the new
-  // application), so Approve doesn't ask for a company size either.
+  // A renewal is paid by the applicant at submission, so Approve doesn't ask
+  // for a company size either.
   const isRenewalChange =
     record?.request_type === HALAL_REQUEST_TYPES.RENEWAL && !!record?.certificate_snapshot;
   const skipFeeTierPicker =
@@ -2056,12 +2062,23 @@ export default function RecordDetail({ kind, id }: { kind: Kind; id: string }) {
           body: JSON.stringify({ business_data: filtered }),
         });
       }
+      // Each product's Pass / Fail, kept in the history (the API ignores it for
+      // other actions). An unmarked product follows the decision itself.
+      const failed = isFailDecision(expertDecision);
+      const productResults = (businessEdit ?? []).flatMap((group, gi) =>
+        (group.products ?? []).map((p, pi) => ({
+          name: productDisplayName(p),
+          brand: p.brand ?? "",
+          result: productDecisions[`${gi}-${pi}`] ?? (failed ? "FAIL" : "PASS"),
+        })),
+      );
       await apiFetch(`/admin/${trackingSegment}/${expertDecision}`, {
         method: "POST",
         body: JSON.stringify({
           ref_id: id,
           description: decisionRemark.trim(),
           attachments: decisionFiles.map((f) => f._id),
+          product_results: productResults,
         }),
       });
       setRefreshToken((n) => n + 1);
@@ -2555,6 +2572,19 @@ export default function RecordDetail({ kind, id }: { kind: Kind; id: string }) {
                     {formatPaymentAmount(r.payment_amount, r.payment_currency)}
                   </span>
                 </div>
+                {r.certificate_fee && (
+                  <div className="flex items-center justify-between">
+                    <span className="text-gray-500">
+                      {locale === "km" ? "ថ្លៃវិញ្ញាបនបត្រ" : "Certificate fee"}
+                    </span>
+                    <span className="text-[#2F6D83]">
+                      {!!r.certificate_fee.certificate_khr &&
+                        `${formatPaymentAmount(r.certificate_fee.certificate_khr, "KHR")} + `}
+                      {r.certificate_fee.product_count} ×{" "}
+                      {formatPaymentAmount(r.certificate_fee.unit_khr, "KHR")}
+                    </span>
+                  </div>
+                )}
                 {r.company_size && COMPANY_SIZE_LABEL[r.company_size as CompanySize] && (
                   <div className="flex items-center justify-between">
                     <span className="text-gray-500">
@@ -2583,10 +2613,13 @@ export default function RecordDetail({ kind, id }: { kind: Kind; id: string }) {
                     {r.payment_status === "PAID" ? tr("detail.paid") : tr("detail.unpaid")}
                   </Badge>
                 </div>
-                {r.paid_at && (
+                {/* The certificate fee keeps its own date; paid_at is the earlier fee's. */}
+                {(r.certificate_fee ? r.certificate_fee.paid_at : r.paid_at) && (
                   <div className="flex items-center justify-between">
                     <span className="text-gray-500">{tr("detail.paidAt")}</span>
-                    <span className="text-[#2F6D83]">{formatDateTime(r.paid_at)}</span>
+                    <span className="text-[#2F6D83]">
+                      {formatDateTime(r.certificate_fee ? r.certificate_fee.paid_at : r.paid_at)}
+                    </span>
                   </div>
                 )}
               </dl>
@@ -2867,9 +2900,9 @@ export default function RecordDetail({ kind, id }: { kind: Kind; id: string }) {
                                                       })}
                                                     {files.length > 0 && (
                                                       <div className="ml-6 mt-1.5 space-y-1.5">
-                                                        {files.map((f) => (
+                                                        {files.map((f, fileIndex) => (
                                                           <div
-                                                            key={f._id}
+                                                            key={`${f._id}-${fileIndex}`}
                                                             className="flex items-center gap-3 rounded-lg border border-gray-200 bg-white px-3 py-2"
                                                           >
                                                             <FileText className="h-5 w-5 text-blue-500 flex-shrink-0" />
@@ -3221,45 +3254,21 @@ export default function RecordDetail({ kind, id }: { kind: Kind; id: string }) {
 
             {activeTab === "inspection" && showInspectionTab && (
               <div className="space-y-4">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <h2 className="text-base font-semibold text-gray-900">
-                      {locale === "km"
-                        ? "កំណត់ហេតុចុះត្រួតពិនិត្យ និងវាយតម្លៃ"
-                        : "Inspection & Evaluation Record"}
-                    </h2>
-                    <p className="text-sm text-gray-500">
-                      {inspectionRecord
-                        ? locale === "km"
-                          ? "បានដាក់ស្នើរួចរាល់។"
-                          : "Submitted."
-                        : locale === "km"
-                          ? 'ភ្ជាប់ឯកសារ និងបញ្ចូលចំណារ រួចដាក់ស្នើ ទើបផ្ទាំង "ប្រភេទផលិតផល" បង្ហាញ។'
-                          : 'Attach the files and add a remark, then submit to open the "Type of Products" tab.'}
-                    </p>
-                  </div>
-                  {/* Same Re-Audit as the top bar; one per application. */}
-                  {canDecideExpertReview && r.request_types !== "RE_AUDIT_REQUEST" && (
-                    <Button
-                      variant="outline"
-                      className="border-amber-500 text-amber-700 hover:bg-amber-50 hover:text-amber-800"
-                      onClick={() =>
-                        setExpertDecision(
-                          !isSectionFAmendment
-                            ? "RE_AUDIT"
-                            : inOnsiteAudit
-                              ? "AMENDMENT_RE_ONSITE_AUDIT"
-                              : "AMENDMENT_ONSITE_AUDIT",
-                        )
-                      }
-                    >
-                      {!isSectionFAmendment
-                        ? tr("detail.reAudit")
-                        : inOnsiteAudit
-                          ? tr("detail.reOnsiteAudit")
-                          : tr("detail.onsiteAudit")}
-                    </Button>
-                  )}
+                <div>
+                  <h2 className="text-base font-semibold text-gray-900">
+                    {locale === "km"
+                      ? "កំណត់ហេតុចុះត្រួតពិនិត្យ និងវាយតម្លៃ"
+                      : "Inspection & Evaluation Record"}
+                  </h2>
+                  <p className="text-sm text-gray-500">
+                    {inspectionRecord
+                      ? locale === "km"
+                        ? "បានដាក់ស្នើរួចរាល់។"
+                        : "Submitted."
+                      : locale === "km"
+                        ? 'ភ្ជាប់ឯកសារ និងបញ្ចូលចំណារ រួចដាក់ស្នើ ទើបផ្ទាំង "ប្រភេទផលិតផល" បង្ហាញ។'
+                        : 'Attach the files and add a remark, then submit to open the "Type of Products" tab.'}
+                  </p>
                 </div>
                 {inspectionRecord ? (
                   <div className="space-y-3 rounded-lg border border-gray-200 bg-white p-4">
@@ -3940,6 +3949,41 @@ export default function RecordDetail({ kind, id }: { kind: Kind; id: string }) {
                               {humanizeTrackingDescription(String(row.description), locale)}
                             </p>
                           )}
+                          {row.product_results?.length > 0 && (
+                            <ul className="mt-1.5 space-y-1">
+                              {row.product_results.map(
+                                (
+                                  p: { name: string; brand?: string; result: string },
+                                  pi: number,
+                                ) => (
+                                  <li key={pi} className="flex items-start gap-2 text-sm">
+                                    <span
+                                      className={cn(
+                                        "flex-shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold",
+                                        p.result === "PASS"
+                                          ? "bg-green-100 text-green-700"
+                                          : "bg-red-100 text-red-700",
+                                      )}
+                                    >
+                                      {p.result === "PASS"
+                                        ? locale === "km"
+                                          ? "ជាប់"
+                                          : "Pass"
+                                        : locale === "km"
+                                          ? "មិនជាប់"
+                                          : "Fail"}
+                                    </span>
+                                    <span className="min-w-0 break-words text-gray-700">
+                                      {p.name}
+                                      {p.brand && (
+                                        <span className="text-gray-400"> · {p.brand}</span>
+                                      )}
+                                    </span>
+                                  </li>
+                                ),
+                              )}
+                            </ul>
+                          )}
                           {row.attachments?.length > 0 && (
                             <ul className="mt-1.5 space-y-1">
                               {row.attachments.map(
@@ -4156,10 +4200,9 @@ export default function RecordDetail({ kind, id }: { kind: Kind; id: string }) {
                   {locale === "km" ? "ថ្លៃសេវាវិញ្ញាបនបត្រ" : "Certification fee"}{" "}
                   <span className="text-red-500">*</span>
                 </Label>
-                <div className="grid grid-cols-2 gap-2">
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                   {(
                     [
-                      "MICRO_BUSINESS",
                       "SMALL_BUSINESS",
                       "MEDIUM_BUSINESS",
                       "LARGE_BUSINESS",

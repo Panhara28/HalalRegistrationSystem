@@ -4,11 +4,11 @@ import {
   APP_STATUS,
   APPLICANT_TYPES,
   CERT_APPROVAL_STATUS,
-  COMPANY_SIZES,
+  companySizeOf,
   COMPANY_SIZE_FEE_KHR,
+  REQUEST_SERVICE_FEE_KHR,
   HALAL_CERT_BASE_FEE_KHR,
   REQUEST_KINDS,
-  type CompanySize,
 } from "./constants";
 
 // Server-side half of the Halal certificate form contract. The field keys and
@@ -66,9 +66,12 @@ type FeeRecord = { certification_fee_khr?: unknown; company_size?: unknown };
 function newApplicationFeeKhr(record: FeeRecord): number | null {
   const saved = Number(record.certification_fee_khr);
   if (saved > 0) return Math.round(saved);
-  const size = String(record.company_size ?? "").toUpperCase();
-  if (!COMPANY_SIZES.includes(size as CompanySize)) return null;
-  return HALAL_CERT_BASE_FEE_KHR + COMPANY_SIZE_FEE_KHR[size as CompanySize];
+  return companySizeFeeKhr(record);
+}
+
+function companySizeFeeKhr(record: FeeRecord): number | null {
+  const size = companySizeOf(record.company_size);
+  return size ? HALAL_CERT_BASE_FEE_KHR + COMPANY_SIZE_FEE_KHR[size] : null;
 }
 
 // What a paid (section F) amendment costs: 50% of the new-application fee.
@@ -78,9 +81,11 @@ export function amendmentFeeKhr(record: FeeRecord): number | null {
   return fee === null ? null : Math.round(fee / 2);
 }
 
-// What a renewal costs: the same as the certificate's new application.
+// What a renewal costs: today's fee for the certificate's company size, plus
+// the request service fee. A record with no size pays its saved fee instead.
 export function renewalFeeKhr(record: FeeRecord): number | null {
-  return newApplicationFeeKhr(record);
+  const fee = companySizeFeeKhr(record) ?? newApplicationFeeKhr(record);
+  return fee === null ? null : fee + REQUEST_SERVICE_FEE_KHR;
 }
 
 // A section amendment changes exactly one step of the approved application,
@@ -240,6 +245,13 @@ function isCompleteAddress(raw: unknown): boolean {
 }
 
 type DocChecklistData = { checked: number[]; filesByItem: Record<string, unknown[]> };
+
+// Whether a numbered document has a file. A split item (13) saves its files
+// under "13.1" ... "13.3" instead of "13".
+const hasDocFile = (docs: DocChecklistData, no: number) =>
+  Object.entries(docs.filesByItem ?? {}).some(
+    ([key, files]) => (key === String(no) || key.startsWith(`${no}.`)) && !!files?.length,
+  );
 
 export function parseJson<T>(raw: unknown, fallback: T): T {
   if (typeof raw !== "string" || !raw) return fallback;
@@ -527,6 +539,7 @@ const SNAPSHOT_FIELDS = [
   "payment_currency",
   "payment_status",
   "paid_at",
+  "certificate_fee",
   "certificate_approval",
   "request_types",
 ] as const;
@@ -577,6 +590,7 @@ export async function startCertificateChange(
         payment_currency: null,
         payment_status: null,
         paid_at: null,
+        certificate_fee: null,
         awaiting_payment_at: null,
         expert_review_status: null,
         amendment_status: null,
@@ -599,6 +613,47 @@ export function snapshotProducts(
 ): AuthorizedProduct[] {
   const ref = (snapshot?.reference ?? {}) as Record<string, unknown>;
   return flattenBusinessData(ref[REF_KEYS.businessData]);
+}
+
+// The products of a section F amendment that the certificate doesn't have yet:
+// not among its own, nor added by an earlier amendment.
+function newlyAddedProducts(
+  snapshot: Record<string, unknown>,
+  history: Parameters<typeof productsAddedByAmendments>[0],
+  changeReference: Record<string, unknown>,
+) {
+  const before = new Set([
+    ...snapshotProducts(snapshot).map(productKey),
+    ...productsAddedByAmendments(history),
+  ]);
+  return flattenBusinessData(changeReference[REF_KEYS.businessData]).filter(
+    (p) => !before.has(productKey(p)),
+  );
+}
+
+// How many products the certificate fee covers: every product left on the
+// record once the expert has dropped the failed ones. An amendment pays only
+// for the products it adds or modifies.
+export function certificateFeeProductCount(record: {
+  request_type?: unknown;
+  reference?: unknown;
+  certificate_snapshot?: unknown;
+  change_history?: unknown;
+}): number {
+  const reference = (record.reference ?? {}) as Record<string, unknown>;
+  const snapshot = record.certificate_snapshot as Record<string, unknown> | null | undefined;
+  if (record.request_type !== HALAL_REQUEST_TYPES.AMENDMENT || !snapshot) {
+    return flattenBusinessData(reference[REF_KEYS.businessData]).length;
+  }
+  const section = amendSectionOf(reference);
+  if (section === "F") {
+    const history = record.change_history as Parameters<typeof productsAddedByAmendments>[0];
+    return newlyAddedProducts(snapshot, history, reference).length;
+  }
+  if (section) return 0;
+  return parseJson<AmendProductEntry[]>(reference[REF_KEYS.amendProducts], []).filter(
+    (e) => e.action !== "REMOVE",
+  ).length;
 }
 
 export const CHANGE_OUTCOMES = {
@@ -645,20 +700,15 @@ export async function settleCertificateChange(
         if (sectionOwnsKey(section, key)) reference[key] = value;
       }
       if (section === "F") {
-        // Products already on the certificate or added by an earlier amendment.
-        const before = new Set([
-          ...snapshotProducts(snapshot).map(productKey),
-          ...productsAddedByAmendments(record.change_history),
-        ]);
-        annexProducts = flattenBusinessData(changeReference[REF_KEYS.businessData])
-          .filter((p) => !before.has(productKey(p)))
-          .map((p) => ({
+        annexProducts = newlyAddedProducts(snapshot, record.change_history, changeReference).map(
+          (p) => ({
             category: p.category,
             name: p.name,
             ...(p.brand ? { brand: p.brand } : {}),
             ...(p.name_kh ? { name_kh: p.name_kh } : {}),
             ...(p.name_en ? { name_en: p.name_en } : {}),
-          }));
+          }),
+        );
         // The amendment form only carries the NEW products. They are not
         // combined into the certificate: it keeps the product list it had, and
         // the new products are listed in Annex 2 (and kept in full in this
@@ -819,14 +869,14 @@ export function validateHalalSubmission(
   if (requestType === HALAL_REQUEST_TYPES.NEW || section === "G") {
     if (!docs.checked?.length) return "At least 1 document must be checked.";
   } else if (requestType === HALAL_REQUEST_TYPES.RENEWAL) {
-    const missing = RENEWAL_REQUIRED_DOCS.filter((no) => !docs.filesByItem?.[String(no)]?.length);
+    const missing = RENEWAL_REQUIRED_DOCS.filter((no) => !hasDocFile(docs, no));
     if (missing.length) return `Required documents are missing: #${missing.join(", #")}.`;
   } else {
     const missing = DOCUMENT_CATALOG.filter(
       (d) =>
         d.required &&
         d.appliesTo.includes(requestType) &&
-        !docs.filesByItem?.[String(d.no)]?.length,
+        !hasDocFile(docs, d.no),
     );
     if (missing.length)
       return `Required documents are missing: #${missing.map((d) => d.no).join(", #")}.`;

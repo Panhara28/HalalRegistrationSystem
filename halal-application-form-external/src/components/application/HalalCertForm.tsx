@@ -2,10 +2,9 @@
 
 import { Fragment, useEffect, useRef, useState } from "react";
 import { useTranslations, useLocale } from "next-intl";
-import MapPickerDialog from "@/components/ui/MapPickerDialog";
+import LocationMap from "@/components/ui/LocationMap";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
-  MapPin,
   AlertTriangle,
   ArrowLeft,
   Camera,
@@ -23,6 +22,7 @@ import {
   Upload,
   X,
   ZoomIn,
+  Receipt,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { apiFetch, type ApiEnvelope } from "@/lib/api";
@@ -32,6 +32,7 @@ import {
   getDocumentItems,
   isAmendSection,
   khmerDigits,
+  docItemFileKeys,
   type MapLocation,
   type AmendSection,
   addressError,
@@ -84,16 +85,25 @@ const TITLE_KEYS: Record<HalalRequestType, string> = {
 // Mirrors the API's HALAL_CERT_BASE_FEE_KHR / COMPANY_SIZE_FEE_KHR
 // (utils/constants.ts) — for display only; the API computes and stores the
 // real total when the applicant's choice is submitted.
-type CompanySize = "MICRO_BUSINESS" | "SMALL_BUSINESS" | "MEDIUM_BUSINESS" | "LARGE_BUSINESS";
+const COMPANY_SIZES = ["SMALL_BUSINESS", "MEDIUM_BUSINESS", "LARGE_BUSINESS"] as const;
+type CompanySize = (typeof COMPANY_SIZES)[number];
+// A saved draft may hold a size that is no longer offered.
+const isCompanySize = (value: unknown): value is CompanySize =>
+  (COMPANY_SIZES as readonly unknown[]).includes(value);
 const CERT_BASE_FEE_KHR = 0;
+// Paid by a new application on top of its company-size fee.
+const REQUEST_SERVICE_FEE_KHR = 60000;
+// The official public service fee table (in public/).
+const SERVICE_FEE_IMAGE = "/HALAL-FEE%20-%20V2-02.jpg";
 const COMPANY_SIZE_FEE_KHR: Record<CompanySize, number> = {
-  MICRO_BUSINESS: 200000,
-  SMALL_BUSINESS: 500000,
-  MEDIUM_BUSINESS: 1000000,
-  LARGE_BUSINESS: 1500000,
+  SMALL_BUSINESS: 1000000,
+  MEDIUM_BUSINESS: 1500000,
+  LARGE_BUSINESS: 2000000,
 };
+// What a new application pays: the size fee and the request service fee.
+const newApplicationTotalKhr = (size: CompanySize) =>
+  CERT_BASE_FEE_KHR + COMPANY_SIZE_FEE_KHR[size] + REQUEST_SERVICE_FEE_KHR;
 const COMPANY_SIZE_LABEL: Record<CompanySize, { km: string; en: string }> = {
-  MICRO_BUSINESS: { km: "សហគ្រាសធុនមីក្រូ", en: "Micro Enterprise" },
   SMALL_BUSINESS: { km: "អាជីវកម្មខ្នាតតូច", en: "Small Business" },
   MEDIUM_BUSINESS: { km: "អាជីវកម្មខ្នាតមធ្យម", en: "Medium Business" },
   LARGE_BUSINESS: { km: "អាជីវកម្មខ្នាតធំ", en: "Large Business" },
@@ -334,6 +344,8 @@ export default function HalalCertForm({
     isImage: boolean;
   } | null>(null);
 
+  const [feeTableOpen, setFeeTableOpen] = useState(false);
+
   // A returned form opens on the first section that has a remark.
   useEffect(() => {
     if (!isResubmit) return;
@@ -379,12 +391,7 @@ export default function HalalCertForm({
         ).data;
         if (!data) return;
         setDraftRequestId(data._id);
-        if (
-          data.company_size === "MICRO_BUSINESS" ||
-          data.company_size === "SMALL_BUSINESS" ||
-          data.company_size === "MEDIUM_BUSINESS" ||
-          data.company_size === "LARGE_BUSINESS"
-        ) {
+        if (isCompanySize(data.company_size)) {
           setCompanySize(data.company_size);
         }
         const reference = data.reference ?? {};
@@ -585,7 +592,6 @@ export default function HalalCertForm({
     setField(docStepKey, "doc_checklist_data", JSON.stringify(data));
 
   // The map pin of a document sub-item (null removes it).
-  const [mapSlot, setMapSlot] = useState<string | null>(null);
   const setDocLocation = (slotKey: string, location: MapLocation | null) => {
     const data = getChecklistData();
     const locations = { ...(data.locations ?? {}) };
@@ -851,8 +857,9 @@ export default function HalalCertForm({
             : "At least 1 document must be checked"
           : "";
       }
+      // A split item (13) saves its files under its sub-items.
       const missing = DOC_ITEMS.filter(
-        (d) => d.required && !data.filesByItem[String(d.no)]?.length,
+        (d) => d.required && !docItemFileKeys(d).some((k) => data.filesByItem[k]?.length),
       );
       return missing.length
         ? locale === "km"
@@ -1267,7 +1274,8 @@ export default function HalalCertForm({
 
   // The amount in the payment dialog: the amendment fee, else the chosen tier.
   const payAmount =
-    amendFee ?? (companySize ? CERT_BASE_FEE_KHR + COMPANY_SIZE_FEE_KHR[companySize] : 0);
+    amendFee ??
+    (companySize ? newApplicationTotalKhr(companySize) : 0);
   // An amendment is already submitted (waiting for payment), so closing the
   // dialog opens the request, where the QR is shown again.
   const closePayDialog = async () => {
@@ -1346,7 +1354,7 @@ export default function HalalCertForm({
     }
     if (snap.section) setSection(snap.section);
     setSectionData(snap.sectionData);
-    if (snap.companySize) {
+    if (isCompanySize(snap.companySize)) {
       setCompanySize(snap.companySize);
       setCompanySizeTouched(true);
     }
@@ -1509,36 +1517,6 @@ export default function HalalCertForm({
                       : undefined;
                     const itemLocked =
                       isResubmit && productRemarkKeys.length > 0 && !fieldRemark && !itemRemark;
-                    // Drop-location pin of a map sub-item.
-                    const renderLocation = (slotKey: string) => {
-                      const location = data.locations?.[slotKey];
-                      return (
-                        <div className="flex flex-wrap items-center gap-2">
-                          <button
-                            type="button"
-                            onClick={() => setMapSlot(slotKey)}
-                            className="inline-flex items-center gap-1.5 rounded-lg border border-blue-300 bg-blue-50 px-3 py-2 text-sm font-medium text-blue-700 hover:bg-blue-100"
-                          >
-                            <MapPin className="h-4 w-4" />
-                            {location ? t("mapChange") : t("mapPick")}
-                          </button>
-                          {location && (
-                            <>
-                              <span className="text-xs text-slate-600">
-                                {t("mapChosen")}: {location.lat}, {location.lng}
-                              </span>
-                              <button
-                                type="button"
-                                onClick={() => setDocLocation(slotKey, null)}
-                                className="text-xs text-red-500 hover:underline"
-                              >
-                                {t("mapRemove")}
-                              </button>
-                            </>
-                          )}
-                        </div>
-                      );
-                    };
                     const renderSlot = (slotKey: string, filesOnly = false) => {
                       const itemFiles = data.filesByItem[slotKey] ?? [];
                       const uploading = docUploading[slotKey] ?? false;
@@ -1720,7 +1698,16 @@ export default function HalalCertForm({
                                       {locale === "km" ? khmerDigits(sub.key) : sub.key}.{" "}
                                       {locale === "km" ? sub.labelKm : sub.labelEn}
                                     </p>
-                                    {sub.map && renderLocation(sub.key)}
+                                    {sub.map && (
+                                      <LocationMap
+                                        value={data.locations?.[sub.key] ?? null}
+                                        onChange={
+                                          fieldIsLocked || itemLocked
+                                            ? undefined
+                                            : (coords) => setDocLocation(sub.key, coords)
+                                        }
+                                      />
+                                    )}
                                     {renderSlot(sub.key)}
                                   </div>
                                 ))}
@@ -2576,20 +2563,24 @@ export default function HalalCertForm({
                 </button>
                 {openStep === -1 && (
                   <div className="px-5 pb-5 pt-5">
-                    <p className="mb-3 text-sm text-slate-600">{t("feeSectionHint")}</p>
+                    <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-sm text-slate-600">{t("feeSectionHint")}</p>
+                      <button
+                        type="button"
+                        onClick={() => setFeeTableOpen(true)}
+                        // The sidebar's colours.
+                        className="ml-auto inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-blue-900 via-blue-800 to-blue-700 px-3 py-1.5 text-sm font-medium text-white shadow-sm transition hover:brightness-110"
+                      >
+                        <Receipt className="h-4 w-4" />
+                        {t("serviceFeeButton")}
+                      </button>
+                    </div>
                     <div
                       role="radiogroup"
                       aria-required="true"
-                      className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"
+                      className="grid grid-cols-1 gap-4 sm:grid-cols-3"
                     >
-                      {(
-                        [
-                          "MICRO_BUSINESS",
-                          "SMALL_BUSINESS",
-                          "MEDIUM_BUSINESS",
-                          "LARGE_BUSINESS",
-                        ] as const
-                      ).map((size) => (
+                      {COMPANY_SIZES.map((size) => (
                         <button
                           key={size}
                           type="button"
@@ -2621,7 +2612,7 @@ export default function HalalCertForm({
                               {COMPANY_SIZE_LABEL[size][locale === "km" ? "km" : "en"]}
                             </p>
                             <p className="mt-2 text-2xl font-bold text-blue-700">
-                              {COMPANY_SIZE_FEE_KHR[size].toLocaleString()}៛
+                              {newApplicationTotalKhr(size).toLocaleString()}៛
                             </p>
                           </span>
                         </button>
@@ -2630,12 +2621,12 @@ export default function HalalCertForm({
                     {/* The notes printed under the fee table. */}
                     <div className="mt-5 space-y-1.5 text-sm leading-7 text-slate-700">
                       <p className="font-bold">{t("feeNotesTitle")}</p>
-                      {(["feeNote1", "feeNote2"] as const).map((key, i) => (
+                      {(["feeNote2", "feeNote1"] as const).map((key, i) => (
                         <p key={key} className="flex gap-2">
                           <span className="flex-shrink-0 font-medium">
                             {locale === "km" ? `${khmerDigits(i + 1)}-` : `${i + 1}.`}
                           </span>
-                          <span>{t(key)}</span>
+                          <span>{t(key, { fee: REQUEST_SERVICE_FEE_KHR.toLocaleString("en-US") })}</span>
                         </p>
                       ))}
                     </div>
@@ -2795,15 +2786,6 @@ export default function HalalCertForm({
         onAgree={() => void submitAfterAgreement()}
       />
 
-      {mapSlot && (
-        <MapPickerDialog
-          open
-          value={getChecklistData().locations?.[mapSlot] ?? null}
-          labelFn={(kmText, enText) => (locale === "km" ? kmText : enText)}
-          onSelect={(coords) => setDocLocation(mapSlot, coords)}
-          onClose={() => setMapSlot(null)}
-        />
-      )}
       {payDialogOpen && (companySize || amendFee) && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
@@ -2829,6 +2811,12 @@ export default function HalalCertForm({
             <div className="mt-4 flex flex-col items-center gap-3">
               <PaymentQr />
               <p className="text-2xl font-bold text-slate-900">{payAmount.toLocaleString()}៛</p>
+              {amendFee && requestType === HALAL_REQUEST_TYPES.RENEWAL && (
+                <p className="text-xs text-slate-600">
+                  {(amendFee - REQUEST_SERVICE_FEE_KHR).toLocaleString()}៛ +{" "}
+                  {t("requestServiceFee")} {REQUEST_SERVICE_FEE_KHR.toLocaleString()}៛
+                </p>
+              )}
               {!amendFee && companySize && (
                 <p className="text-center text-xs text-slate-500">{t("paidNonRefundable")}</p>
               )}
@@ -2864,6 +2852,16 @@ export default function HalalCertForm({
       {imagePickerUi}
 
       {/* Document file preview modal */}
+      {feeTableOpen && (
+        <FilePreviewModal
+          url={SERVICE_FEE_IMAGE}
+          filename="halal-service-fees.jpg"
+          title={t("serviceFeeButton")}
+          isImage
+          fitWidth
+          onClose={() => setFeeTableOpen(false)}
+        />
+      )}
       {previewModal && (
         <FilePreviewModal
           url={previewModal.url}

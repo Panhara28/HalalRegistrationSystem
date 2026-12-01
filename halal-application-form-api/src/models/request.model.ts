@@ -5,6 +5,7 @@ import {
   AMENDMENT_STATUS,
   CERT_APPROVAL_STATUS,
   COMPANY_SIZES,
+  RETIRED_COMPANY_SIZE,
   EXPERT_REVIEW_STATUS,
   PAYMENT_STATUS,
   REQUEST_KINDS,
@@ -106,6 +107,15 @@ export interface IRequest {
   // overwrite payment_amount, which only holds the amount currently due. Renewal
   // and amendment fees are worked out from this.
   certification_fee_khr?: number | null;
+  // The certificate fee (issuing it plus each product), set when the Halal Expert
+  // approves; due while the record is AWAITING_PAYMENT with paid_at still empty.
+  certificate_fee?: {
+    certificate_khr: number;
+    product_count: number;
+    unit_khr: number;
+    amount: number;
+    paid_at: Date | null;
+  } | null;
   // Set the moment the record enters AWAITING_PAYMENT — the deadline for
   // the auto-reject job (jobs/auto-reject-unpaid.ts) is measured from
   // here. Cleared whenever the record leaves that status for any reason.
@@ -183,6 +193,19 @@ const schema = new Schema(
       ),
       default: null,
     },
+    certificate_fee: {
+      type: new Schema(
+        {
+          certificate_khr: { type: Number, default: 0 },
+          product_count: { type: Number, required: true },
+          unit_khr: { type: Number, required: true },
+          amount: { type: Number, required: true },
+          paid_at: { type: Date, default: null },
+        },
+        { _id: false },
+      ),
+      default: null,
+    },
     pending_add_item: {
       type: new Schema(
         {
@@ -239,7 +262,11 @@ const schema = new Schema(
     // reflects the original submission, and is null for never-submitted
     // drafts (so the UI can show "—" instead of the created date).
     submitted_at: { type: Date, default: null },
-    company_size: { type: String, enum: [...COMPANY_SIZES, null], default: null },
+    company_size: {
+      type: String,
+      enum: [...COMPANY_SIZES, RETIRED_COMPANY_SIZE, null],
+      default: null,
+    },
     payment_amount: { type: Number, default: null },
     payment_currency: { type: String, default: null },
     // Mongoose's enum validator rejects `null` unless it's explicitly

@@ -91,6 +91,14 @@ type RequestDoc = {
   payment_currency?: string | null;
   payment_status?: string | null;
   paid_at?: string | null;
+  // The certificate fee that follows the Halal Expert's approval.
+  certificate_fee?: {
+    certificate_khr?: number;
+    product_count: number;
+    unit_khr: number;
+    amount: number;
+    paid_at?: string | null;
+  } | null;
   // Set while a renewal/amendment is in progress on this certificate.
   certificate_snapshot?: Record<string, unknown> | null;
   change_history?: {
@@ -548,6 +556,12 @@ export default function ApplicationDetail({
     return <EmptyState message={locale === "km" ? "រកមិនឃើញសំណើ" : "Request not found"} />;
   }
 
+  // The certificate fee still to be paid, if that is what the record waits for.
+  const certificateFeeDue =
+    request.status === "AWAITING_PAYMENT" && !request.certificate_fee?.paid_at
+      ? (request.certificate_fee ?? null)
+      : null;
+
   const reference = request.reference ?? {};
   const isHalalCert = kind === "request" && isHalalRequestType(request.request_type);
   const amendSection = reference[REF_KEYS.amendSection];
@@ -638,6 +652,12 @@ export default function ApplicationDetail({
     CONFIRM_PAYMENT: {
       labelKm: "បានទូទាត់",
       labelEn: "Paid",
+      icon: Banknote,
+      color: "text-green-500",
+    },
+    CERTIFICATE_PAYMENT: {
+      labelKm: "បានទូទាត់ថ្លៃវិញ្ញាបនបត្រ",
+      labelEn: "Certificate fee paid",
       icon: Banknote,
       color: "text-green-500",
     },
@@ -1007,6 +1027,7 @@ export default function ApplicationDetail({
       <div className="grid gap-6 lg:grid-cols-[320px_1fr] items-start">
         <div className="space-y-4">
           {request.status === "AWAITING_PAYMENT" &&
+            !certificateFeeDue &&
             request.request_types === "RE_AUDIT_REQUEST" && (
               <div
                 role="alert"
@@ -1047,6 +1068,15 @@ export default function ApplicationDetail({
                   <p className="mt-0.5 text-2xl font-bold text-amber-900">
                     {formatPaymentAmount(request.payment_amount, request.payment_currency)}
                   </p>
+                  {certificateFeeDue && (
+                    <p className="mt-0.5 text-xs font-medium text-amber-800">
+                      {!!certificateFeeDue.certificate_khr &&
+                        `${locale === "km" ? "វិញ្ញាបនបត្រ" : "Certificate"} ${formatPaymentAmount(certificateFeeDue.certificate_khr, "KHR")} + `}
+                      {locale === "km"
+                        ? `ផលិតផលចំនួន ${certificateFeeDue.product_count} × ${formatPaymentAmount(certificateFeeDue.unit_khr, "KHR")}`
+                        : `${certificateFeeDue.product_count} product${certificateFeeDue.product_count === 1 ? "" : "s"} × ${formatPaymentAmount(certificateFeeDue.unit_khr, "KHR")}`}
+                    </p>
+                  )}
                   <p className="mt-1.5 text-xs text-amber-700">
                     {locale === "km"
                       ? `សូមស្កេន QR កូដខាងលើ ដើម្បីទូទាត់ថ្លៃសេវា (ID: ${request.single_id})។ វិញ្ញាបនបត្ររបស់អ្នកនឹងចេញភ្លាមៗបន្ទាប់ពីក្រសួងបញ្ជាក់ការទូទាត់។`
@@ -1069,7 +1099,9 @@ export default function ApplicationDetail({
                         ? "ខ្ញុំបានទូទាត់ហើយ"
                         : "Mark as Paid"}
                   </button>
-                  {request.certificate_snapshot && request.request_types !== "RE_AUDIT_REQUEST" && (
+                  {request.certificate_snapshot &&
+                    !certificateFeeDue &&
+                    request.request_types !== "RE_AUDIT_REQUEST" && (
                     <button
                       type="button"
                       onClick={() => void handleCancelPayment()}
@@ -1296,9 +1328,9 @@ export default function ApplicationDetail({
                                                   })}
                                                 {files.length > 0 && (
                                                   <div className="ml-6 mt-1 space-y-1">
-                                                    {files.map((f) => (
+                                                    {files.map((f, fileIndex) => (
                                                       <div
-                                                        key={f._id}
+                                                        key={`${f._id}-${fileIndex}`}
                                                         className="flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2"
                                                       >
                                                         <FileText className="h-4 w-4 text-blue-500 flex-shrink-0" />
@@ -1865,6 +1897,41 @@ export default function ApplicationDetail({
                               </p>
                             </div>
                           )}
+                          {/* The Halal Expert's result for each product. */}
+                          {entry.product_results?.length > 0 && (
+                            <ul className="mt-1.5 space-y-1">
+                              {entry.product_results.map(
+                                (
+                                  p: { name: string; brand?: string; result: string },
+                                  pi: number,
+                                ) => (
+                                  <li key={pi} className="flex items-start gap-2 text-sm">
+                                    <span
+                                      className={`flex-shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                                        p.result === "PASS"
+                                          ? "bg-green-100 text-green-700"
+                                          : "bg-red-100 text-red-700"
+                                      }`}
+                                    >
+                                      {p.result === "PASS"
+                                        ? locale === "km"
+                                          ? "ជាប់"
+                                          : "Pass"
+                                        : locale === "km"
+                                          ? "មិនជាប់"
+                                          : "Fail"}
+                                    </span>
+                                    <span className="min-w-0 break-words text-slate-700">
+                                      {p.name}
+                                      {p.brand && (
+                                        <span className="text-slate-400"> · {p.brand}</span>
+                                      )}
+                                    </span>
+                                  </li>
+                                ),
+                              )}
+                            </ul>
+                          )}
                           <p className="mt-0.5 text-xs text-slate-400">
                             {formatDateTime(entry.createdAt)}
                           </p>
@@ -1917,11 +1984,8 @@ export default function ApplicationDetail({
 
       {viewLocation && (
         <MapPickerDialog
-          open
-          readOnly
           value={viewLocation}
-          labelFn={(kmText, enText) => (locale === "km" ? kmText : enText)}
-          onSelect={() => {}}
+          title={t("mapChosen")}
           onClose={() => setViewLocation(null)}
         />
       )}

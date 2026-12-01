@@ -12,12 +12,15 @@ import {
   ROLES,
   HALAL_CERT_BASE_FEE_KHR,
   COMPANY_SIZES,
+  companySizeOf,
   REAUDIT_FEE_KHR,
   COMPANY_SIZE_FEE_KHR,
   CompanySize,
   PAYMENT_STATUS,
   EXPERT_REVIEW_STATUS,
   REQUEST_KINDS,
+  CERTIFICATE_FEE_PER_PRODUCT_KHR,
+  CERTIFICATE_ISSUE_FEE_KHR,
 } from "../../utils/constants";
 import { hasApprovalPermission } from "../../utils/approval-permissions";
 import {
@@ -25,6 +28,7 @@ import {
   amendmentFeeKhr,
   amendmentNeedsPayment,
   amendSectionOf,
+  certificateFeeProductCount,
   settleCertificateChange,
   BusinessEntry,
   REF_KEYS,
@@ -35,6 +39,26 @@ import { startCertificateApproval } from "../certificates/halal-certificate.cont
 import { notifyApplicant } from "../notifications/applicant-notification.controller";
 
 const MAX_DECISION_ATTACHMENTS = 5;
+const MAX_PRODUCT_RESULTS = 500;
+// The expert decisions that pass or fail products.
+const PRODUCT_DECISIONS: string[] = [
+  TRACKING_STATUS.EXPERT_APPROVE,
+  TRACKING_STATUS.REJECT,
+  TRACKING_STATUS.AMENDMENT_PASS_ONSITE_AUDIT,
+  TRACKING_STATUS.AMENDMENT_FAIL_ONSITE_AUDIT,
+];
+
+// Keeps the well-formed rows of the per-product results sent with a decision.
+function productResults(value: unknown) {
+  if (!Array.isArray(value)) return [];
+  return value.slice(0, MAX_PRODUCT_RESULTS).flatMap((row) => {
+    const name = String(row?.name ?? "").trim();
+    const result = row?.result;
+    if (!name || (result !== "PASS" && result !== "FAIL")) return [];
+    const brand = String(row?.brand ?? "").trim();
+    return [{ name: name.slice(0, 300), brand: brand.slice(0, 200), result }];
+  });
+}
 
 // Same action set as application-tracking, scoped to requests. Approve here
 // does not generate a cert_id.
@@ -57,7 +81,7 @@ export const create = async (req: Request, res: Response) => {
     const from_department = loginUser.department;
 
     const current = await RequestModel.findById(ref_id).select(
-      "department user status reference request_type certificate_snapshot company_size payment_status amendment_status request_types certification_fee_khr",
+      "department user status reference request_type certificate_snapshot company_size payment_status amendment_status request_types certification_fee_khr change_history",
     );
     if (!current) {
       return CommonUtil.fail(res, -1, "Request not found");
@@ -236,8 +260,10 @@ export const create = async (req: Request, res: Response) => {
       );
     }
 
-    // A Re-Onsite Audit costs half of the new-application fee.
-    const reOnsiteFee = amendmentFeeKhr(current);
+    // Both kinds of re-audit are charged by the company size on the record. A
+    // Re-Onsite Audit on a record without one costs half of its saved fee.
+    const reAuditSize = companySizeOf(current.company_size);
+    const reOnsiteFee = reAuditSize ? REAUDIT_FEE_KHR[reAuditSize] : amendmentFeeKhr(current);
     if (status === TRACKING_STATUS.AMENDMENT_RE_ONSITE_AUDIT && reOnsiteFee === null) {
       return CommonUtil.fail(
         res,
@@ -246,12 +272,8 @@ export const create = async (req: Request, res: Response) => {
       );
     }
 
-    // Re-Audit is charged by the company size already on the record.
-    const reAuditSize = String(current.company_size ?? "").toUpperCase();
-    if (
-      status === TRACKING_STATUS.RE_AUDIT &&
-      !COMPANY_SIZES.includes(reAuditSize as CompanySize)
-    ) {
+    // A Re-Audit needs the company size to set its fee.
+    if (status === TRACKING_STATUS.RE_AUDIT && !reAuditSize) {
       return CommonUtil.fail(
         res,
         -1,
@@ -318,6 +340,32 @@ export const create = async (req: Request, res: Response) => {
         );
       }
     }
+
+    // The Halal Expert's approval is followed by the certificate fee. With no
+    // product to charge for, the record is approved at once.
+    const isExpertPass =
+      status === TRACKING_STATUS.EXPERT_APPROVE ||
+      status === TRACKING_STATUS.AMENDMENT_PASS_ONSITE_AUDIT;
+    const feeProducts = isExpertPass ? certificateFeeProductCount(current) : 0;
+    const awaitsCertificateFee = feeProducts > 0;
+    const feeAmount = CERTIFICATE_ISSUE_FEE_KHR + feeProducts * CERTIFICATE_FEE_PER_PRODUCT_KHR;
+    const afterExpertPass = awaitsCertificateFee
+      ? {
+          status: APP_STATUS.AWAITING_PAYMENT,
+          certificate_fee: {
+            certificate_khr: CERTIFICATE_ISSUE_FEE_KHR,
+            product_count: feeProducts,
+            unit_khr: CERTIFICATE_FEE_PER_PRODUCT_KHR,
+            amount: feeAmount,
+            paid_at: null,
+          },
+          payment_amount: feeAmount,
+          payment_currency: "KHR",
+          payment_status: PAYMENT_STATUS.UNPAID,
+          // No deadline: the auto-reject job skips records without this.
+          awaiting_payment_at: null,
+        }
+      : { status: APP_STATUS.APPROVED, approvedAt: new Date() };
 
     let update: UpdateQuery<RequestDocument>;
 
@@ -421,7 +469,7 @@ export const create = async (req: Request, res: Response) => {
           $set: {
             status: APP_STATUS.AWAITING_PAYMENT,
             request_types: REQUEST_KINDS.RE_AUDIT_REQUEST,
-            payment_amount: REAUDIT_FEE_KHR[reAuditSize as CompanySize],
+            payment_amount: REAUDIT_FEE_KHR[reAuditSize!],
             payment_currency: "KHR",
             payment_status: PAYMENT_STATUS.UNPAID,
             awaiting_payment_at: new Date(),
@@ -438,7 +486,7 @@ export const create = async (req: Request, res: Response) => {
         update = { $set: { amendment_status: AMENDMENT_STATUS.ONSITE_AUDIT } };
         break;
       case TRACKING_STATUS.AMENDMENT_RE_ONSITE_AUDIT:
-        // The applicant pays 50% of the new-application fee, then it returns
+        // The applicant pays the re-audit fee, then it returns
         // to the expert to submit the decision.
         fromStatus = { $in: [APP_STATUS.EXPERT_REVIEW, APP_STATUS.DRAFT_AUDIT] };
         update = {
@@ -461,8 +509,7 @@ export const create = async (req: Request, res: Response) => {
         fromStatus = { $in: [APP_STATUS.EXPERT_REVIEW, APP_STATUS.DRAFT_AUDIT] };
         update = {
           $set: {
-            status: APP_STATUS.APPROVED,
-            approvedAt: new Date(),
+            ...afterExpertPass,
             expert_review_status: null,
             request_types: REQUEST_KINDS.AMENDMENT_REQUEST,
             amendment_status: AMENDMENT_STATUS.PASS_ONSITE_AUDIT,
@@ -484,8 +531,7 @@ export const create = async (req: Request, res: Response) => {
         fromStatus = { $in: [APP_STATUS.EXPERT_REVIEW, APP_STATUS.DRAFT_AUDIT] };
         update = {
           $set: {
-            status: APP_STATUS.APPROVED,
-            approvedAt: new Date(),
+            ...afterExpertPass,
             expert_review_status: null,
             expert_draft_decisions: null,
           },
@@ -513,12 +559,11 @@ export const create = async (req: Request, res: Response) => {
     // A renewal/amendment runs on the certificate's own record: approving
     // it makes the change the certificate; rejecting it puts the record
     // back to its previous approved state. Both are kept in its history.
-    // Settled once a record sitting in EXPERT_REVIEW is APPROVED
-    // (EXPERT_APPROVE). The applicant's own payment settles it in
-    // request.controller.ts#confirmPayment.
+    // Settled once a record sitting in EXPERT_REVIEW is APPROVED or rejected.
+    // While the certificate fee is due, the applicant's payment settles it
+    // instead (request.controller.ts#confirmPayment).
     if (
-      status === TRACKING_STATUS.EXPERT_APPROVE ||
-      status === TRACKING_STATUS.AMENDMENT_PASS_ONSITE_AUDIT ||
+      (isExpertPass && !awaitsCertificateFee) ||
       status === TRACKING_STATUS.REJECT ||
       status === TRACKING_STATUS.AMENDMENT_FAIL_ONSITE_AUDIT ||
       (status === TRACKING_STATUS.APPROVE && isFreeAmendment)
@@ -545,11 +590,10 @@ export const create = async (req: Request, res: Response) => {
 
     // Certificate sign-off starts automatically the moment a request
     // becomes APPROVED — either straight away (add-item) or once the
-    // assigned Halal Expert finishes their review (EXPERT_APPROVE).
+    // assigned Halal Expert finishes their review and no fee is due.
     if (
       (status === TRACKING_STATUS.APPROVE && isAddItem) ||
-      status === TRACKING_STATUS.EXPERT_APPROVE ||
-      status === TRACKING_STATUS.AMENDMENT_PASS_ONSITE_AUDIT
+      (isExpertPass && !awaitsCertificateFee)
     ) {
       await startCertificateApproval(data._id as Types.ObjectId);
     }
@@ -569,6 +613,10 @@ export const create = async (req: Request, res: Response) => {
       to_department: isValidObjectId(to_department) ? new Types.ObjectId(to_department) : null,
       to_user: isValidObjectId(to_user) ? new Types.ObjectId(to_user) : null,
       attachments: decisionAttachments,
+      product_results:
+        isExpertStage && PRODUCT_DECISIONS.includes(status)
+          ? productResults(req.body.product_results)
+          : [],
     });
 
     // A prepaid new-cert Approve just landed in EXPERT_REVIEW above — hand

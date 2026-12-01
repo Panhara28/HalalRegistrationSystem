@@ -15,6 +15,7 @@ import {
   EXPERT_REVIEW_STATUS,
   INTERNAL_TRACKING_STATUSES,
   COMPANY_SIZES,
+  REQUEST_SERVICE_FEE_KHR,
   COMPANY_SIZE_FEE_KHR,
   HALAL_CERT_BASE_FEE_KHR,
   PAYMENT_STATUS,
@@ -318,10 +319,11 @@ export const submit = async (req: Request, res: Response) => {
         );
       }
       halalUpdate.company_size = size;
-      halalUpdate.payment_amount =
+      const certificationFee =
         HALAL_CERT_BASE_FEE_KHR + COMPANY_SIZE_FEE_KHR[size as CompanySize];
+      halalUpdate.payment_amount = certificationFee + REQUEST_SERVICE_FEE_KHR;
       // Kept for good: renewals and amendments are priced from it.
-      halalUpdate.certification_fee_khr = halalUpdate.payment_amount;
+      halalUpdate.certification_fee_khr = certificationFee;
       halalUpdate.payment_currency = "KHR";
       halalUpdate.payment_status = PAYMENT_STATUS.PAID;
       halalUpdate.paid_at = new Date();
@@ -617,8 +619,40 @@ export const confirmPayment = async (req: Request, res: Response) => {
       applicant: applicantId,
       status: APP_STATUS.AWAITING_PAYMENT,
     })
-      .select("request_type certificate_snapshot request_types amendment_status")
+      .select("request_type certificate_snapshot request_types amendment_status certificate_fee")
       .lean();
+    // The certificate fee is the last step: paying it approves the record and
+    // sends the certificate to the Oknha Expert and Cabinet.
+    if (pending?.certificate_fee && !pending.certificate_fee.paid_at) {
+      const paidAt = new Date();
+      const paid = await RequestModel.findOneAndUpdate(
+        {
+          _id: id,
+          applicant: applicantId,
+          status: APP_STATUS.AWAITING_PAYMENT,
+          "certificate_fee.paid_at": null,
+        },
+        {
+          $set: {
+            status: APP_STATUS.APPROVED,
+            approvedAt: paidAt,
+            // paid_at stays the date of the fee paid at submission.
+            payment_status: PAYMENT_STATUS.PAID,
+            "certificate_fee.paid_at": paidAt,
+          },
+        },
+        { new: true },
+      );
+      if (!paid) return CommonUtil.fail(res, 0, "Request not found or not awaiting payment.");
+      await RequestTrackingModel.create({
+        ref_id: paid._id,
+        status: TRACKING_STATUS.CERTIFICATE_PAYMENT,
+        description: `Certificate fee paid by applicant (products: ${pending.certificate_fee.product_count})`,
+      });
+      await settleCertificateChange(paid._id as mongoose.Types.ObjectId, "APPROVED");
+      await startCertificateApproval(paid._id as mongoose.Types.ObjectId);
+      return CommonUtil.success(res, "Success", { _id: paid._id });
+    }
     // A paid re-audit fee sends the record back to the Halal Expert who asked.
     const isReAudit = pending?.request_types === REQUEST_KINDS.RE_AUDIT_REQUEST;
     // A paid amendment goes on to the Halal Expert (Pass / Fail / Re-Audit),
@@ -740,7 +774,7 @@ export const getMyRequestTimeline = async (req: Request, res: Response) => {
       ref_id: req.params.id,
       status: { $nin: INTERNAL_TRACKING_STATUSES },
     })
-      .select("status description createdAt from_department to_department from_user")
+      .select("status description createdAt from_department to_department from_user product_results")
       .populate("from_department", "name_en name_kh")
       // Only the role (e.g. "Review by Admin") — nothing else about the user.
       .populate("from_user", "role")
@@ -1133,6 +1167,8 @@ export const cancelPayment = async (req: Request, res: Response) => {
         certificate_snapshot: { $ne: null },
         request_types: { $ne: REQUEST_KINDS.RE_AUDIT_REQUEST },
         payment_status: { $ne: PAYMENT_STATUS.PAID },
+        // The certificate fee follows the audit: it can't be cancelled.
+        certificate_fee: null,
       },
       {
         $set: {

@@ -121,9 +121,9 @@ describe("section 6 amendment: add new products only", () => {
     expect((await submit()).body.status).toBe(1);
     const waiting = await reload();
     expect(waiting.status).toBe(APP_STATUS.AWAITING_PAYMENT);
-    // Half of the small-business new-application fee (500,000), whatever the
+    // Half of the small-business new-application fee (1,000,000), whatever the
     // record's last payment was.
-    expect(waiting.payment_amount).toBe(250000);
+    expect(waiting.payment_amount).toBe(500000);
 
     const paid = await request(app)
       .post(`/v1/requests/${certificate._id}/confirm-payment`)
@@ -142,6 +142,13 @@ describe("section 6 amendment: add new products only", () => {
       attachments: [String(file._id)],
     });
     expect(decided.body.status).toBe(1);
+
+    // 100,000 for the certificate and 50,000 for the one added product.
+    expect((await reload()).payment_amount).toBe(150000);
+    const feePaid = await request(app)
+      .post(`/v1/requests/${certificate._id}/confirm-payment`)
+      .set(bearer(applicant.token));
+    expect(feePaid.body.status).toBe(1);
 
     const approved = await reload();
     expect(approved.status).toBe(APP_STATUS.APPROVED);

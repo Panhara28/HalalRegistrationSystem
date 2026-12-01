@@ -357,8 +357,8 @@ export default function OldDataDialog({
                                 <ul className="ml-4 mt-1 space-y-1">
                                   {docItemFileKeys(item)
                                     .flatMap((k) => docs.filesByItem?.[k] ?? [])
-                                    .map((file) => (
-                                      <OldFileRow key={file._id} file={file} />
+                                    .map((file, fileIndex) => (
+                                      <OldFileRow key={`${file._id}-${fileIndex}`} file={file} />
                                     ))}
                                 </ul>
                               </div>

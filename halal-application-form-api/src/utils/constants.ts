@@ -100,6 +100,9 @@ export enum TRACKING_STATUS {
   // Finance/admin confirms the certification fee was received — moves
   // AWAITING_PAYMENT to EXPERT_REVIEW (not APPROVED — see APP_STATUS).
   CONFIRM_PAYMENT = "CONFIRM_PAYMENT",
+  // The applicant paid the certificate fee that follows the Halal Expert's
+  // approval: AWAITING_PAYMENT -> APPROVED.
+  CERTIFICATE_PAYMENT = "CERTIFICATE_PAYMENT",
   // The assigned Halal Expert's final sign-off — the only action that
   // actually issues the certificate (EXPERT_REVIEW -> APPROVED).
   EXPERT_APPROVE = "EXPERT_APPROVE",
@@ -198,28 +201,45 @@ export const REQUEST_TYPES = [
 // company-size tier below.
 export const HALAL_CERT_BASE_FEE_KHR = 0;
 export const COMPANY_SIZES = [
-  "MICRO_BUSINESS",
   "SMALL_BUSINESS",
   "MEDIUM_BUSINESS",
   "LARGE_BUSINESS",
 ] as const;
 export type CompanySize = (typeof COMPANY_SIZES)[number];
+// A size that used to be offered, still stored on some old records, which now
+// count as Small.
+export const RETIRED_COMPANY_SIZE = "MICRO_BUSINESS";
+// The size a record is charged as; null when it has none.
+export function companySizeOf(value: unknown): CompanySize | null {
+  const size = String(value ?? "").toUpperCase();
+  if (size === RETIRED_COMPANY_SIZE) return "SMALL_BUSINESS";
+  return (COMPANY_SIZES as readonly string[]).includes(size) ? (size as CompanySize) : null;
+}
 export const COMPANY_SIZE_FEE_KHR: Record<CompanySize, number> = {
-  MICRO_BUSINESS: 200000,
-  SMALL_BUSINESS: 500000,
-  MEDIUM_BUSINESS: 1000000,
-  LARGE_BUSINESS: 1500000,
+  SMALL_BUSINESS: 1000000,
+  MEDIUM_BUSINESS: 1500000,
+  LARGE_BUSINESS: 2000000,
 };
 
-// Fee the applicant pays when the Halal Expert clicks Re-Audit, by the
-// company size already on the record, in Riel (KHR). Unpaid after
+// Request service fee, in Riel (KHR), a new application or a renewal pays on
+// top of its company-size fee. A re-audit doesn't pay it. It is not part of the
+// certificate's saved fee, so amendments aren't priced from it.
+export const REQUEST_SERVICE_FEE_KHR = 60000;
+
+// Fee the applicant pays when the Halal Expert clicks Re-Audit: 50% of the fee
+// of the company size already on the record, in Riel (KHR). Unpaid after
 // REAUDIT_DEADLINE_MS (7 days) the request is auto-rejected.
 export const REAUDIT_FEE_KHR: Record<CompanySize, number> = {
-  MICRO_BUSINESS: 100000,
-  SMALL_BUSINESS: 250000,
-  MEDIUM_BUSINESS: 500000,
-  LARGE_BUSINESS: 750000,
+  SMALL_BUSINESS: 500000,
+  MEDIUM_BUSINESS: 750000,
+  LARGE_BUSINESS: 1000000,
 };
+
+// After the Halal Expert approves, the applicant pays, in Riel (KHR), a fee for
+// issuing the certificate plus a label fee for each approved product, before the
+// certificate goes to the Oknha Expert and Cabinet. It has no payment deadline.
+export const CERTIFICATE_ISSUE_FEE_KHR = 100000;
+export const CERTIFICATE_FEE_PER_PRODUCT_KHR = 50000;
 
 export enum PAYMENT_STATUS {
   UNPAID = "UNPAID",

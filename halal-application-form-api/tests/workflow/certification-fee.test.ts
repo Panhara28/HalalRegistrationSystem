@@ -59,7 +59,25 @@ describe("certification fee", () => {
     expect(submitted.body.status).toBe(1);
 
     const saved = (await RequestModel.findById(id).lean())!;
-    expect(saved.payment_amount).toBe(1000000);
-    expect(saved.certification_fee_khr).toBe(1000000);
+    // The size fee plus the 60,000 request service fee, which isn't saved
+    // as part of the certificate's fee.
+    expect(saved.payment_amount).toBe(1560000);
+    expect(saved.certification_fee_khr).toBe(1500000);
+  });
+
+  it("no longer offers Micro Enterprise to a new application", async () => {
+    const draft = await request(app)
+      .post("/v1/requests/draft")
+      .set(bearer(applicant.token))
+      .send({ request_type: "NEW_HALAL_CERT", name_en: "Co", name_kh: "Co", reference: {} });
+    const id = draft.body.data._id;
+
+    const submitted = await request(app)
+      .post(`/v1/requests/${id}/submit`)
+      .set(bearer(applicant.token))
+      .send({ company_size: "MICRO_BUSINESS" });
+
+    expect(submitted.body.status).toBe(-1);
+    expect((await RequestModel.findById(id).lean())!.status).toBe("DRAFT");
   });
 });

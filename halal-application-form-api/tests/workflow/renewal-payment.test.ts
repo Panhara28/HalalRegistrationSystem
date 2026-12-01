@@ -83,7 +83,7 @@ describe("renewal: pay first", () => {
       .send({ ref_id: certificate._id, ...body });
   const reload = async () => (await RequestModel.findById(certificate._id).lean())!;
 
-  it("charges the original fee up front, keeps the old categories, then goes admin -> expert -> Oknha", async () => {
+  it("charges the current size fee and request fee up front, keeps the old categories, then goes admin -> expert -> Oknha", async () => {
     // The renewal re-enters the product without its category.
     const draft = await request(app)
       .post("/v1/requests/draft")
@@ -110,7 +110,9 @@ describe("renewal: pay first", () => {
     expect(submitted.body.status).toBe(1);
     const waiting = await reload();
     expect(waiting.status).toBe(APP_STATUS.AWAITING_PAYMENT);
-    expect(waiting.payment_amount).toBe(1000000);
+    // Today's medium fee (1,500,000) plus the 60,000 request service fee,
+    // although this certificate first paid 1,000,000.
+    expect(waiting.payment_amount).toBe(1560000);
 
     // Not reviewable until paid.
     expect((await act(admin.token, "APPROVE", {})).body.status).toBe(-1);
@@ -147,6 +149,18 @@ describe("renewal: pay first", () => {
     });
     expect(decided.body.status).toBe(1);
 
+    // The certificate fee: every product of the renewal, before sign-off.
+    const feeDue = await reload();
+    expect(feeDue.status).toBe(APP_STATUS.AWAITING_PAYMENT);
+    expect(feeDue.payment_amount).toBe(
+      100000 + 50000 * feeDue.certificate_fee!.product_count,
+    );
+    expect(feeDue.certificate_approval ?? null).toBeNull();
+    const feePaid = await request(app)
+      .post(`/v1/requests/${certificate._id}/confirm-payment`)
+      .set(bearer(applicant.token));
+    expect(feePaid.body.status).toBe(1);
+
     // Then the Oknha Expert signs it again before the Cabinet.
     const approved = await reload();
     expect(approved.status).toBe(APP_STATUS.APPROVED);
@@ -174,6 +188,38 @@ describe("renewal: pay first", () => {
       });
     expect(oldCertificate.status).toBe(200);
     expect((oldCertificate.body as Buffer).subarray(0, 4).toString()).toBe("%PDF");
+  });
+
+  it("accepts item 13 when its files are in its sub-items", async () => {
+    const files = [{ _id: "f", name: "doc.pdf" }];
+    const submitWith = async (thirteen: Record<string, unknown>) => {
+      const docs = JSON.parse(renewalDocs) as { filesByItem: Record<string, unknown> };
+      delete docs.filesByItem["13"];
+      Object.assign(docs.filesByItem, thirteen);
+      await request(app)
+        .post("/v1/requests/draft")
+        .set(bearer(applicant.token))
+        .send({
+          request_type: "RENEW_HALAL_CERT",
+          name_en: "Original Co",
+          name_kh: "Original Co",
+          reference: {
+            ...certificateReference,
+            certificate_no: certificate.single_id,
+            doc_checklist_data: JSON.stringify(docs),
+            decl_accepted: "true",
+          },
+        });
+      return request(app)
+        .post(`/v1/requests/${certificate._id}/submit`)
+        .set(bearer(applicant.token));
+    };
+
+    const none = await submitWith({});
+    expect(none.body.message).toMatch(/missing: #13/);
+
+    const inSubItems = await submitWith({ "13.1": files, "13.2": files, "13.3": files });
+    expect(inSubItems.body.status).toBe(1);
   });
 
   it("lets the applicant cancel the payment: back to a draft, nothing waiting", async () => {

@@ -419,9 +419,10 @@ describe("request approval workflow", () => {
     });
 
     it.each([
-      ["SMALL_BUSINESS", 250000],
-      ["MEDIUM_BUSINESS", 500000],
-      ["LARGE_BUSINESS", 750000],
+      // Half of the size's fee, with no request service fee.
+      ["SMALL_BUSINESS", 500000],
+      ["MEDIUM_BUSINESS", 750000],
+      ["LARGE_BUSINESS", 1000000],
     ])(
       "charges the %s re-audit fee of %i KHR and returns to the expert once paid",
       async (size, fee) => {

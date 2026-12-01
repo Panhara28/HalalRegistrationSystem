@@ -12,6 +12,9 @@ export interface IRequestTracking {
   // Files the Halal Expert attached to their Pass / Fail / Re-Audit decision. Staff only
   // — not part of the applicant's timeline (getMyRequestTimeline).
   attachments?: { file: Types.ObjectId; name: string; mimetype?: string | null }[];
+  // The Halal Expert's Pass / Fail of each product, kept with the decision
+  // (failed products are dropped from the request itself). Shown to the applicant.
+  product_results?: { name: string; brand?: string; result: "PASS" | "FAIL" }[];
 }
 
 export type RequestTrackingDocument = Document & IRequestTracking;
@@ -32,6 +35,19 @@ const schema = new Schema(
             file: { type: Types.ObjectId, ref: "files", required: true },
             name: { type: String, required: true },
             mimetype: { type: String, default: null },
+          },
+          { _id: false },
+        ),
+      ],
+      default: [],
+    },
+    product_results: {
+      type: [
+        new Schema(
+          {
+            name: { type: String, required: true },
+            brand: { type: String, default: "" },
+            result: { type: String, enum: ["PASS", "FAIL"], required: true },
           },
           { _id: false },
         ),

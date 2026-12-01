@@ -6,7 +6,13 @@ import FileModel from "../../src/models/file.model";
 import RequestModel from "../../src/models/request.model";
 import { APP_STATUS, CERT_APPROVAL_STATUS, ROLES } from "../../src/utils/constants";
 import { useDatabase } from "../helpers/db";
-import { bearer, createRequest, createUser, seedDefaultRoles } from "../helpers/factories";
+import {
+  bearer,
+  createApplicant,
+  createRequest,
+  createUser,
+  seedDefaultRoles,
+} from "../helpers/factories";
 
 useDatabase();
 
@@ -39,7 +45,9 @@ describe("certificate approval", () => {
     const expert = await createUser(ROLES.HALAL_EXPERT);
     const oknha = await createUser(ROLES.OKNHA_EXPERT);
     const cabinet = await createUser(ROLES.CABINET);
+    const applicant = await createApplicant();
     const record = await createRequest({
+      applicant: applicant.applicant._id,
       status: APP_STATUS.EXPERT_REVIEW,
       reference: {
         tb_business_data: JSON.stringify([
@@ -63,6 +71,12 @@ describe("certificate approval", () => {
       .set(bearer(expert.token))
       .send({ ref_id: record._id, description: "Passed.", attachments: [String(file._id)] });
     expect(passed.body.status).toBe(1);
+    // Nobody signs before the certificate fee is paid.
+    expect(await pendingIds(oknha.token)).toEqual([]);
+    const paid = await request(app)
+      .post(`/v1/requests/${record._id}/confirm-payment`)
+      .set(bearer(applicant.token));
+    expect(paid.body.status).toBe(1);
     expect((await RequestModel.findById(record._id).lean())!.status).toBe(APP_STATUS.APPROVED);
     expect((await approvalOf(record._id)).status).toBe(CERT_APPROVAL_STATUS.PENDING_OKNHA);
     expect(await pendingIds(oknha.token)).toEqual([String(record._id)]);

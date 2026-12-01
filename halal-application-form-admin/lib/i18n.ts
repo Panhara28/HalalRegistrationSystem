@@ -163,7 +163,7 @@ const messages = {
         "Another on-site audit is needed. The amendment stays with the Halal Expert.",
       reAuditTitle: "Record a Re-Audit",
       reAuditHint:
-        "The applicant must pay the re-audit fee within 7 days (Micro 100,000 / Small 250,000 / Medium 500,000 / Large 750,000 KHR). Once paid, it returns to the Halal Expert; unpaid, it is auto-rejected.",
+        "The applicant must pay the re-audit fee within 7 days (Small 500,000 / Medium 750,000 / Large 1,000,000 KHR). Once paid, it returns to the Halal Expert; unpaid, it is auto-rejected.",
       expert_approve: "Approve",
       assignExpert: "Assign Halal Expert",
       halalExpert: "Halal Expert",
@@ -400,7 +400,7 @@ const messages = {
       reOnsiteAuditHint: "ត្រូវការសវនកម្មនៅនឹងកន្លែងម្តងទៀត។ ការកែប្រែនៅជាមួយអ្នកជំនាញហាឡាល់។",
       reAuditTitle: "កត់ត្រាសវនកម្មឡើងវិញ",
       reAuditHint:
-        "អ្នកដាក់ពាក្យត្រូវបង់ថ្លៃសវនកម្មឡើងវិញក្នុងរយៈពេល ៧ ថ្ងៃ (មីក្រូ ១០០,០០០ / តូច ២៥០,០០០ / មធ្យម ៥០០,០០០ / ធំ ៧៥០,០០០ រៀល)។ ពេលបង់រួច សំណើត្រឡប់ទៅអ្នកជំនាញហាឡាល់វិញ បើមិនបង់ នឹងត្រូវបដិសេធដោយស្វ័យប្រវត្តិ។",
+        "អ្នកដាក់ពាក្យត្រូវបង់ថ្លៃសវនកម្មឡើងវិញក្នុងរយៈពេល ៧ ថ្ងៃ (តូច ៥០០,០០០ / មធ្យម ៧៥០,០០០ / ធំ ១,០០០,០០០ រៀល)។ ពេលបង់រួច សំណើត្រឡប់ទៅអ្នកជំនាញហាឡាល់វិញ បើមិនបង់ នឹងត្រូវបដិសេធដោយស្វ័យប្រវត្តិ។",
       expert_approve: "អនុម័ត",
       payment: "ការទូទាត់",
       paymentAmount: "ចំនួនទឹកប្រាក់ត្រូវទូទាត់",

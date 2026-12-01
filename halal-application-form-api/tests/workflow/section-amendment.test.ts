@@ -135,6 +135,17 @@ describe("section amendment", () => {
     expect(paid.body.status).toBe(1);
     expect((await act(admin.token, "APPROVE", {})).body.status).toBe(1);
   };
+  // After the expert's approval the applicant pays the per-product fee.
+  const payCertificateFee = async () => {
+    const waiting = (await RequestModel.findById(certificate._id).lean())!;
+    expect(waiting.status).toBe(APP_STATUS.AWAITING_PAYMENT);
+    // The certificate fee, plus only the added product (Rice B).
+    expect(waiting.payment_amount).toBe(150000);
+    const paid = await request(app)
+      .post(`/v1/requests/${certificate._id}/confirm-payment`)
+      .set(bearer(applicant.token));
+    expect(paid.body.status).toBe(1);
+  };
   const reload = async () => (await RequestModel.findById(certificate._id).lean())!;
 
   it("refuses an amendment that changes nothing in its section", async () => {
@@ -169,10 +180,10 @@ describe("section amendment", () => {
     expect(started.body.status).toBe(1);
     expect((await submit()).body.status).toBe(1);
 
-    // Small: the new application cost 500,000 KHR, so the amendment costs half.
+    // Small: the new application costs 1,000,000 KHR, so the amendment costs half.
     const waiting = await reload();
     expect(waiting.status).toBe(APP_STATUS.AWAITING_PAYMENT);
-    expect(waiting.payment_amount).toBe(250000);
+    expect(waiting.payment_amount).toBe(500000);
     // Not reviewable until paid.
     expect((await act(admin.token, "APPROVE", {})).body.status).toBe(-1);
 
@@ -188,6 +199,7 @@ describe("section amendment", () => {
     expect(reviewed.status).toBe(APP_STATUS.EXPERT_REVIEW);
     expect(String(reviewed.user)).toBe(String(expert.user._id));
     expect((await decide("EXPERT_APPROVE")).body.status).toBe(1);
+    await payCertificateFee();
     // The certificate keeps the product list it had; Rice B is only in Annex 2.
     const after = JSON.parse(
       String(((await reload()).reference as Record<string, unknown>).tb_business_data),
@@ -225,6 +237,7 @@ describe("section amendment", () => {
     expect((await reload()).status).toBe(APP_STATUS.EXPERT_REVIEW);
 
     expect((await decide("EXPERT_APPROVE")).body.status).toBe(1);
+    await payCertificateFee();
     expect((await reload()).status).toBe(APP_STATUS.APPROVED);
   });
 
@@ -247,6 +260,7 @@ describe("section amendment", () => {
     expect((await decide("AMENDMENT_FAIL_ONSITE_AUDIT")).body.status).toBe(-1);
 
     expect((await decide("AMENDMENT_PASS_ONSITE_AUDIT")).body.status).toBe(1);
+    await payCertificateFee();
     const record = await reload();
     expect(record.status).toBe(APP_STATUS.APPROVED);
     expect(record.amendment_status).toBe("AMENDMENT_PASS_ONSITE_AUDIT");
@@ -256,15 +270,15 @@ describe("section amendment", () => {
     ]);
   });
 
-  it("Re-Onsite Audit costs half the new-application fee, then Submit Decision goes to Oknha and Cabinet", async () => {
+  it("Re-Onsite Audit costs the re-audit fee, then Submit Decision goes to Oknha and Cabinet", async () => {
     await toExpertReview();
     expect((await decide("AMENDMENT_ONSITE_AUDIT")).body.status).toBe(1);
 
     expect((await decide("AMENDMENT_RE_ONSITE_AUDIT")).body.status).toBe(1);
     let record = await reload();
     expect(record.status).toBe(APP_STATUS.AWAITING_PAYMENT);
-    // Small business: new application 500,000, so 250,000.
-    expect(record.payment_amount).toBe(250000);
+    // Small business re-audit fee.
+    expect(record.payment_amount).toBe(500000);
 
     const paid = await request(app)
       .post(`/v1/requests/${certificate._id}/confirm-payment`)
@@ -278,6 +292,7 @@ describe("section amendment", () => {
     expect((await decide("RE_AUDIT")).body.status).toBe(-1);
 
     expect((await decide("AMENDMENT_PASS_ONSITE_AUDIT")).body.status).toBe(1);
+    await payCertificateFee();
     record = await reload();
     expect(record.status).toBe(APP_STATUS.APPROVED);
     expect(record.certificate_approval?.status).toBe(CERT_APPROVAL_STATUS.PENDING_OKNHA);
@@ -325,6 +340,7 @@ describe("section amendment", () => {
     await toExpertReview();
     expect((await decide("AMENDMENT_ONSITE_AUDIT")).body.status).toBe(1);
     expect((await decide("AMENDMENT_PASS_ONSITE_AUDIT")).body.status).toBe(1);
+    await payCertificateFee();
     const annex = () =>
       request(app)
         .get(`/v1/requests/${certificate._id}/amendment-annex`)
