@@ -25,8 +25,7 @@ import {
 import { hasApprovalPermission } from "../../utils/approval-permissions";
 import {
   HALAL_REQUEST_TYPES,
-  amendmentFeeKhr,
-  amendmentNeedsPayment,
+  amendmentNeedsExpert,
   amendSectionOf,
   certificateFeeProductCount,
   settleCertificateChange,
@@ -219,21 +218,19 @@ export const create = async (req: Request, res: Response) => {
     const isFreeAmendment =
       current.request_type === HALAL_REQUEST_TYPES.AMENDMENT &&
       !!current.certificate_snapshot &&
-      !amendmentNeedsPayment(current.reference as Record<string, unknown>);
-    // A section F amendment is paid by the applicant at submission (50% of
-    // the new-application fee, see submit() in request.controller.ts), before
-    // the request reaches the reviewer.
-    const isPaidAmendment =
+      !amendmentNeedsExpert(current.reference as Record<string, unknown>);
+    // A product (section F) amendment goes on to the Halal Expert.
+    const isProductAmendment =
       current.request_type === HALAL_REQUEST_TYPES.AMENDMENT &&
       !!current.certificate_snapshot &&
-      current.payment_status === PAYMENT_STATUS.PAID;
+      amendmentNeedsExpert(current.reference as Record<string, unknown>);
     // A renewal is paid by the applicant at submission too (same fee as the
     // new application), so Approve sends it on to the Halal Expert.
     const isPaidRenewal =
       current.request_type === HALAL_REQUEST_TYPES.RENEWAL &&
       !!current.certificate_snapshot &&
       current.payment_status === PAYMENT_STATUS.PAID;
-    const skipsPayment = isPrepaidNew || isFreeAmendment || isPaidAmendment || isPaidRenewal;
+    const skipsPayment = isPrepaidNew || isFreeAmendment || isProductAmendment || isPaidRenewal;
     if (
       status === TRACKING_STATUS.APPROVE &&
       !isAddItem &&
@@ -249,10 +246,10 @@ export const create = async (req: Request, res: Response) => {
 
     // Only one Re-Audit per application: once it was requested (and paid, so
     // the record is back with the expert) the expert can't request another.
-    // A section F amendment's Re-Onsite Audit works the same way.
-    const isPaidReAudit =
+    // A section F amendment's Re-Onsite Audit is limited the same way.
+    const isReAuditAction =
       status === TRACKING_STATUS.RE_AUDIT || status === TRACKING_STATUS.AMENDMENT_RE_ONSITE_AUDIT;
-    if (isPaidReAudit && current.request_types === REQUEST_KINDS.RE_AUDIT_REQUEST) {
+    if (isReAuditAction && current.request_types === REQUEST_KINDS.RE_AUDIT_REQUEST) {
       return CommonUtil.fail(
         res,
         -1,
@@ -260,17 +257,7 @@ export const create = async (req: Request, res: Response) => {
       );
     }
 
-    // Both kinds of re-audit are charged by the company size on the record. A
-    // Re-Onsite Audit on a record without one costs half of its saved fee.
     const reAuditSize = companySizeOf(current.company_size);
-    const reOnsiteFee = reAuditSize ? REAUDIT_FEE_KHR[reAuditSize] : amendmentFeeKhr(current);
-    if (status === TRACKING_STATUS.AMENDMENT_RE_ONSITE_AUDIT && reOnsiteFee === null) {
-      return CommonUtil.fail(
-        res,
-        -1,
-        "This request has no company size, so the re-onsite audit fee cannot be set.",
-      );
-    }
 
     // A Re-Audit needs the company size to set its fee.
     if (status === TRACKING_STATUS.RE_AUDIT && !reAuditSize) {
@@ -483,21 +470,19 @@ export const create = async (req: Request, res: Response) => {
         // Stays with the Halal Expert: only the audit stage is logged. The
         // expert then submits the decision (no Pass / Fail).
         fromStatus = { $in: [APP_STATUS.EXPERT_REVIEW, APP_STATUS.DRAFT_AUDIT] };
-        update = { $set: { amendment_status: AMENDMENT_STATUS.ONSITE_AUDIT } };
+        // The audit needs its own inspection record.
+        update = {
+          $set: { amendment_status: AMENDMENT_STATUS.ONSITE_AUDIT, inspection_record: null },
+        };
         break;
       case TRACKING_STATUS.AMENDMENT_RE_ONSITE_AUDIT:
-        // The applicant pays the re-audit fee, then it returns
-        // to the expert to submit the decision.
+        // No fee: it stays with the Halal Expert for another audit.
         fromStatus = { $in: [APP_STATUS.EXPERT_REVIEW, APP_STATUS.DRAFT_AUDIT] };
         update = {
           $set: {
-            status: APP_STATUS.AWAITING_PAYMENT,
             request_types: REQUEST_KINDS.RE_AUDIT_REQUEST,
-            payment_amount: reOnsiteFee,
-            payment_currency: "KHR",
-            payment_status: PAYMENT_STATUS.UNPAID,
-            awaiting_payment_at: new Date(),
-            expert_review_status: null,
+            expert_review_status: EXPERT_REVIEW_STATUS.PENDING_REVIEW,
+            // A new audit needs a fresh inspection record.
             inspection_record: null,
             amendment_status: AMENDMENT_STATUS.RE_ONSITE_AUDIT,
           },
@@ -623,7 +608,7 @@ export const create = async (req: Request, res: Response) => {
     // it to a Halal Expert right away instead of leaving it unassigned. Done
     // after the Approve entry is logged so the history reads Approved, then
     // Assigned (not the other way round).
-    if (status === TRACKING_STATUS.APPROVE && (isPrepaidNew || isPaidAmendment || isPaidRenewal)) {
+    if (status === TRACKING_STATUS.APPROVE && (isPrepaidNew || isProductAmendment || isPaidRenewal)) {
       const assigned = await autoAssignHalalExpert(data._id as Types.ObjectId);
       if (assigned) data.user = assigned;
     }

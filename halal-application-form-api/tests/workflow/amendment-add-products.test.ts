@@ -93,20 +93,6 @@ describe("section 6 amendment: add new products only", () => {
     expect((await submit()).body.status).toBe(-1);
   });
 
-  it("prices the amendment from the saved certification fee, not the last payment", async () => {
-    // The new application cost 600,000; a Re-Audit later overwrote payment_amount.
-    await RequestModel.updateOne(
-      { _id: certificate._id },
-      { $set: { certification_fee_khr: 600000, payment_amount: 250000 } },
-    );
-    expect(
-      (await startAmendment([{ name: "Yogurt", brand: "Test Brand", name_en: "Yogurt", food_category: dairy }])).body
-        .status,
-    ).toBe(1);
-    expect((await submit()).body.status).toBe(1);
-    expect((await reload()).payment_amount).toBe(300000);
-  });
-
   it("adds the new product to the certificate's list and lists it in Annex 2", async () => {
     const created = await startAmendment([
       {
@@ -119,16 +105,8 @@ describe("section 6 amendment: add new products only", () => {
     ]);
     expect(created.body.status).toBe(1);
     expect((await submit()).body.status).toBe(1);
-    const waiting = await reload();
-    expect(waiting.status).toBe(APP_STATUS.AWAITING_PAYMENT);
-    // Half of the small-business new-application fee (1,000,000), whatever the
-    // record's last payment was.
-    expect(waiting.payment_amount).toBe(500000);
-
-    const paid = await request(app)
-      .post(`/v1/requests/${certificate._id}/confirm-payment`)
-      .set(bearer(applicant.token));
-    expect(paid.body.status).toBe(1);
+    // Nothing to pay before the reviewer and the Halal Expert.
+    expect((await reload()).status).toBe(APP_STATUS.REQUEST);
     expect((await act(admin.token, "APPROVE", {})).body.status).toBe(1);
 
     const file = await FileModel.create({
@@ -142,13 +120,6 @@ describe("section 6 amendment: add new products only", () => {
       attachments: [String(file._id)],
     });
     expect(decided.body.status).toBe(1);
-
-    // 100,000 for the certificate and 50,000 for the one added product.
-    expect((await reload()).payment_amount).toBe(150000);
-    const feePaid = await request(app)
-      .post(`/v1/requests/${certificate._id}/confirm-payment`)
-      .set(bearer(applicant.token));
-    expect(feePaid.body.status).toBe(1);
 
     const approved = await reload();
     expect(approved.status).toBe(APP_STATUS.APPROVED);

@@ -95,6 +95,9 @@ const CERT_BASE_FEE_KHR = 0;
 const REQUEST_SERVICE_FEE_KHR = 60000;
 // The official public service fee table (in public/).
 const SERVICE_FEE_IMAGE = "/HALAL-FEE%20-%20V2-02.jpg";
+// The sidebar's colours.
+const SERVICE_FEE_BUTTON =
+  "inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-blue-900 via-blue-800 to-blue-700 px-3 py-1.5 text-sm font-medium text-white shadow-sm transition hover:brightness-110";
 const COMPANY_SIZE_FEE_KHR: Record<CompanySize, number> = {
   SMALL_BUSINESS: 1000000,
   MEDIUM_BUSINESS: 1500000,
@@ -309,11 +312,13 @@ export default function HalalCertForm({
   // actually submitted (see handleConfirmPayment).
   const [payDialogOpen, setPayDialogOpen] = useState(false);
   const [payingRequestId, setPayingRequestId] = useState<string | null>(null);
-  // Section F amendment: the fee the API set on submit (half the new-application fee).
-  const [amendFee, setAmendFee] = useState<number | null>(null);
+  // Renewal: the fee the API set on submit.
+  const [renewalFee, setRenewalFee] = useState<number | null>(null);
   // Pressing Submit opens the agreement; the request is only sent once the
   // applicant accepts it (agreedRef feeds decl_accepted into the saved request).
   const [agreementOpen, setAgreementOpen] = useState(false);
+  // Shown after the agreement of a product amendment: nothing to pay.
+  const [noPaymentOpen, setNoPaymentOpen] = useState(false);
   const agreedRef = useRef(false);
   // Section 6: a product row only shows the "needs a name" error once the
   // applicant has left its name boxes, or tried to submit.
@@ -1184,10 +1189,22 @@ export default function HalalCertForm({
     setAgreementOpen(true);
   };
 
-  // The applicant accepted the agreement: send the request (or go to payment).
+  // The applicant accepted the agreement. A product amendment is free, so it
+  // says so and lets the applicant go back or submit.
+  const handleAgree = () => {
+    if (requestType === HALAL_REQUEST_TYPES.AMENDMENT && section === "F") {
+      setAgreementOpen(false);
+      setNoPaymentOpen(true);
+      return;
+    }
+    void submitAfterAgreement();
+  };
+
+  // Send the request (or go to payment).
   const submitAfterAgreement = async () => {
     agreedRef.current = true;
     setAgreementOpen(false);
+    setNoPaymentOpen(false);
     setIsSubmitting(true);
     try {
       const draftResult = await apiFetch<{ _id: string }>("/v1/requests/draft", {
@@ -1212,10 +1229,10 @@ export default function HalalCertForm({
         `/v1/requests/${requestId}/submit`,
         { method: "POST" },
       );
-      // A section F amendment is paid first: pop the QR up right away.
+      // A renewal is paid first: pop the QR up right away.
       const fee = (submitted as ApiEnvelope<{ payment_amount?: number }>).data?.payment_amount;
       if (fee && fee > 0) {
-        setAmendFee(fee);
+        setRenewalFee(fee);
         setPayingRequestId(requestId);
         setPayDialogOpen(true);
         return;
@@ -1233,8 +1250,8 @@ export default function HalalCertForm({
     }
   };
 
-  // Amendment fee paid from the dialog: confirm it, then open the request.
-  const handleConfirmAmendmentPayment = async () => {
+  // Renewal fee paid from the dialog: confirm it, then open the request.
+  const handleConfirmRenewalPayment = async () => {
     if (!payingRequestId) return;
     setIsSubmitting(true);
     try {
@@ -1252,7 +1269,7 @@ export default function HalalCertForm({
   };
 
   const handleConfirmPayment = async () => {
-    if (amendFee) return handleConfirmAmendmentPayment();
+    if (renewalFee) return handleConfirmRenewalPayment();
     if (!payingRequestId || !companySize) return;
     setIsSubmitting(true);
     try {
@@ -1272,16 +1289,16 @@ export default function HalalCertForm({
     }
   };
 
-  // The amount in the payment dialog: the amendment fee, else the chosen tier.
+  // The amount in the payment dialog: the renewal fee, else the chosen tier.
   const payAmount =
-    amendFee ??
+    renewalFee ??
     (companySize ? newApplicationTotalKhr(companySize) : 0);
-  // An amendment is already submitted (waiting for payment), so closing the
+  // A renewal is already submitted (waiting for payment), so closing the
   // dialog opens the request, where the QR is shown again.
   const closePayDialog = async () => {
     setPayDialogOpen(false);
-    if (amendFee && payingRequestId) {
-      // Backing out of a renewal/amendment fee: it returns to a draft, so
+    if (renewalFee && payingRequestId) {
+      // Backing out of a renewal fee: it returns to a draft, so
       // nothing is left waiting for payment.
       try {
         await apiFetch(`/v1/requests/${payingRequestId}/cancel-payment`, { method: "POST" });
@@ -2421,16 +2438,28 @@ export default function HalalCertForm({
           >
             <ArrowLeft className="h-3.5 w-3.5" /> {t("backToList")}
           </button>
-          {!awaitingCertificate && (
-            <button
-              type="button"
-              onClick={() => void handleAutoFill()}
-              className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-medium text-blue-600 hover:bg-blue-100 transition-colors"
-            >
-              <Sparkles className="h-3.5 w-3.5" />
-              {locale === "km" ? "បំពេញទិន្នន័យសាកល្បងស្វ័យប្រវត្តិ" : "Auto-fill fake data"}
-            </button>
-          )}
+          <div className="flex flex-wrap items-center gap-2">
+            {requestType === HALAL_REQUEST_TYPES.RENEWAL && (
+              <button
+                type="button"
+                onClick={() => setFeeTableOpen(true)}
+                className={SERVICE_FEE_BUTTON}
+              >
+                <Receipt className="h-4 w-4" />
+                {t("serviceFeeButton")}
+              </button>
+            )}
+            {!awaitingCertificate && (
+              <button
+                type="button"
+                onClick={() => void handleAutoFill()}
+                className="inline-flex items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-medium text-blue-600 hover:bg-blue-100 transition-colors"
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                {locale === "km" ? "បំពេញទិន្នន័យសាកល្បងស្វ័យប្រវត្តិ" : "Auto-fill fake data"}
+              </button>
+            )}
+          </div>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
           <h1 className="text-lg font-semibold text-slate-800">
@@ -2568,8 +2597,7 @@ export default function HalalCertForm({
                       <button
                         type="button"
                         onClick={() => setFeeTableOpen(true)}
-                        // The sidebar's colours.
-                        className="ml-auto inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-blue-900 via-blue-800 to-blue-700 px-3 py-1.5 text-sm font-medium text-white shadow-sm transition hover:brightness-110"
+                        className={cn("ml-auto", SERVICE_FEE_BUTTON)}
                       >
                         <Receipt className="h-4 w-4" />
                         {t("serviceFeeButton")}
@@ -2783,10 +2811,10 @@ export default function HalalCertForm({
         validityYears={getField("F", "tb_business_type") === "Slaughterhouse" ? 1 : 2}
         companyName={getField("B", "ci_company_name")}
         onClose={() => setAgreementOpen(false)}
-        onAgree={() => void submitAfterAgreement()}
+        onAgree={handleAgree}
       />
 
-      {payDialogOpen && (companySize || amendFee) && (
+      {payDialogOpen && (companySize || renewalFee) && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
           onClick={() => !isSubmitting && void closePayDialog()}
@@ -2798,26 +2826,22 @@ export default function HalalCertForm({
             onClick={(e) => e.stopPropagation()}
           >
             <h2 className="text-base font-semibold text-slate-900">
-              {amendFee
-                ? requestType === HALAL_REQUEST_TYPES.RENEWAL
-                  ? locale === "km"
-                    ? "ទូទាត់ថ្លៃសេវាបន្តសុពលភាព"
-                    : "Pay the renewal fee"
-                  : locale === "km"
-                    ? "ទូទាត់ថ្លៃសេវាកែប្រែ"
-                    : "Pay the amendment fee"
+              {renewalFee
+                ? locale === "km"
+                  ? "ទូទាត់ថ្លៃសេវាបន្តសុពលភាព"
+                  : "Pay the renewal fee"
                 : t("payTitle")}
             </h2>
             <div className="mt-4 flex flex-col items-center gap-3">
               <PaymentQr />
               <p className="text-2xl font-bold text-slate-900">{payAmount.toLocaleString()}៛</p>
-              {amendFee && requestType === HALAL_REQUEST_TYPES.RENEWAL && (
+              {renewalFee && (
                 <p className="text-xs text-slate-600">
-                  {(amendFee - REQUEST_SERVICE_FEE_KHR).toLocaleString()}៛ +{" "}
+                  {(renewalFee - REQUEST_SERVICE_FEE_KHR).toLocaleString()}៛ +{" "}
                   {t("requestServiceFee")} {REQUEST_SERVICE_FEE_KHR.toLocaleString()}៛
                 </p>
               )}
-              {!amendFee && companySize && (
+              {!renewalFee && companySize && (
                 <p className="text-center text-xs text-slate-500">{t("paidNonRefundable")}</p>
               )}
             </div>
@@ -2852,6 +2876,34 @@ export default function HalalCertForm({
       {imagePickerUi}
 
       {/* Document file preview modal */}
+      {noPaymentOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div
+            role="dialog"
+            aria-modal="true"
+            className="w-full max-w-sm space-y-4 rounded-xl bg-white p-6 text-center shadow-xl"
+          >
+            <h2 className="text-base font-semibold text-slate-900">{t("noPaymentTitle")}</h2>
+            <p className="text-sm text-slate-600">{t("noPaymentBody")}</p>
+            <div className="flex justify-center gap-2">
+              <button
+                type="button"
+                onClick={() => setNoPaymentOpen(false)}
+                className="rounded-lg border border-slate-300 px-5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+              >
+                {t("noPaymentBack")}
+              </button>
+              <button
+                type="button"
+                onClick={() => void submitAfterAgreement()}
+                className="rounded-lg bg-blue-600 px-5 py-2 text-sm font-medium text-white hover:bg-blue-700"
+              >
+                {t("noPaymentSubmit")}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       {feeTableOpen && (
         <FilePreviewModal
           url={SERVICE_FEE_IMAGE}

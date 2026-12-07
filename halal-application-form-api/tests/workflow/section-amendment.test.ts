@@ -1,9 +1,7 @@
 import request from "supertest";
 import { beforeEach, describe, expect, it } from "vitest";
 import app from "../../src/app";
-import { runAutoRejectUnpaidJob } from "../../src/jobs/auto-reject-unpaid";
 import FileModel from "../../src/models/file.model";
-import RequestTrackingModel from "../../src/models/request-tracking.model";
 import RequestModel from "../../src/models/request.model";
 import { APP_STATUS, CERT_APPROVAL_STATUS, ROLES } from "../../src/utils/constants";
 import { useDatabase } from "../helpers/db";
@@ -114,7 +112,7 @@ describe("section amendment", () => {
     expect((await submit()).body.status).toBe(1);
     expect((await act(admin.token, "APPROVE", {})).body.status).toBe(1);
   };
-  // Section F: paid, then reviewed by the Halal Expert.
+  // Section F: no payment first; the reviewer's Approve sends it to the Halal Expert.
   const toExpertReview = async () => {
     const products = JSON.stringify([
       { type: "Rice", products: [{ name: "Rice B", brand: "Test Brand", food_category: rice }] },
@@ -129,22 +127,14 @@ describe("section amendment", () => {
       ).body.status,
     ).toBe(1);
     expect((await submit()).body.status).toBe(1);
-    const paid = await request(app)
-      .post(`/v1/requests/${certificate._id}/confirm-payment`)
-      .set(bearer(applicant.token));
-    expect(paid.body.status).toBe(1);
     expect((await act(admin.token, "APPROVE", {})).body.status).toBe(1);
   };
-  // After the expert's approval the applicant pays the per-product fee.
-  const payCertificateFee = async () => {
-    const waiting = (await RequestModel.findById(certificate._id).lean())!;
-    expect(waiting.status).toBe(APP_STATUS.AWAITING_PAYMENT);
-    // The certificate fee, plus only the added product (Rice B).
-    expect(waiting.payment_amount).toBe(150000);
-    const paid = await request(app)
-      .post(`/v1/requests/${certificate._id}/confirm-payment`)
-      .set(bearer(applicant.token));
-    expect(paid.body.status).toBe(1);
+  // The expert's approval ends the amendment: nothing is charged.
+  const expectNoFee = async () => {
+    const record = (await RequestModel.findById(certificate._id).lean())!;
+    expect(record.status).toBe(APP_STATUS.APPROVED);
+    expect(record.certificate_fee).toBeFalsy();
+    expect(record.payment_amount).toBeFalsy();
   };
   const reload = async () => (await RequestModel.findById(certificate._id).lean())!;
 
@@ -168,7 +158,7 @@ describe("section amendment", () => {
     expect(record.certificate_approval?.status).toBe(CERT_APPROVAL_STATUS.APPROVED);
   });
 
-  it("makes the applicant pay half the new-application fee for section F before the reviewer sees it", async () => {
+  it("asks for no payment on a section F amendment before the reviewer and the Halal Expert", async () => {
     const products = JSON.stringify([
       { type: "Rice", products: [{ name: "Rice B", brand: "Test Brand", food_category: rice }] },
     ]);
@@ -178,28 +168,19 @@ describe("section amendment", () => {
       tb_business_data: products,
     });
     expect(started.body.status).toBe(1);
-    expect((await submit()).body.status).toBe(1);
-
-    // Small: the new application costs 1,000,000 KHR, so the amendment costs half.
-    const waiting = await reload();
-    expect(waiting.status).toBe(APP_STATUS.AWAITING_PAYMENT);
-    expect(waiting.payment_amount).toBe(500000);
-    // Not reviewable until paid.
-    expect((await act(admin.token, "APPROVE", {})).body.status).toBe(-1);
-
-    const paid = await request(app)
-      .post(`/v1/requests/${certificate._id}/confirm-payment`)
-      .set(bearer(applicant.token));
-    expect(paid.body.status).toBe(1);
+    const submitted = await submit();
+    expect(submitted.body.status).toBe(1);
+    // No fee comes back for the applicant to pay, and the reviewer sees it at once.
+    expect(submitted.body.data.payment_amount).toBeUndefined();
     expect((await reload()).status).toBe(APP_STATUS.REQUEST);
 
-    // Admin's Approve sends the paid amendment to the Halal Expert.
+    // Admin's Approve sends the amendment to the Halal Expert.
     expect((await act(admin.token, "APPROVE", {})).body.status).toBe(1);
     const reviewed = await reload();
     expect(reviewed.status).toBe(APP_STATUS.EXPERT_REVIEW);
     expect(String(reviewed.user)).toBe(String(expert.user._id));
     expect((await decide("EXPERT_APPROVE")).body.status).toBe(1);
-    await payCertificateFee();
+    await expectNoFee();
     // The certificate keeps the product list it had; Rice B is only in Annex 2.
     const after = JSON.parse(
       String(((await reload()).reference as Record<string, unknown>).tb_business_data),
@@ -237,7 +218,7 @@ describe("section amendment", () => {
     expect((await reload()).status).toBe(APP_STATUS.EXPERT_REVIEW);
 
     expect((await decide("EXPERT_APPROVE")).body.status).toBe(1);
-    await payCertificateFee();
+    await expectNoFee();
     expect((await reload()).status).toBe(APP_STATUS.APPROVED);
   });
 
@@ -260,7 +241,7 @@ describe("section amendment", () => {
     expect((await decide("AMENDMENT_FAIL_ONSITE_AUDIT")).body.status).toBe(-1);
 
     expect((await decide("AMENDMENT_PASS_ONSITE_AUDIT")).body.status).toBe(1);
-    await payCertificateFee();
+    await expectNoFee();
     const record = await reload();
     expect(record.status).toBe(APP_STATUS.APPROVED);
     expect(record.amendment_status).toBe("AMENDMENT_PASS_ONSITE_AUDIT");
@@ -270,60 +251,40 @@ describe("section amendment", () => {
     ]);
   });
 
-  it("Re-Onsite Audit costs the re-audit fee, then Submit Decision goes to Oknha and Cabinet", async () => {
+  it("asks for a new inspection record, not the one from an earlier audit", async () => {
+    const old = { remark: "Earlier audit", attachments: [] };
+    await RequestModel.updateOne({ _id: certificate._id }, { $set: { inspection_record: old } });
+
+    await toExpertReview();
+    expect((await reload()).inspection_record).toBeNull();
+
+    await RequestModel.updateOne({ _id: certificate._id }, { $set: { inspection_record: old } });
+    expect((await decide("AMENDMENT_ONSITE_AUDIT")).body.status).toBe(1);
+    expect((await reload()).inspection_record).toBeNull();
+
+    // Rejecting puts the certificate's own record back.
+    expect((await decide("REJECT")).body.status).toBe(1);
+    expect((await reload()).status).toBe(APP_STATUS.APPROVED);
+    expect((await reload()).inspection_record).toMatchObject({ remark: "Earlier audit" });
+  });
+
+  it("Re-Onsite Audit is free and stays with the expert, only once", async () => {
     await toExpertReview();
     expect((await decide("AMENDMENT_ONSITE_AUDIT")).body.status).toBe(1);
 
     expect((await decide("AMENDMENT_RE_ONSITE_AUDIT")).body.status).toBe(1);
     let record = await reload();
-    expect(record.status).toBe(APP_STATUS.AWAITING_PAYMENT);
-    // Small business re-audit fee.
-    expect(record.payment_amount).toBe(500000);
-
-    const paid = await request(app)
-      .post(`/v1/requests/${certificate._id}/confirm-payment`)
-      .set(bearer(applicant.token));
-    expect(paid.body.status).toBe(1);
-    record = await reload();
     expect(record.status).toBe(APP_STATUS.EXPERT_REVIEW);
-    expect(record.amendment_status).toBe("AMENDMENT_ONSITE_AUDIT");
+    expect(record.payment_amount).toBeFalsy();
+    expect(record.amendment_status).toBe("AMENDMENT_RE_ONSITE_AUDIT");
     // Only one re-onsite audit.
     expect((await decide("AMENDMENT_RE_ONSITE_AUDIT")).body.status).toBe(-1);
     expect((await decide("RE_AUDIT")).body.status).toBe(-1);
 
     expect((await decide("AMENDMENT_PASS_ONSITE_AUDIT")).body.status).toBe(1);
-    await payCertificateFee();
+    await expectNoFee();
     record = await reload();
-    expect(record.status).toBe(APP_STATUS.APPROVED);
     expect(record.certificate_approval?.status).toBe(CERT_APPROVAL_STATUS.PENDING_OKNHA);
-  });
-
-  it("auto-rejects an unpaid Re-Onsite Audit after 7 days and restores the certificate", async () => {
-    await toExpertReview();
-    expect((await decide("AMENDMENT_ONSITE_AUDIT")).body.status).toBe(1);
-    expect((await decide("AMENDMENT_RE_ONSITE_AUDIT")).body.status).toBe(1);
-
-    // Within 7 days: still waiting.
-    await RequestModel.updateOne(
-      { _id: certificate._id },
-      { $set: { awaiting_payment_at: new Date(Date.now() - 6 * 24 * 3600 * 1000) } },
-    );
-    await runAutoRejectUnpaidJob();
-    expect((await reload()).status).toBe(APP_STATUS.AWAITING_PAYMENT);
-
-    await RequestModel.updateOne(
-      { _id: certificate._id },
-      { $set: { awaiting_payment_at: new Date(Date.now() - 8 * 24 * 3600 * 1000) } },
-    );
-    await runAutoRejectUnpaidJob();
-    const record = await reload();
-    expect(record.status).toBe(APP_STATUS.APPROVED);
-    expect(record.reference).toEqual(certificateReference);
-    expect(record.certificate_approval?.status).toBe(CERT_APPROVAL_STATUS.APPROVED);
-    const logged = await RequestTrackingModel.find({ ref_id: certificate._id }).lean();
-    expect(logged.at(-1)?.description).toMatch(
-      /certification fee not paid within 7 day\(s\) of approval/,
-    );
   });
 
   it("rejects the amendment when every product is crossed (X), after an on-site audit too", async () => {
@@ -340,7 +301,7 @@ describe("section amendment", () => {
     await toExpertReview();
     expect((await decide("AMENDMENT_ONSITE_AUDIT")).body.status).toBe(1);
     expect((await decide("AMENDMENT_PASS_ONSITE_AUDIT")).body.status).toBe(1);
-    await payCertificateFee();
+    await expectNoFee();
     const annex = () =>
       request(app)
         .get(`/v1/requests/${certificate._id}/amendment-annex`)

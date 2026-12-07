@@ -280,8 +280,8 @@ export default function ApplicationDetail({
 
   // The Halal certificate PDF (GET /v1/requests/:id/certificate) — available
   // once the request, the Oknha Expert and the Cabinet have all approved it.
-  const fetchCertificate = async (part?: "certificate" | "annex") => {
-    const blob = await apiDownload(`/v1/requests/${id}/certificate${part ? `?part=${part}` : ""}`);
+  const fetchCertificate = async (path = `/v1/requests/${id}/certificate`) => {
+    const blob = await apiDownload(path);
     // The API answers refusals with a JSON body, the real file with
     // something else (not "application/pdf" — a download manager on the
     // user's machine can intercept that MIME type before this fetch() even
@@ -318,6 +318,29 @@ export default function ApplicationDetail({
     setDownloadingCert("download");
     try {
       saveFile(await fetchCertificate(), `halal-certificate-${request?.single_id ?? id}.pdf`);
+    } catch (e) {
+      certificateError(e);
+    } finally {
+      setDownloadingCert(null);
+    }
+  };
+
+  // While the Oknha Expert and Cabinet sign an approved change, the certificate
+  // it replaced can still be downloaded.
+  const previousIndex =
+    request?.status === "APPROVED" && !certificateApproved
+      ? (request.change_history ?? []).reduce(
+          (last, h, i) => (h.outcome === "APPROVED" && h.previous_reference ? i : last),
+          -1,
+        )
+      : -1;
+  const handleDownloadPrevious = async () => {
+    setDownloadingCert("download");
+    try {
+      saveFile(
+        await fetchCertificate(`/v1/requests/${id}/certificate/previous/${previousIndex}`),
+        `previous-halal-certificate-${request?.single_id ?? id}.pdf`,
+      );
     } catch (e) {
       certificateError(e);
     } finally {
@@ -390,7 +413,7 @@ export default function ApplicationDetail({
     (NonNullable<RequestDoc["change_history"]>[number] & { no?: number }) | null
   >(null);
 
-  // A renewal/amendment fee can be cancelled instead of paid: the request goes
+  // A renewal fee can be cancelled instead of paid: the request goes
   // back to a draft.
   const handleCancelPayment = async () => {
     setPaying(true);
@@ -962,7 +985,7 @@ export default function ApplicationDetail({
                   </p>
                 </div>
               </div>
-              {certificateApproved && (
+              {(certificateApproved || previousIndex >= 0) && (
                 <div className="flex flex-wrap items-center gap-2">
                   {/* The Halal Cambodia logo, to put on the approved products. */}
                   <a
@@ -975,7 +998,11 @@ export default function ApplicationDetail({
                   </a>
                   <button
                     type="button"
-                    onClick={() => void handleDownloadCertificate()}
+                    onClick={() =>
+                      void (certificateApproved
+                        ? handleDownloadCertificate()
+                        : handleDownloadPrevious())
+                    }
                     disabled={downloadingCert !== null}
                     className="inline-flex items-center gap-1.5 rounded-lg bg-green-600 px-4 py-2 text-sm font-medium text-white hover:bg-green-700 disabled:cursor-default disabled:opacity-60 transition-colors"
                   >
@@ -984,9 +1011,13 @@ export default function ApplicationDetail({
                       ? locale === "km"
                         ? "កំពុងរៀបចំ..."
                         : "Preparing..."
-                      : locale === "km"
-                        ? "ទាញយកវិញ្ញាបនបត្រ"
-                        : "Download Certificate"}
+                      : !certificateApproved
+                        ? locale === "km"
+                          ? "ទាញយកវិញ្ញាបនបត្រមុន"
+                          : "Download Previous Certificate"
+                        : locale === "km"
+                          ? "ទាញយកវិញ្ញាបនបត្រ"
+                          : "Download Certificate"}
                   </button>
                   <button
                     type="button"
@@ -1102,15 +1133,15 @@ export default function ApplicationDetail({
                   {request.certificate_snapshot &&
                     !certificateFeeDue &&
                     request.request_types !== "RE_AUDIT_REQUEST" && (
-                    <button
-                      type="button"
-                      onClick={() => void handleCancelPayment()}
-                      disabled={paying}
-                      className="mt-3 ml-2 inline-flex items-center gap-1.5 rounded-lg border border-amber-400 px-4 py-2 text-xs font-medium text-amber-800 hover:bg-amber-100 disabled:opacity-60 disabled:cursor-default transition-colors"
-                    >
-                      {locale === "km" ? "បោះបង់ការទូទាត់" : "Cancel payment"}
-                    </button>
-                  )}
+                      <button
+                        type="button"
+                        onClick={() => void handleCancelPayment()}
+                        disabled={paying}
+                        className="mt-3 ml-2 inline-flex items-center gap-1.5 rounded-lg border border-amber-400 px-4 py-2 text-xs font-medium text-amber-800 hover:bg-amber-100 disabled:opacity-60 disabled:cursor-default transition-colors"
+                      >
+                        {locale === "km" ? "បោះបង់ការទូទាត់" : "Cancel payment"}
+                      </button>
+                    )}
                 </div>
               </div>
             </div>
@@ -1808,15 +1839,11 @@ export default function ApplicationDetail({
                       const action = String(entry.status || "").toUpperCase();
                       // "Payment Pending" only when a payment step follows the
                       // approval; a new cert paid at submission, and an
-                      // add-item request has no fee.
+                      // add-item request or an amendment has no fee.
                       const approveHasNoPayment =
                         action === "APPROVE" &&
                         (request.request_type === "ADD_ITEM_HALAL" ||
-                          // Amending any section but F is free.
-                          (request.request_type === HALAL_REQUEST_TYPES.AMENDMENT &&
-                            !!request.certificate_snapshot &&
-                            isAmendSection(amendSection) &&
-                            amendSection !== "F") ||
+                          request.request_type === HALAL_REQUEST_TYPES.AMENDMENT ||
                           (request.request_type === "NEW_HALAL_CERT" &&
                             !baseTimeline.some(
                               (t) => String(t.status || "").toUpperCase() === "CONFIRM_PAYMENT",
@@ -1976,7 +2003,9 @@ export default function ApplicationDetail({
         open={agreementOpen}
         mode="view"
         validityYears={reference.tb_business_type === "Slaughterhouse" ? 1 : 2}
-        startDate={certificateIssuedAt}
+        startDate={
+          certificateIssuedAt ?? request.change_history?.[previousIndex]?.previous_issued_at ?? null
+        }
         companyName={request.name_kh || request.name_en}
         certificateNo={request.cert_id}
         onClose={() => setAgreementOpen(false)}

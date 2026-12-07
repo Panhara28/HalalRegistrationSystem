@@ -36,8 +36,6 @@ import {
   REF_KEYS,
   amendSectionOf,
   requestKindFor,
-  amendmentNeedsPayment,
-  amendmentFeeKhr,
   renewalFeeKhr,
   carryOverCategories,
   productsAddedByAmendments,
@@ -330,27 +328,17 @@ export const submit = async (req: Request, res: Response) => {
     }
 
     const isResubmit = existing.status === APP_STATUS.RETURNED;
-    // A section F amendment is paid before the reviewer sees it: the first
-    // submission waits in AWAITING_PAYMENT, and confirmPayment then puts it in
-    // the review queue.
-    // A renewal is paid first too, at the same fee as the certificate's new
-    // application, before the reviewer sees it.
+    // A renewal is paid first, before the reviewer sees it: the first submission
+    // waits in AWAITING_PAYMENT, and confirmPayment then puts it in the review
+    // queue. An amendment pays nothing.
     const isRenewal = existing.request_type === HALAL_REQUEST_TYPES.RENEWAL;
-    const payFirst =
-      !isResubmit &&
-      ((existing.request_type === HALAL_REQUEST_TYPES.AMENDMENT &&
-        amendmentNeedsPayment(reference)) ||
-        (isRenewal && !!existing.certificate_snapshot));
-    const amendmentFee = payFirst
-      ? isRenewal
-        ? renewalFeeKhr(existing)
-        : amendmentFeeKhr(existing)
-      : null;
+    const payFirst = !isResubmit && isRenewal && !!existing.certificate_snapshot;
+    const amendmentFee = payFirst ? renewalFeeKhr(existing) : null;
     if (payFirst && amendmentFee === null) {
       return CommonUtil.fail(
         res,
         -1,
-        `This certificate has no company size, so the ${isRenewal ? "renewal" : "amendment"} fee cannot be set.`,
+        "This certificate has no company size, so the renewal fee cannot be set.",
       );
     }
     const intakeDept = isResubmit
@@ -655,12 +643,9 @@ export const confirmPayment = async (req: Request, res: Response) => {
     }
     // A paid re-audit fee sends the record back to the Halal Expert who asked.
     const isReAudit = pending?.request_types === REQUEST_KINDS.RE_AUDIT_REQUEST;
-    // A paid amendment goes on to the Halal Expert (Pass / Fail / Re-Audit),
-    // then the Oknha Expert and Cabinet. Everything else is APPROVED straight
-    // away.
     const toExpert = isReAudit;
-    // A paid amendment (section F) now goes to the reviewer; only after their
-    // Approve does it reach the Halal Expert.
+    // A renewal paid at submission goes to the reviewer. (Amendments are free;
+    // the amendment checks here only settle records left from the old fees.)
     const toReview =
       !isReAudit &&
       (pending?.request_type === HALAL_REQUEST_TYPES.AMENDMENT ||
@@ -1150,7 +1135,7 @@ export const updateBusinessData = async (req: Request, res: Response) => {
   }
 };
 
-// A renewal / section F amendment is paid when it's submitted. The applicant
+// A renewal is paid when it's submitted. The applicant
 // can back out instead of paying: the request returns to a draft (nothing
 // waiting in the review queue, no payment deadline running) and they can
 // edit or discard it, or submit it again later.

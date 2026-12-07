@@ -1872,17 +1872,16 @@ export default function RecordDetail({ kind, id }: { kind: Kind; id: string }) {
   // A new halal cert application now pays its fee up front when the
   // applicant submits — the reviewer no longer picks a tier at Approve.
   const isPrepaidNewCert = record?.request_type === "NEW_HALAL_CERT";
-  // Amending any section but F (type of business and products) is free —
-  // same rule as the API's amendmentNeedsPayment.
+  // Amending any section but F (type of business and products) ends at Approve —
+  // same rule as the API's amendmentNeedsExpert.
   const amendedSection = record?.reference?.[REF_KEYS.amendSection];
   const isFreeAmendment =
     record?.request_type === HALAL_REQUEST_TYPES.AMENDMENT &&
     !!record?.certificate_snapshot &&
     isAmendSection(amendedSection) &&
     amendedSection !== "F";
-  // A section F amendment pays 50% of the certificate's new-application fee,
-  // which the API works out from the certificate itself.
-  const isHalfFeeAmendment =
+  // Amendments are free, so Approve never asks for a company size.
+  const isAmendmentChange =
     record?.request_type === HALAL_REQUEST_TYPES.AMENDMENT && !!record?.certificate_snapshot;
   // A section F amendment reaches the Halal Expert with just two choices:
   // Approve the certificate change, or send for an on-site audit (the
@@ -1898,7 +1897,7 @@ export default function RecordDetail({ kind, id }: { kind: Kind; id: string }) {
   const isRenewalChange =
     record?.request_type === HALAL_REQUEST_TYPES.RENEWAL && !!record?.certificate_snapshot;
   const skipFeeTierPicker =
-    isAddItem || isPrepaidNewCert || isFreeAmendment || isHalfFeeAmendment || isRenewalChange;
+    isAddItem || isPrepaidNewCert || isAmendmentChange || isRenewalChange;
   // Applicant's pending "Request add item" — admin accepts to merge it in,
   // or declines it (Return: applicant can submit a new one; Reject: final).
   const [acceptingAddItem, setAcceptingAddItem] = useState(false);
@@ -2102,6 +2101,9 @@ export default function RecordDetail({ kind, id }: { kind: Kind; id: string }) {
       const decision = expertDecision;
       closeExpertDecision();
       if (isFailDecision(decision)) router.push(`/${kind}`);
+      // An on-site audit starts with its inspection record.
+      else if (decision === "AMENDMENT_ONSITE_AUDIT" || decision === "AMENDMENT_RE_ONSITE_AUDIT")
+        setActiveTab("inspection");
       else setActiveTab(isPassDecision(decision) ? "info" : "timeline");
     } catch (e) {
       setDecisionError(e instanceof Error ? e.message : "Could not complete this.");
@@ -3867,7 +3869,7 @@ export default function RecordDetail({ kind, id }: { kind: Kind; id: string }) {
                       const approveHasNoPayment =
                         action === "APPROVE" &&
                         (record?.request_type === "ADD_ITEM_HALAL" ||
-                          isFreeAmendment ||
+                          record?.request_type === HALAL_REQUEST_TYPES.AMENDMENT ||
                           (record?.request_type === "NEW_HALAL_CERT" &&
                             !trackingRows.some(
                               (t: any) =>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { COMPANY_SIZES, COMPANY_SIZE_FEE_KHR, REAUDIT_FEE_KHR } from "../../src/utils/constants";
-import { amendmentFeeKhr, renewalFeeKhr } from "../../src/utils/halal-cert";
+import { renewalFeeKhr } from "../../src/utils/halal-cert";
 
 describe("company sizes", () => {
   it("are Small, Medium and Large, with their fees", () => {
@@ -23,9 +23,8 @@ describe("company sizes", () => {
     );
   });
 
-  it("count an old Micro record as Small, keeping half its saved fee for an amendment", () => {
+  it("count an old Micro record as Small, for a renewal", () => {
     const record = { company_size: "MICRO_BUSINESS", certification_fee_khr: 200000 };
     expect(renewalFeeKhr(record)).toBe(1060000);
-    expect(amendmentFeeKhr(record)).toBe(100000);
   });
 });

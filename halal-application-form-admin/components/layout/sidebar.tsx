@@ -30,6 +30,7 @@ import {
   BarChart3,
   BookOpenText,
   ChevronDown,
+  FilePen,
   FilePlus2,
   RefreshCw,
   Hourglass,
@@ -116,15 +117,13 @@ function buildMenuData(locale: "en" | "km"): MenuSection[] {
               newCountType: "RENEWAL_REQUEST",
               icon: RefreshCw,
             },
-            // Amendment is hidden from the menu for now; its list still works.
-            // To show it again, import the FilePen icon too.
-            // {
-            //   id: "requests-amendment",
-            //   label: locale === "km" ? "បញ្ជីពាក្យស្នើសុំកែប្រែ" : "Amendment Application List",
-            //   href: "/requests?request_types=AMENDMENT_REQUEST",
-            //   newCountType: "AMENDMENT_REQUEST",
-            //   icon: FilePen,
-            // },
+            {
+              id: "requests-amendment",
+              label: locale === "km" ? "បញ្ជីពាក្យស្នើសុំកែប្រែ" : "Amendment Application List",
+              href: "/requests?request_types=AMENDMENT_REQUEST",
+              newCountType: "AMENDMENT_REQUEST",
+              icon: FilePen,
+            },
           ],
           // Halal Expert needs this to see/act on requests assigned to
           // them at the EXPERT_REVIEW stage (payment-triggered expert

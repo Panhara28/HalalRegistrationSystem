@@ -50,18 +50,17 @@ export function requestKindFor(requestType: string): REQUEST_KINDS | null {
   return null;
 }
 
-// Only amending section F (type of business and products) carries a fee;
-// amending any other section is free. An older product-list amendment (no
-// section) changes products too, so it pays.
-export function amendmentNeedsPayment(reference: Record<string, unknown> | null | undefined) {
+// Amendments are free. Only a section F (products) amendment goes on to the
+// Halal Expert; every other section ends at the reviewer's approval. An older
+// product-list amendment (no section) changes products too, so it goes as well.
+export function amendmentNeedsExpert(reference: Record<string, unknown> | null | undefined) {
   const section = amendSectionOf(reference);
   return !section || section === "F";
 }
 
 // What the certificate's new application cost: the fee saved when it was paid
 // (certification_fee_khr), else the tier of its company size. payment_amount is
-// never used: later payments on the record (a Re-Audit fee, an amendment fee)
-// overwrite it.
+// never used: later payments on the record (a Re-Audit fee) overwrite it.
 type FeeRecord = { certification_fee_khr?: unknown; company_size?: unknown };
 function newApplicationFeeKhr(record: FeeRecord): number | null {
   const saved = Number(record.certification_fee_khr);
@@ -72,13 +71,6 @@ function newApplicationFeeKhr(record: FeeRecord): number | null {
 function companySizeFeeKhr(record: FeeRecord): number | null {
   const size = companySizeOf(record.company_size);
   return size ? HALAL_CERT_BASE_FEE_KHR + COMPANY_SIZE_FEE_KHR[size] : null;
-}
-
-// What a paid (section F) amendment costs: 50% of the new-application fee.
-// Null when the fee can't be worked out (no saved fee and no company size).
-export function amendmentFeeKhr(record: FeeRecord): number | null {
-  const fee = newApplicationFeeKhr(record);
-  return fee === null ? null : Math.round(fee / 2);
 }
 
 // What a renewal costs: today's fee for the certificate's company size, plus
@@ -542,6 +534,7 @@ const SNAPSHOT_FIELDS = [
   "certificate_fee",
   "certificate_approval",
   "request_types",
+  "inspection_record",
 ] as const;
 
 // Turns an approved certificate record into a DRAFT renewal/amendment of
@@ -594,6 +587,8 @@ export async function startCertificateChange(
         awaiting_payment_at: null,
         expert_review_status: null,
         amendment_status: null,
+        // The change gets its own audit; the earlier record is in the snapshot.
+        inspection_record: null,
         returned_reference_snapshot: null,
         // An amendment or renewal is signed off again by the Oknha Expert and
         // Cabinet once the Halal Expert passes it (rejecting restores this).
@@ -632,28 +627,17 @@ function newlyAddedProducts(
 }
 
 // How many products the certificate fee covers: every product left on the
-// record once the expert has dropped the failed ones. An amendment pays only
-// for the products it adds or modifies.
+// record once the expert has dropped the failed ones. Amendments are free.
 export function certificateFeeProductCount(record: {
   request_type?: unknown;
   reference?: unknown;
   certificate_snapshot?: unknown;
-  change_history?: unknown;
 }): number {
+  if (record.request_type === HALAL_REQUEST_TYPES.AMENDMENT && record.certificate_snapshot) {
+    return 0;
+  }
   const reference = (record.reference ?? {}) as Record<string, unknown>;
-  const snapshot = record.certificate_snapshot as Record<string, unknown> | null | undefined;
-  if (record.request_type !== HALAL_REQUEST_TYPES.AMENDMENT || !snapshot) {
-    return flattenBusinessData(reference[REF_KEYS.businessData]).length;
-  }
-  const section = amendSectionOf(reference);
-  if (section === "F") {
-    const history = record.change_history as Parameters<typeof productsAddedByAmendments>[0];
-    return newlyAddedProducts(snapshot, history, reference).length;
-  }
-  if (section) return 0;
-  return parseJson<AmendProductEntry[]>(reference[REF_KEYS.amendProducts], []).filter(
-    (e) => e.action !== "REMOVE",
-  ).length;
+  return flattenBusinessData(reference[REF_KEYS.businessData]).length;
 }
 
 export const CHANGE_OUTCOMES = {
@@ -691,6 +675,10 @@ export async function settleCertificateChange(
     | undefined;
 
   if (outcome === "APPROVED") {
+    // A change with no audit of its own keeps the certificate's record.
+    if (!record.inspection_record && snapshot.inspection_record) {
+      $set.inspection_record = snapshot.inspection_record;
+    }
     let reference: Record<string, unknown>;
     const section = amendSectionOf(changeReference);
     if (record.request_type === HALAL_REQUEST_TYPES.AMENDMENT && section) {
@@ -737,7 +725,11 @@ export async function settleCertificateChange(
     $set.request_type = HALAL_REQUEST_TYPES.NEW;
     $set.reference = reference;
   } else {
-    for (const key of SNAPSHOT_FIELDS) $set[key] = snapshot[key] ?? null;
+    for (const key of SNAPSHOT_FIELDS) {
+      // A change started before this field was saved leaves the record's own.
+      if (key === "inspection_record" && !(key in snapshot)) continue;
+      $set[key] = snapshot[key] ?? null;
+    }
     $set.status = APP_STATUS.APPROVED;
     $set.awaiting_payment_at = null;
     $set.expert_review_status = null;

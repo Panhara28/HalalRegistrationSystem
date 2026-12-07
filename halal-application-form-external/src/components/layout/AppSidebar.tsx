@@ -94,11 +94,10 @@ export default function AppSidebar() {
           label: t("branchRenewal"),
           href: `/${locale}/applications/requests/new/renew-halal-cert`,
         },
-        // Amendment is hidden from the menu for now; its page still works.
-        // {
-        //   label: t("branchAmendment"),
-        //   href: `/${locale}/applications/requests/new/amend-application`,
-        // },
+        {
+          label: t("branchAmendment"),
+          href: `/${locale}/applications/requests/new/amend-application`,
+        },
       ],
     },
     {
