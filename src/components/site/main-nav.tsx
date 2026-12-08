@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { Menu, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -9,7 +10,9 @@ import { cn } from "@/lib/utils";
 
 export function MainNav() {
   const [open, setOpen] = useState(false);
-  const active = "/";
+  const pathname = usePathname();
+  const isActive = (item: (typeof navItems)[number]) =>
+    item.href === "/" ? pathname === "/" : item.match.some((m) => pathname.startsWith(m));
 
   return (
     <nav className="bg-brand text-white shadow-md">
@@ -21,7 +24,7 @@ export function MainNav() {
                 href={item.href}
                 className={cn(
                   "block rounded-full px-3 py-2 text-[17px] font-semibold xl:px-4 whitespace-nowrap transition hover:bg-white/15",
-                  item.href === active && "bg-brand-deep shadow-inner hover:bg-brand-deep",
+                  isActive(item) && "bg-brand-deep shadow-inner hover:bg-brand-deep",
                 )}
               >
                 {item.label}
@@ -60,7 +63,7 @@ export function MainNav() {
                 onClick={() => setOpen(false)}
                 className={cn(
                   "block rounded-md px-3 py-2 text-lg font-semibold hover:bg-white/15",
-                  item.href === active && "bg-brand-deep",
+                  isActive(item) && "bg-brand-deep",
                 )}
               >
                 {item.label}

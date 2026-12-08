@@ -9,12 +9,13 @@ export const portalLinks = {
   register: `${PORTAL_URL}/auth/register`,
 };
 
+/** `match`: path prefixes that highlight the item (the first item matches "/" exactly). */
 export const navItems = [
-  { label: "ទំព័រដើម", href: "/" },
-  { label: "ផលិតផលហាឡាលកម្ពុជា", href: "#products" },
-  { label: "ព័ត៌មាន និងព្រឹត្តិការណ៍", href: "#news" },
-  { label: "ច្បាប់ និងបទប្បញ្ញត្តិ", href: "#documents" },
-  { label: "អំពីយើង", href: "#about" },
+  { label: "ទំព័រដើម", href: "/", match: [] as string[] },
+  { label: "ផលិតផលហាឡាលកម្ពុជា", href: "/products", match: ["/products", "/services", "/companies"] },
+  { label: "ព័ត៌មាន និងព្រឹត្តិការណ៍", href: "/news", match: ["/news"] },
+  { label: "ច្បាប់ និងបទប្បញ្ញត្តិ", href: "/laws", match: ["/laws"] },
+  { label: "អំពីយើង", href: "/about", match: ["/about"] },
 ];
 
 export const welcomeText =
@@ -34,7 +35,7 @@ export const heroSlides = Array.from({ length: 7 }, () => heroCaption);
 export const whatIsHalal = {
   title: "អ្វីទៅជាហាឡាល?",
   body: "ហាឡាល ឬ «HALAL» ឬ حلال (ជាភាសាអារ៉ាប់)សំដៅដល់វត្ថុណាមួយ ឬ សេវាកម្មណាមួយដែលអនុញ្ញាតឱ្យប្រើប្រាស់ ឬឱ្យចូលរួមដោយអាស្រ័យទៅតាមច្បាប់សាសនាឥស្លាម។",
-  href: "#about",
+  href: "/laws",
 };
 
 export const registrationBox = {
@@ -54,16 +55,16 @@ const newsTitle =
   "យុទ្ធនាការផ្សព្វផ្សាយ និងសម្របសម្រួលការចុះបញ្ជីវិញ្ញាបនបត្របញ្ជាក់បច្ចេកទេសស្តង់ដាផលិតផលហាឡាលកម្ពុជា នៅខេត្តបាត់ដំបង";
 
 export const news = [
-  { title: newsTitle, month: "ធ្នូ", day: "០៥", year: "២០២៦", href: "#" },
-  { title: newsTitle, month: "ធ្នូ", day: "០៥", year: "២០២៦", href: "#" },
-  { title: newsTitle, month: "ធ្នូ", day: "០៥", year: "២០២៦", href: "#" },
+  { title: newsTitle, month: "ធ្នូ", day: "០៥", year: "២០២៦", href: "/news/kampot-halal-campaign" },
+  { title: newsTitle, month: "ធ្នូ", day: "០៥", year: "២០២៦", href: "/news/battambang-halal-campaign-1" },
+  { title: newsTitle, month: "ធ្នូ", day: "០៥", year: "២០២៦", href: "/news/battambang-halal-campaign-2" },
 ];
 
 export const products = [
-  { label: "ម្ហូបអាហារ", href: "#" },
-  { label: "សាច់ និងផលិតផលមានដើមកំណើតពីសាច់", href: "#" },
-  { label: "គ្រឿងទេស", href: "#" },
-  { label: "សេវាកម្ម", href: "#" },
+  { label: "ម្ហូបអាហារ", href: "/products/all?category=food" },
+  { label: "សាច់ និងផលិតផលមានដើមកំណើតពីសាច់", href: "/products/all?category=meat" },
+  { label: "គ្រឿងទេស", href: "/products/all?category=spices" },
+  { label: "សេវាកម្ម", href: "/services" },
 ];
 
 export const benefits = {
@@ -126,10 +127,10 @@ export const notices = [
 export const documents = {
   title: "ឯកសារពាក់ព័ន្ធ",
   items: [
-    { title: "ច្បាប់ស្តីពីការគ្រប់គ្រងគុណភាព សុវត្ថិភាពលើផលិតផល ទំនិញ និងសេវា", href: "#" },
-    { title: "ច្បាប់ស្តីពីសុវត្ថិភាពម្ហូបអាហារ", href: "#" },
-    { title: "ច្បាប់ស្តីពីកិច្ចការពារអ្នកប្រើប្រាស់", href: "#" },
-    { title: "ច្បាប់ស្តីពីការប្រកួតប្រជែង", href: "#" },
+    { title: "ច្បាប់ស្តីពីការគ្រប់គ្រងគុណភាព សុវត្ថិភាពលើផលិតផល ទំនិញ និងសេវា", href: "/laws" },
+    { title: "ច្បាប់ស្តីពីសុវត្ថិភាពម្ហូបអាហារ", href: "/laws" },
+    { title: "ច្បាប់ស្តីពីកិច្ចការពារអ្នកប្រើប្រាស់", href: "/laws" },
+    { title: "ច្បាប់ស្តីពីការប្រកួតប្រជែង", href: "/laws" },
   ],
 };
 
@@ -151,12 +152,12 @@ export const contact = {
 };
 
 export const footerLinks = {
-  title: "តំណភ្ជាប់",
+  title: "តំណផ្សេងៗ",
   items: [
-    { label: "ទំនាក់ទំនងក្រសួង ១២៦៦", href: "#" },
-    { label: "ផលិតផលហាឡាលកម្ពុជា", href: "#products" },
+    { label: "ទំនាក់ទំនងក្រសួង ១២៦៦", href: "tel:1266" },
+    { label: "ផលិតផលហាឡាលកម្ពុជា", href: "/products" },
     { label: "ខេមបូឌាត្រេដ", href: "#" },
-    { label: "សំណួរ និងចម្លើយ", href: "#" },
+    { label: "សំណួរ និងចម្លើយ", href: "/faq" },
   ],
 };
 

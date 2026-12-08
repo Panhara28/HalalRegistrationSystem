@@ -9,9 +9,11 @@ export function SiteHeader() {
     <header>
       <div className="relative overflow-hidden bg-white">
         {siteImages.headerWatermark && (
-          <div className="pointer-events-none absolute inset-0 opacity-15" aria-hidden>
-            <ImageSlot src={siteImages.headerWatermark} alt="" fit="contain" />
-          </div>
+          <div
+            className="pointer-events-none absolute inset-y-0 left-[30%] right-[24%] hidden bg-contain bg-bottom bg-no-repeat md:block"
+            style={{ backgroundImage: `url(${siteImages.headerWatermark})` }}
+            aria-hidden
+          />
         )}
         <div className="container-site relative flex flex-wrap items-center justify-between gap-4 py-3 md:py-4">
           {/* Ministry + department */}

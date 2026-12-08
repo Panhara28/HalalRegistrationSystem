@@ -1,18 +1,16 @@
-import Link from "next/link";
-import { Globe, Mail, MapPin, Phone, Play } from "lucide-react";
+import { Globe, Mail, MapPin, Phone } from "lucide-react";
+import { FooterLinks } from "@/components/site/footer-links";
 import { ImageSlot } from "@/components/site/image-slot";
 import { contact, copyright, footerLinks, org } from "@/lib/content";
 import { siteImages } from "@/lib/site-images";
 
 export function SiteFooter() {
   return (
-    <footer className="mt-6 text-white">
-      <div className="relative overflow-hidden bg-brand">
-        {siteImages.footerWatermark && (
-          <div className="pointer-events-none absolute inset-0 opacity-10" aria-hidden>
-            <ImageSlot src={siteImages.footerWatermark} alt="" fit="contain" />
-          </div>
-        )}
+    <footer className="mt-10 text-white">
+      <div
+        className="relative overflow-hidden bg-brand bg-cover bg-bottom bg-no-repeat"
+        style={siteImages.footerWatermark ? { backgroundImage: `url(${siteImages.footerWatermark})` } : undefined}
+      >
         <div className="container-site relative grid gap-8 py-8 md:grid-cols-[1fr_auto]">
           <div>
             <div className="flex items-center gap-3">
@@ -55,16 +53,7 @@ export function SiteFooter() {
 
           <div className="md:border-l md:border-white/40 md:pr-16 md:pl-8">
             <h3 className="text-2xl font-bold">{footerLinks.title}</h3>
-            <ul className="mt-3 space-y-3 text-[17px]">
-              {footerLinks.items.map((l) => (
-                <li key={l.label}>
-                  <Link href={l.href} className="flex items-center gap-3 hover:underline">
-                    <Play className="size-2.5 fill-white" aria-hidden />
-                    {l.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
+            <FooterLinks />
           </div>
         </div>
       </div>

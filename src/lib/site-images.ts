@@ -8,8 +8,8 @@ export const siteImages = {
   // Header / footer
   mocLogo: "/images/moc-logo.png" as string | null, // Ministry of Commerce round logo
   halalLogo: "/images/halal-logo.png" as string | null, // Cambodia Halal logo
-  headerWatermark: null as string | null, // faint Angkor Wat line art behind the header
-  footerWatermark: null as string | null, // faint Angkor Wat line art behind the footer
+  headerWatermark: "/images/header-bg.png" as string | null, // faint Angkor Wat line art behind the header
+  footerWatermark: "/images/footer-bg.jpg" as string | null, // faint Angkor Wat line art behind the footer
 
   // Hero slider (one entry per slide)
   // Only one slide image so far: it is reused for all 7 until the others arrive.

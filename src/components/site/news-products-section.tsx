@@ -30,7 +30,7 @@ export function NewsProductsSection() {
         id="news"
         className="gap-0 rounded-md py-0 shadow-[0_2px_10px_rgba(0,0,0,.15)] ring-0"
       >
-        <PanelHeader title="ព័ត៌មានថ្មីៗ" href="#news" />
+        <PanelHeader title="ព័ត៌មានថ្មីៗ" href="/news" />
         <ul className="flex flex-1 flex-col divide-y divide-slate-200 px-3">
           {news.map((n, i) => (
             <li key={i} className="flex flex-1 items-center gap-3 py-3">
@@ -66,7 +66,7 @@ export function NewsProductsSection() {
         id="products"
         className="gap-0 rounded-md py-0 shadow-[0_2px_10px_rgba(0,0,0,.15)] ring-0"
       >
-        <PanelHeader title="ផលិតផលហាឡាលកម្ពុជា" href="#products" />
+        <PanelHeader title="ផលិតផលហាឡាលកម្ពុជា" href="/products" />
         <div className="grid grid-cols-2 gap-2.5 p-3">
           {products.map((p, i) => (
             <Link
