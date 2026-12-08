@@ -1,0 +1,82 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import {
+  Carousel,
+  CarouselContent,
+  CarouselItem,
+  type CarouselApi,
+} from "@/components/ui/carousel";
+import { ImageSlot } from "@/components/site/image-slot";
+import { heroSlides } from "@/lib/content";
+import { siteImages } from "@/lib/site-images";
+import { cn } from "@/lib/utils";
+
+const AUTOPLAY_MS = 6000;
+
+export function HeroSlider() {
+  const [api, setApi] = useState<CarouselApi>();
+  const [current, setCurrent] = useState(0);
+
+  useEffect(() => {
+    if (!api) return;
+    const onSelect = () => setCurrent(api.selectedScrollSnap());
+    onSelect();
+    api.on("select", onSelect);
+    const timer = setInterval(() => api.scrollNext(), AUTOPLAY_MS);
+    return () => {
+      clearInterval(timer);
+      api.off("select", onSelect);
+    };
+  }, [api]);
+
+  const caption = heroSlides[current];
+
+  return (
+    <section className="relative" aria-roledescription="carousel" aria-label="ព្រឹត្តិការណ៍">
+      <Carousel setApi={setApi} opts={{ loop: true }}>
+        <CarouselContent className="ml-0">
+          {heroSlides.map((_, i) => (
+            <CarouselItem key={i} className="pl-0">
+              <div className="aspect-[4957/1618] w-full">
+                <ImageSlot
+                  src={siteImages.heroSlides[i]}
+                  alt={`Hero slide ${i + 1}`}
+                  priority={i === 0}
+                />
+              </div>
+            </CarouselItem>
+          ))}
+        </CarouselContent>
+      </Carousel>
+
+      {/* Caption bar */}
+      <div className="bg-brand/90 text-white md:absolute md:inset-x-0 md:bottom-0">
+        <div className="container-site flex items-center justify-between gap-4 py-1.5">
+          <p className="text-sm leading-normal md:text-base">
+            {caption.line1}
+            {" "}
+            {caption.line2}
+            <strong className="font-bold">{caption.highlight}</strong>
+            {caption.after}
+          </p>
+          <div className="flex shrink-0 gap-1.5">
+            {heroSlides.map((_, i) => (
+              <button
+                key={i}
+                type="button"
+                aria-label={`Slide ${i + 1}`}
+                aria-current={i === current}
+                onClick={() => api?.scrollTo(i)}
+                className={cn(
+                  "size-2.5 rounded-full border border-white transition md:size-3",
+                  i === current ? "bg-brand-soft ring-2 ring-white/70" : "bg-white",
+                )}
+              />
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
