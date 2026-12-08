@@ -2,7 +2,7 @@
 
 /** The applicant portal (halal-application-form-external). */
 export const PORTAL_URL =
-  process.env.NEXT_PUBLIC_PORTAL_URL ?? "http://localhost:3001";
+  process.env.NEXT_PUBLIC_PORTAL_URL ?? "https://halal-registration.moc.gov.kh/en";
 
 export const portalLinks = {
   login: `${PORTAL_URL}/auth/login`,
