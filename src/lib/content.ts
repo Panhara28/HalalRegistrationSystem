@@ -1,0 +1,164 @@
+/** All homepage copy, taken from the design. */
+
+/** The applicant portal (halal-application-form-external). */
+export const PORTAL_URL =
+  process.env.NEXT_PUBLIC_PORTAL_URL ?? "http://localhost:3001";
+
+export const portalLinks = {
+  login: `${PORTAL_URL}/auth/login`,
+  register: `${PORTAL_URL}/auth/register`,
+};
+
+export const navItems = [
+  { label: "ទំព័រដើម", href: "/" },
+  { label: "ផលិតផលហាឡាលកម្ពុជា", href: "#products" },
+  { label: "ព័ត៌មាន និងព្រឹត្តិការណ៍", href: "#news" },
+  { label: "ច្បាប់ និងបទប្បញ្ញត្តិ", href: "#documents" },
+  { label: "អំពីយើង", href: "#about" },
+];
+
+export const welcomeText =
+  "សូមស្វាគមន៍មកកាន់ប្រព័ន្ធចុះបញ្ជីវិញ្ញាបនបត្របញ្ជាក់ បច្ចេកទេសស្តង់ដាផលិតផលហាឡាលកម្ពុជា";
+
+const heroCaption = {
+  line1:
+    "ពិធីបើកយុទ្ធនាការផ្សព្វផ្សាយ និងសម្របសម្រួលការចុះបញ្ជីវិញ្ញាបនបត្របញ្ជាក់បច្ចេកទេសស្តង់ដាផលិតផលហាឡាលកម្ពុជា ដែលបានប្រព្រឹត្តទៅនៅ",
+  line2: "ថ្ងៃទី ៣១ ខែកក្កដា ឆ្នាំ២០២៦ នៅទីស្តីការក្រសួងពាណិជ្ជកម្ម ក្រោមអធិបតីភាពដ៏ខ្ពង់ខ្ពស់របស់ ",
+  highlight: "លោកជំទាវ ចម និម្មល រដ្ឋមន្ត្រីក្រសួងពាណិជ្ជកម្ម",
+  after: " និងជាប្រធាន គ.ជ.ហ.ក.",
+};
+
+// Seven slides, as in the design's dot indicator. Replace captions per slide.
+export const heroSlides = Array.from({ length: 7 }, () => heroCaption);
+
+export const whatIsHalal = {
+  title: "អ្វីទៅជាហាឡាល?",
+  body: "ហាឡាល ឬ «HALAL» ឬ حلال (ជាភាសាអារ៉ាប់)សំដៅដល់វត្ថុណាមួយ ឬ សេវាកម្មណាមួយដែលអនុញ្ញាតឱ្យប្រើប្រាស់ ឬឱ្យចូលរួមដោយអាស្រ័យទៅតាមច្បាប់សាសនាឥស្លាម។",
+  href: "#about",
+};
+
+export const registrationBox = {
+  title: "ប្រព័ន្ធចុះបញ្ជីវិញ្ញាបនបត្របញ្ជាក់បច្ចេកទេស ស្តង់ដាផលិតផលហាឡាលកម្ពុជា",
+  login: "ចូលប្រព័ន្ធ",
+  or: "ឬ",
+  register: "ចុះឈ្មោះថ្មីទីនេះ",
+};
+
+export const videos = [
+  { title: "វីដេអូស្តីពីអត្ថប្រយោជន៍នៃការប្រើប្រាស់ស្លាកសញ្ញាហាឡាលកម្ពុជា" },
+  { title: "វីដេអូស្តីពីលំហូរនីតិវិធីនៃការដាក់ពាក្យស្នើសុំ" },
+  { title: "វីដេអូស្តីពីកម្មវិធីបើកយុទ្ធនាការផ្សព្វផ្សាយកិច្ចការហាឡាល" },
+];
+
+const newsTitle =
+  "យុទ្ធនាការផ្សព្វផ្សាយ និងសម្របសម្រួលការចុះបញ្ជីវិញ្ញាបនបត្របញ្ជាក់បច្ចេកទេសស្តង់ដាផលិតផលហាឡាលកម្ពុជា នៅខេត្តបាត់ដំបង";
+
+export const news = [
+  { title: newsTitle, month: "ធ្នូ", day: "០៥", year: "២០២៦", href: "#" },
+  { title: newsTitle, month: "ធ្នូ", day: "០៥", year: "២០២៦", href: "#" },
+  { title: newsTitle, month: "ធ្នូ", day: "០៥", year: "២០២៦", href: "#" },
+];
+
+export const products = [
+  { label: "ម្ហូបអាហារ", href: "#" },
+  { label: "សាច់ និងផលិតផលមានដើមកំណើតពីសាច់", href: "#" },
+  { label: "គ្រឿងទេស", href: "#" },
+  { label: "សេវាកម្ម", href: "#" },
+];
+
+export const benefits = {
+  title: "អត្ថប្រយោជន៍នៃការប្រើប្រាស់ស្លាកសញ្ញាហាឡាលកម្ពុជា",
+  items: [
+    {
+      icon: "money",
+      title: "ផ្នែកទីផ្សារ និងសេដ្ឋកិច្ច",
+      detail: "(ពិពិធកម្មទីផ្សារ និងបង្កើនប្រាក់ចំណូល)",
+    },
+    {
+      icon: "people",
+      title: "ឧត្តមភាពប្រកួតប្រជែង",
+      detail: "(ផ្គត់ផ្គង់ផលិតផលទៅអ្នកប្រើប្រាស់ B2C និងប្រទេសអាជីវកម្ម B2B)",
+    },
+    {
+      icon: "award",
+      title: "បង្កើនទំនុកចិត្ត និងកេរ្តិ៍ឈ្មោះម៉ាកយីហោ",
+      detail: "(ទំនុកចិត្តលើគុណភាព និងកេរ្តិ៍ឈ្មោះក្នុងវិស័យហាឡាល)",
+    },
+    {
+      icon: "trophy",
+      title: "បង្ហាញពីសមត្ថភាព និងតម្លៃរបស់ក្រុមហ៊ុន",
+      detail: "(អនុលោមតាមស្តង់ដាសុវត្ថិភាព និងសាសនាឥស្លាម)",
+    },
+  ] as const,
+};
+
+export const applicationProcess = {
+  title: "ដំណើរការនៃការដាក់ពាក្យស្នើសុំស្លាកសញ្ញាហាឡាលកម្ពុជា",
+  applicant: "បុគ្គលស្នើសុំ",
+  submit: "ដាក់ពាក្យ",
+  notReceived: "មិនទាន់ទទួល",
+  rejected: "មិនឯកភាព",
+  certified: "ផ្តល់វិញ្ញាបនបត្រ",
+  steps: [
+    { icon: "form", text: "ពាក្យស្នើសុំនិង ឯកសារយោង (លេខាធិការដ្ឋាន)" },
+    { icon: "folder", text: "ពិនិត្យពាក្យស្នើសុំ និងឯកសារយោង ទៅក្រុមការងារ ផលិតផលហាឡាល" },
+    { icon: "inspect", text: "ក្រុមការងារបច្ចេកទេស ចុះត្រួតពិនិត្យ វាយតម្លៃទីតាំង ស្នើសុំ" },
+    { icon: "check", text: "ក្រុមការងារបច្ចេកទេស ចេញវិញ្ញាបនបត្រ ផលិតផលហាឡាល" },
+    { icon: "check", text: "ការឯកភាពពី ប្រធាន គ.ជ.ហ.ក." },
+  ] as const,
+};
+
+export const notices = [
+  {
+    tone: "green",
+    text: "ការប្រើប្រាស់ស្លាកសញ្ញាហាឡាលលើផលិតផល ឬសេវាកម្មត្រូវមានវិញ្ញាបនបត្របញ្ជាក់បច្ចេកទេសស្តង់ដាផលិតផលហាឡាលកម្ពុជា។",
+  },
+  {
+    tone: "red",
+    text: "ការប្រើប្រាស់ស្លាកសញ្ញាហាឡាលលើផលិតផល ឬសេវាកម្មដោយគ្មានវិញ្ញាបនបត្របញ្ជាក់បច្ចេកទេសស្តង់ដាផលិតផលហាឡាលកម្ពុជា ជាអំពើល្មើស។",
+  },
+  {
+    tone: "gold",
+    text: "ករណីសាធារណជនសង្កេតឃើញភាពមិនប្រក្រតីលើការប្រើប្រាស់ស្លាកសញ្ញាហាឡាលលើផលិតផល ឬសេវាកម្ម សូមផ្តល់ព័ត៌មានតាមរយៈ Hotline ១២៦៦។",
+  },
+] as const;
+
+export const documents = {
+  title: "ឯកសារពាក់ព័ន្ធ",
+  items: [
+    { title: "ច្បាប់ស្តីពីការគ្រប់គ្រងគុណភាព សុវត្ថិភាពលើផលិតផល ទំនិញ និងសេវា", href: "#" },
+    { title: "ច្បាប់ស្តីពីសុវត្ថិភាពម្ហូបអាហារ", href: "#" },
+    { title: "ច្បាប់ស្តីពីកិច្ចការពារអ្នកប្រើប្រាស់", href: "#" },
+    { title: "ច្បាប់ស្តីពីការប្រកួតប្រជែង", href: "#" },
+  ],
+};
+
+export const org = {
+  ministryKm: "ក្រសួងពាណិជ្ជកម្ម",
+  ministryEn: "MINISTRY OF COMMERCE",
+  departmentKm: "នាយកដ្ឋានកិច្ចការហាឡាល",
+  departmentEn: "DEPARTMENT OF HALAL AFFAIRS",
+  halalLogoKm: "ស្លាកសញ្ញាហាឡាលកម្ពុជា",
+  halalLogoEn: "CAMBODIA HALAL LOGO",
+};
+
+export const contact = {
+  address:
+    "១៩-៦១ មហាវិថីសហព័ន្ធរុស្ស៊ី ភូមិទ្រពាំងឈូក សង្កាត់ទឹកថ្លា ខណ្ឌសែនសុខ រាជធានីភ្នំពេញ ព្រះរាជាណាចក្រកម្ពុជា",
+  phone: "(+855) 71 969 3363",
+  email: "contact@moc.gov.kh",
+  website: "www.moc.gov.kh",
+};
+
+export const footerLinks = {
+  title: "តំណភ្ជាប់",
+  items: [
+    { label: "ទំនាក់ទំនងក្រសួង ១២៦៦", href: "#" },
+    { label: "ផលិតផលហាឡាលកម្ពុជា", href: "#products" },
+    { label: "ខេមបូឌាត្រេដ", href: "#" },
+    { label: "សំណួរ និងចម្លើយ", href: "#" },
+  ],
+};
+
+export const copyright =
+  "©2026 Department of Halal Affairs, All rights reserved. Ministry of Commerce";

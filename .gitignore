@@ -39,3 +39,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# large media, host separately (GitHub rejects files over 100 MB)
+/public/videos/
