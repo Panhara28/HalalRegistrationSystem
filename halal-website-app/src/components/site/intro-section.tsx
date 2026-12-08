@@ -41,12 +41,14 @@ export function IntroSection() {
             {registrationBox.title}
           </p>
           <div className="flex w-full max-w-[220px] shrink-0 flex-col items-stretch gap-0.5 text-center">
-            <a href={portalLinks.login} className="btn-yellow h-10 text-lg">
+            <a href={portalLinks.login} target="_blank" rel="noopener noreferrer" className="btn-yellow h-10 text-lg">
               {registrationBox.login}
             </a>
             <span className="text-base text-white">{registrationBox.or}</span>
             <a
               href={portalLinks.register}
+              target="_blank"
+              rel="noopener noreferrer"
               className="inline-flex h-9 items-center justify-center rounded-full bg-white text-base font-semibold text-brand-dark shadow hover:bg-brand-soft"
             >
               {registrationBox.register}
