@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { ConciergeBell, Package } from "lucide-react";
 import { PageContainer, PageTitle } from "@/components/site/page-parts";
+import { BoxIcon, ServiceDeskIcon } from "@/components/site/tile-icons";
 import { Pagination } from "@/components/site/pagination";
 import { ProductGrid, ProductGridFallback } from "@/components/site/product-card";
 import { SearchBox, SearchBoxFromParams } from "@/components/site/search-box";
@@ -13,8 +13,8 @@ import { cn } from "@/lib/utils";
 export const metadata: Metadata = { title: "ផលិតផលហាឡាលកម្ពុជា" };
 
 const tiles = [
-  { href: "/products/all", label: "ផលិតផលហាឡាលកម្ពុជា", Icon: Package, primary: true },
-  { href: "/services", label: "សេវាហាឡាល", Icon: ConciergeBell, primary: false },
+  { href: "/products/all", label: "ផលិតផលហាឡាលកម្ពុជា", Icon: BoxIcon, primary: true },
+  { href: "/services", label: "សេវាហាឡាល", Icon: ServiceDeskIcon, primary: false },
 ];
 
 async function PopularResults({ searchParams }: { searchParams: SearchParams }) {
@@ -45,7 +45,7 @@ export default function ProductsLandingPage({ searchParams }: PageProps<"/produc
                 : "border-slate-200 bg-white text-brand shadow-[0_1px_6px_rgba(0,0,0,.06)]",
             )}
           >
-            <Icon className="size-24 md:size-28" strokeWidth={1.6} aria-hidden />
+            <Icon className="size-24 md:size-28" />
             <span className="text-3xl font-bold md:text-5xl md:leading-tight">{label}</span>
           </Link>
         ))}
