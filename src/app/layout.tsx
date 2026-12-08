@@ -1,12 +1,15 @@
 import type { Metadata } from "next";
-import { Kantumruy_Pro, Moul } from "next/font/google";
+import { Moul, Siemreap } from "next/font/google";
 import { SiteFooter } from "@/components/site/site-footer";
 import { SiteHeader } from "@/components/site/site-header";
 import "./globals.css";
 
-const kantumruy = Kantumruy_Pro({
-  variable: "--font-kantumruy",
-  subsets: ["khmer", "latin"],
+// Font rule: Siemreap for body text, Moul for formal titles.
+// Siemreap ships Khmer glyphs only; Latin text falls back to the system sans (see globals.css).
+const siemreap = Siemreap({
+  variable: "--font-siemreap",
+  weight: "400",
+  subsets: ["khmer"],
 });
 
 // Moul is the formal Khmer display face used for the ministry/department names.
@@ -29,7 +32,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="km"
-      className={`${kantumruy.variable} ${moul.variable} h-full antialiased`}
+      className={`${siemreap.variable} ${moul.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col bg-white text-slate-800">
         <SiteHeader />
