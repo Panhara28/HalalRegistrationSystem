@@ -48,7 +48,7 @@ export function MainNav() {
           <p className="hidden max-w-[320px] min-w-0 text-sm leading-snug text-white/90 md:block">
             {welcomeText}
           </p>
-          <a href={portalLinks.login} className="btn-yellow h-10 min-w-[140px] shrink-0 text-[17px]">
+          <a href={portalLinks.login} target="_blank" rel="noopener noreferrer" className="btn-yellow h-10 min-w-[140px] shrink-0 text-[17px]">
             ចូលប្រព័ន្ធ
           </a>
         </div>
