@@ -23,6 +23,7 @@ import {
   X,
   ZoomIn,
   Receipt,
+  Eye,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { apiFetch, type ApiEnvelope } from "@/lib/api";
@@ -72,7 +73,9 @@ import ProductChangesEditor, {
   productChangesError,
 } from "@/components/application/halal-cert/ProductChangesEditor";
 import AgreementDialog from "@/components/application/halal-cert/AgreementDialog";
+import { ReferenceSections } from "@/components/application/OldDataDialog";
 import { PaymentQr } from "@/components/application/PaymentQr";
+import { startWingPayment } from "@/components/application/WingPayment";
 
 type FoodCategoryOption = FoodCategoryRef & { business_types?: string[] };
 
@@ -319,6 +322,13 @@ export default function HalalCertForm({
   const [agreementOpen, setAgreementOpen] = useState(false);
   // Shown after the agreement of a product amendment: nothing to pay.
   const [noPaymentOpen, setNoPaymentOpen] = useState(false);
+  // A new application has two steps: the form, then (after Submit) a read-only
+  // preview that waits for Back or Confirm. Confirm asks for the agreement.
+  const [confirming, setConfirming] = useState(false);
+  const openPreviewToConfirm = () => {
+    setConfirming(true);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
   const agreedRef = useRef(false);
   // Section 6: a product row only shows the "needs a name" error once the
   // applicant has left its name boxes, or tried to submit.
@@ -1052,6 +1062,20 @@ export default function HalalCertForm({
     }
   };
 
+  // What the Preview tab shows: every step's values, without empty product rows.
+  const previewReference = () => {
+    const reference: Record<string, string> = Object.assign({}, ...Object.values(sectionData));
+    if (reference.tb_business_data) {
+      try {
+        const filled = groupBusinessRows(
+          flattenBusinessRows(JSON.parse(reference.tb_business_data)),
+        );
+        reference.tb_business_data = filled.length ? JSON.stringify(filled) : "";
+      } catch {}
+    }
+    return reference;
+  };
+
   const buildDraftBody = () => {
     const reference: Record<string, string> = {};
     for (const stepKey of Object.keys(sectionData)) {
@@ -1179,6 +1203,11 @@ export default function HalalCertForm({
       window.scrollTo({ top: 0, behavior: "smooth" });
       return;
     }
+    // A new application is checked on the Preview first.
+    if (isNew) {
+      openPreviewToConfirm();
+      return;
+    }
     // A returned application being resubmitted already carries the agreement
     // the applicant accepted the first time, so don't ask again.
     if (isResubmit) {
@@ -1215,10 +1244,29 @@ export default function HalalCertForm({
       if (!requestId) throw new Error("Draft request was not created.");
       setDraftRequestId(requestId);
 
-      // New halal cert: pay the certification fee now, via the demo KHQR
-      // dialog, instead of submitting straight away — see
-      // handleConfirmPayment, which does the actual submit() call once
-      // the applicant confirms they've paid.
+      // New halal cert with Wing set up: submit (the API holds it until Wing
+      // confirms), then go to Wing's payment page.
+      const gateway = needsPayment
+        ? ((await apiFetch("/v1/payments/config")) as ApiEnvelope<{ gateway: string | null }>).data
+            ?.gateway
+        : null;
+      if (gateway === "WING") {
+        await apiFetch(`/v1/requests/${requestId}/submit`, {
+          method: "POST",
+          body: JSON.stringify({ company_size: companySize }),
+        });
+        clearAutosave();
+        try {
+          if (await startWingPayment(requestId, locale)) return;
+        } catch {
+          // The application is saved: its page has the Pay button to retry.
+        }
+        window.location.href = `/${locale}/applications/${requestId}`;
+        return;
+      }
+
+      // Without Wing: the demo KHQR dialog — see handleConfirmPayment, which
+      // does the actual submit() call once the applicant confirms they've paid.
       if (needsPayment) {
         setPayingRequestId(requestId);
         setPayDialogOpen(true);
@@ -2550,7 +2598,67 @@ export default function HalalCertForm({
 
       {!awaitingCertificate && (
         <form onSubmit={(e) => e.preventDefault()} className="space-y-4">
-          <div className="rounded-xl border border-slate-200 shadow-sm bg-white divide-y divide-slate-200 overflow-hidden">
+          {isNew && (
+            <ol className="flex gap-6 rounded-xl border border-slate-200 bg-white px-5 shadow-sm">
+              {(
+                [
+                  [false, FileText, locale === "km" ? "ទម្រង់ពាក្យស្នើសុំ" : "Application Form"],
+                  [true, Eye, locale === "km" ? "មើលជាមុន" : "Preview"],
+                ] as const
+              ).map(([preview, Icon, label]) => (
+                <li
+                  key={label}
+                  aria-current={confirming === preview ? "step" : undefined}
+                  className={cn(
+                    "flex items-center gap-2 border-b-2 py-3 text-sm font-medium",
+                    confirming === preview
+                      ? "border-blue-600 text-blue-700"
+                      : "border-transparent text-slate-400",
+                  )}
+                >
+                  <Icon className="h-4 w-4" />
+                  {label}
+                </li>
+              ))}
+            </ol>
+          )}
+          {confirming && (
+            <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+              <dl className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">
+                {[
+                  [
+                    locale === "km" ? "ប្រភេទពាក្យស្នើសុំថ្មី" : "Type of New Application",
+                    APPLICANT_TYPES.find((o) => o.value === applicantType)?.[
+                      locale === "km" ? "labelKm" : "labelEn"
+                    ],
+                  ],
+                  [
+                    t("feeSectionTitle"),
+                    companySize
+                      ? `${COMPANY_SIZE_LABEL[companySize][locale === "km" ? "km" : "en"]} · ${newApplicationTotalKhr(companySize).toLocaleString()}៛`
+                      : "",
+                  ],
+                ].map(([label, value]) => (
+                  <div key={label}>
+                    <dt className="text-xs text-slate-500">{label}</dt>
+                    <dd className="mt-0.5 text-sm font-medium text-slate-800">{value || "-"}</dd>
+                  </div>
+                ))}
+              </dl>
+              <ReferenceSections
+                reference={previewReference()}
+                steps={STEPS}
+                km={locale === "km"}
+                stepNo={(step) => stepLetter(step.step, locale === "km")}
+              />
+            </div>
+          )}
+          <div
+            className={cn(
+              "rounded-xl border border-slate-200 shadow-sm bg-white divide-y divide-slate-200 overflow-hidden",
+              confirming && "hidden",
+            )}
+          >
             {needsPayment && (
               <div>
                 <button
@@ -2769,38 +2877,66 @@ export default function HalalCertForm({
             </p>
           )}
           <div className="flex items-center justify-end gap-3 bg-white rounded-xl border border-slate-200 shadow-sm px-5 py-4">
-            <button
-              type="button"
-              onClick={() => void handleSaveDraft()}
-              disabled={draftSaving}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-blue-300 bg-white px-5 py-2 text-sm font-medium text-blue-700 hover:bg-blue-50 disabled:opacity-60 disabled:cursor-default transition-colors"
-            >
-              <Save className="h-4 w-4" />
-              {draftSaving
-                ? locale === "km"
-                  ? "កំពុងរក្សាទុក..."
-                  : "Saving..."
-                : locale === "km"
-                  ? "រក្សាទុកសេចក្តីព្រាង"
-                  : "Save Draft"}
-            </button>
-            <button
-              type="button"
-              onClick={() => void handleSubmit()}
-              disabled={isSubmitting}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-5 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
-            >
-              <Send className="h-4 w-4" />
-              {isSubmitting
-                ? locale === "km"
-                  ? "កំពុងដាក់ស្នើ..."
-                  : "Submitting…"
-                : isResubmit
+            {confirming ? (
+              <>
+                <button
+                  type="button"
+                  disabled={isSubmitting}
+                  onClick={() => setConfirming(false)}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+                >
+                  <ArrowLeft className="h-4 w-4" />
+                  {locale === "km" ? "ត្រឡប់ក្រោយ" : "Back"}
+                </button>
+                <button
+                  type="button"
+                  disabled={isSubmitting}
+                  // A resubmission already accepted the agreement.
+                  onClick={() =>
+                    isResubmit ? void submitAfterAgreement() : setAgreementOpen(true)
+                  }
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-5 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60"
+                >
+                  <Check className="h-4 w-4" />
+                  {locale === "km" ? "បញ្ជាក់ និងស្នើសុំ" : "Confirm and Request"}
+                </button>
+              </>
+            ) : (
+              <>
+              <button
+                type="button"
+                onClick={() => void handleSaveDraft()}
+                disabled={draftSaving}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-blue-300 bg-white px-5 py-2 text-sm font-medium text-blue-700 hover:bg-blue-50 disabled:opacity-60 disabled:cursor-default transition-colors"
+              >
+                <Save className="h-4 w-4" />
+                {draftSaving
                   ? locale === "km"
-                    ? "ដាក់ស្នើឡើងវិញ"
-                    : "Resubmit"
-                  : t("submit")}
-            </button>
+                    ? "កំពុងរក្សាទុក..."
+                    : "Saving..."
+                  : locale === "km"
+                    ? "រក្សាទុកសេចក្តីព្រាង"
+                    : "Save Draft"}
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleSubmit()}
+                disabled={isSubmitting}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-5 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
+              >
+                <Send className="h-4 w-4" />
+                {isSubmitting
+                  ? locale === "km"
+                    ? "កំពុងដាក់ស្នើ..."
+                    : "Submitting…"
+                  : isResubmit
+                    ? locale === "km"
+                      ? "ដាក់ស្នើឡើងវិញ"
+                      : "Resubmit"
+                    : t("submit")}
+              </button>
+              </>
+            )}
           </div>
         </form>
       )}

@@ -8,3 +8,7 @@ process.env.AUTH_RATE_LIMIT_PER_IP = "100000";
 process.env.AUTH_RATE_LIMIT_PER_ACCOUNT = "100000";
 delete process.env.AUTH_DEBUG_CODES;
 delete process.env.FILE_STORAGE;
+// Keep the real Wing keys in .env out of the tests. Empty rather than deleted,
+// because dotenv would fill a missing value back in.
+process.env.WING_CLIENT_ID = "";
+process.env.WING_CLIENT_SECRET = "";

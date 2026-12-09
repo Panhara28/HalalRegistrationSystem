@@ -21,6 +21,7 @@ import {
   type AmendProductEntry,
   type BusinessEntry,
   type FieldConfig,
+  type MapLocation,
   type StepConfig,
 } from "@/lib/halal-cert-fields";
 
@@ -265,6 +266,106 @@ function OldCertificate({ path, km }: { path: string; km: boolean }) {
   );
 }
 
+// The application's data, read-only, one box per step. Empty fields are left out.
+export function ReferenceSections({
+  reference,
+  steps,
+  km,
+  stepNo = (_step, idx) => String(idx + 1),
+}: {
+  reference: Record<string, unknown>;
+  steps: StepConfig[];
+  km: boolean;
+  // How a step is numbered in its heading.
+  stepNo?: (step: StepConfig, idx: number) => string;
+}) {
+  return steps.map((step, idx) => {
+    const fields = step.fields.filter(
+      (f) => reference[f.key] !== undefined && reference[f.key] !== "",
+    );
+    if (!fields.length) return null;
+    return (
+      <section key={step.step} className="rounded-lg border border-slate-200">
+        <h3 className="border-b border-slate-200 bg-slate-50 px-4 py-2 text-sm font-semibold text-slate-800">
+          {stepNo(step, idx)}. {km ? step.titleKm : step.titleEn}
+        </h3>
+        <dl className="grid grid-cols-1 gap-x-6 gap-y-3 px-4 py-3 sm:grid-cols-2">
+          {fields.map((f) =>
+            f.type === "business_types" || f.type === "product_changes" ? (
+              <div key={f.key} className="sm:col-span-2">
+                <dt className="mb-1 text-xs text-slate-500">{km ? f.labelKm : f.labelEn}</dt>
+                <dd>
+                  <ProductsTable
+                    rows={
+                      f.type === "business_types"
+                        ? businessRows(reference[f.key], km)
+                        : amendRows(reference[f.key], km)
+                    }
+                    km={km}
+                  />
+                </dd>
+              </div>
+            ) : f.type === "document_checklist" ? (
+              <div key={f.key} className="sm:col-span-2">
+                <dt className="text-xs text-slate-500">{km ? f.labelKm : f.labelEn}</dt>
+                <dd className="mt-1 space-y-2">
+                  {(() => {
+                    const docs = parseJson<{
+                      filesByItem?: Record<string, DocFile[]>;
+                      locations?: Record<string, MapLocation>;
+                    }>(reference[f.key], {});
+                    const rows = DOCUMENT_CHECKLIST_ITEMS.filter((item) =>
+                      docItemFileKeys(item).some(
+                        (k) => docs.filesByItem?.[k]?.length || docs.locations?.[k],
+                      ),
+                    );
+                    if (!rows.length) return <span className="text-sm text-slate-500">-</span>;
+                    return rows.map((item) => (
+                      <div key={item.no}>
+                        <p className="text-sm text-slate-700">
+                          {item.no}. {km ? item.labelKm : item.labelEn}
+                        </p>
+                        {docItemFileKeys(item).map((k) => {
+                          const at = docs.locations?.[k];
+                          return at ? (
+                            <a
+                              key={k}
+                              href={`https://www.google.com/maps?q=${at.lat},${at.lng}`}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="ml-4 mt-1 block text-xs font-medium text-blue-600 hover:underline"
+                            >
+                              {km ? "ទីតាំងលើផែនទី" : "Map location"}: {at.lat}, {at.lng}
+                            </a>
+                          ) : null;
+                        })}
+                        <ul className="ml-4 mt-1 space-y-1">
+                          {docItemFileKeys(item)
+                            .flatMap((k) => docs.filesByItem?.[k] ?? [])
+                            .map((file, fileIndex) => (
+                              <OldFileRow key={`${file._id}-${fileIndex}`} file={file} />
+                            ))}
+                        </ul>
+                      </div>
+                    ));
+                  })()}
+                </dd>
+              </div>
+            ) : (
+              <div key={f.key}>
+                <dt className="text-xs text-slate-500">{km ? f.labelKm : f.labelEn}</dt>
+                <dd className="mt-0.5 whitespace-pre-wrap text-sm font-medium text-slate-800">
+                  {valueOf(f, reference[f.key], km)}
+                </dd>
+              </div>
+            ),
+          )}
+        </dl>
+      </section>
+    );
+  });
+}
+
 export default function OldDataDialog({
   title,
   reference,
@@ -307,78 +408,7 @@ export default function OldDataDialog({
         </div>
         <div className="mt-4 space-y-4">
           {certificatePath && <OldCertificate path={certificatePath} km={km} />}
-          {steps.map((step, idx) => {
-            const fields = step.fields.filter(
-              (f) => reference[f.key] !== undefined && reference[f.key] !== "",
-            );
-            if (!fields.length) return null;
-            return (
-              <section key={step.step} className="rounded-lg border border-slate-200">
-                <h3 className="border-b border-slate-200 bg-slate-50 px-4 py-2 text-sm font-semibold text-slate-800">
-                  {idx + 1}. {km ? step.titleKm : step.titleEn}
-                </h3>
-                <dl className="grid grid-cols-1 gap-x-6 gap-y-3 px-4 py-3 sm:grid-cols-2">
-                  {fields.map((f) =>
-                    f.type === "business_types" || f.type === "product_changes" ? (
-                      <div key={f.key} className="sm:col-span-2">
-                        <dt className="mb-1 text-xs text-slate-500">
-                          {km ? f.labelKm : f.labelEn}
-                        </dt>
-                        <dd>
-                          <ProductsTable
-                            rows={
-                              f.type === "business_types"
-                                ? businessRows(reference[f.key], km)
-                                : amendRows(reference[f.key], km)
-                            }
-                            km={km}
-                          />
-                        </dd>
-                      </div>
-                    ) : f.type === "document_checklist" ? (
-                      <div key={f.key} className="sm:col-span-2">
-                        <dt className="text-xs text-slate-500">{km ? f.labelKm : f.labelEn}</dt>
-                        <dd className="mt-1 space-y-2">
-                          {(() => {
-                            const docs = parseJson<{ filesByItem?: Record<string, DocFile[]> }>(
-                              reference[f.key],
-                              {},
-                            );
-                            const rows = DOCUMENT_CHECKLIST_ITEMS.filter((item) =>
-                              docItemFileKeys(item).some((k) => docs.filesByItem?.[k]?.length),
-                            );
-                            if (!rows.length)
-                              return <span className="text-sm text-slate-500">-</span>;
-                            return rows.map((item) => (
-                              <div key={item.no}>
-                                <p className="text-sm text-slate-700">
-                                  {item.no}. {km ? item.labelKm : item.labelEn}
-                                </p>
-                                <ul className="ml-4 mt-1 space-y-1">
-                                  {docItemFileKeys(item)
-                                    .flatMap((k) => docs.filesByItem?.[k] ?? [])
-                                    .map((file, fileIndex) => (
-                                      <OldFileRow key={`${file._id}-${fileIndex}`} file={file} />
-                                    ))}
-                                </ul>
-                              </div>
-                            ));
-                          })()}
-                        </dd>
-                      </div>
-                    ) : (
-                      <div key={f.key}>
-                        <dt className="text-xs text-slate-500">{km ? f.labelKm : f.labelEn}</dt>
-                        <dd className="mt-0.5 whitespace-pre-wrap text-sm font-medium text-slate-800">
-                          {valueOf(f, reference[f.key], km)}
-                        </dd>
-                      </div>
-                    ),
-                  )}
-                </dl>
-              </section>
-            );
-          })}
+          <ReferenceSections reference={reference} steps={steps} km={km} />
         </div>
       </div>
     </div>

@@ -2,6 +2,7 @@ import authRoute from "./auth.route";
 import profileRoute from "./profile.route";
 import applicationRoute from "./application.route";
 import requestRoute from "./request.route";
+import paymentRoute from "./payment.route";
 import notificationRoute from "./notification.route";
 import certificateRoute from "./certificate.route";
 import provinceRoute from "./province.route";
@@ -34,6 +35,7 @@ export default [
   ...profileRoute,
   ...applicationRoute,
   ...requestRoute,
+  ...paymentRoute,
   ...notificationRoute,
   ...certificateRoute,
   ...provinceRoute,

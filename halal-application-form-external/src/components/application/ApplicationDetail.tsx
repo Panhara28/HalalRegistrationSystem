@@ -59,6 +59,7 @@ import ProductChangesView from "@/components/application/halal-cert/ProductChang
 import { statusBadgeLabel } from "@/lib/request-status";
 import { showErrorToast, showSuccessToast } from "@/lib/toast";
 import { PaymentQr } from "@/components/application/PaymentQr";
+import WingPayment from "@/components/application/WingPayment";
 import OldDataDialog from "@/components/application/OldDataDialog";
 import AgreementDialog from "@/components/application/halal-cert/AgreementDialog";
 import ProductImage from "@/components/application/ProductImage";
@@ -91,6 +92,8 @@ type RequestDoc = {
   payment_currency?: string | null;
   payment_status?: string | null;
   paid_at?: string | null;
+  // "WING" when the new application's fee is collected through Wing.
+  payment_gateway?: string | null;
   // The certificate fee that follows the Halal Expert's approval.
   certificate_fee?: {
     certificate_khr?: number;
@@ -584,6 +587,15 @@ export default function ApplicationDetail({
     request.status === "AWAITING_PAYMENT" && !request.certificate_fee?.paid_at
       ? (request.certificate_fee ?? null)
       : null;
+
+  // A new application's fee that only Wing can confirm.
+  const wingDue =
+    request.status === "AWAITING_PAYMENT" &&
+    request.payment_gateway === "WING" &&
+    request.request_type === "NEW_HALAL_CERT" &&
+    !request.certificate_snapshot &&
+    !request.certificate_fee &&
+    request.request_types !== "RE_AUDIT_REQUEST";
 
   const reference = request.reference ?? {};
   const isHalalCert = kind === "request" && isHalalRequestType(request.request_type);
@@ -1079,7 +1091,15 @@ export default function ApplicationDetail({
                 </div>
               </div>
             )}
-          {request.status === "AWAITING_PAYMENT" && (
+          {wingDue && (
+            <WingPayment
+              id={id}
+              amount={formatPaymentAmount(request.payment_amount, request.payment_currency)}
+              locale={locale}
+              onPaid={() => setRefreshToken((p) => p + 1)}
+            />
+          )}
+          {request.status === "AWAITING_PAYMENT" && !wingDue && (
             <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 shadow-sm">
               <div className="flex flex-col items-center gap-3 sm:flex-row sm:items-start">
                 {request.payment_amount != null ? (

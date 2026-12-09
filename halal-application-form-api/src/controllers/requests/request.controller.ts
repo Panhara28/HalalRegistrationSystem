@@ -26,6 +26,7 @@ import {
 } from "../../utils/constants";
 import { getValueForNextSequence, pad } from "../../utils/utils";
 import { containsText, nameSearchClauses } from "../../utils/search";
+import { wingEnabled } from "../../utils/wing";
 import { startCertificateApproval } from "../certificates/halal-certificate.controller";
 import {
   ADDRESS_KEYS,
@@ -109,6 +110,20 @@ export const saveDraft = async (req: Request, res: Response) => {
       amendment_status: _amendmentStatus,
       applicant: _applicant,
       request_types: _requestTypes,
+      company_size: _companySize,
+      payment_amount: _paymentAmount,
+      payment_currency: _paymentCurrency,
+      payment_status: _paymentStatus,
+      paid_at: _paidAt,
+      payment_gateway: _paymentGateway,
+      wing_order_refs: _wingOrderRefs,
+      wing_started_at: _wingStartedAt,
+      wing_transaction_id: _wingTransactionId,
+      certification_fee_khr: _certificationFee,
+      certificate_fee: _certificateFee,
+      awaiting_payment_at: _awaitingPaymentAt,
+      certificate_approval: _certificateApproval,
+      approvedAt: _approvedAt,
       ...payload
     } = req.body;
 
@@ -300,10 +315,10 @@ export const submit = async (req: Request, res: Response) => {
       }
     }
 
-    // A new halal certificate application now pays its certification fee
-    // up front, at first submission — the applicant picks the company size
-    // and pays via the demo KHQR dialog before calling this endpoint (see
-    // the external app's HalalCertForm). Only on the first submission
+    // A new halal certificate application pays its certification fee up front,
+    // at first submission. With Wing set up it waits in AWAITING_PAYMENT until
+    // Wing confirms (wing-payment.controller.ts); without it, the demo KHQR
+    // dialog has already been shown by the external app. Only on the first submission
     // (DRAFT, not a RETURNED resubmission, which already paid): admin's
     // Approve action no longer collects a company size or fee for this
     // type (see request-tracking.controller.ts).
@@ -323,9 +338,16 @@ export const submit = async (req: Request, res: Response) => {
       // Kept for good: renewals and amendments are priced from it.
       halalUpdate.certification_fee_khr = certificationFee;
       halalUpdate.payment_currency = "KHR";
-      halalUpdate.payment_status = PAYMENT_STATUS.PAID;
-      halalUpdate.paid_at = new Date();
+      if (wingEnabled()) {
+        halalUpdate.payment_gateway = "WING";
+        halalUpdate.payment_status = PAYMENT_STATUS.UNPAID;
+        halalUpdate.awaiting_payment_at = new Date();
+      } else {
+        halalUpdate.payment_status = PAYMENT_STATUS.PAID;
+        halalUpdate.paid_at = new Date();
+      }
     }
+    const wingDue = halalUpdate.payment_gateway === "WING";
 
     const isResubmit = existing.status === APP_STATUS.RETURNED;
     // A renewal is paid first, before the reviewer sees it: the first submission
@@ -348,7 +370,7 @@ export const submit = async (req: Request, res: Response) => {
       ...halalUpdate,
       status: isResubmit
         ? APP_STATUS.REVIEWING
-        : payFirst
+        : payFirst || wingDue
           ? APP_STATUS.AWAITING_PAYMENT
           : APP_STATUS.REQUEST,
     };
@@ -396,12 +418,13 @@ export const submit = async (req: Request, res: Response) => {
     // pop a notification for every active admin.
     // (An amendment that must be paid first notifies them once it is paid.)
     // A resubmission after RETURNED also alerts them (flagged resubmitted).
-    if (!payFirst) await notifyAdminsOfSubmission(request, isResubmit);
+    if (!payFirst && !wingDue) await notifyAdminsOfSubmission(request, isResubmit);
 
     // A section F amendment comes back with its fee so the app can pop up the QR.
     return CommonUtil.success(res, "Success", {
       _id: request._id,
       ...(payFirst ? { payment_amount: amendmentFee } : {}),
+      ...(wingDue ? { payment_gateway: "WING" } : {}),
     });
   } catch (error) {
     return CommonUtil.serverError(res, error);
@@ -567,7 +590,7 @@ async function declineAddItems(req: Request, res: Response, asReturn: boolean) {
 export const returnAddItems = (req: Request, res: Response) => declineAddItems(req, res, true);
 export const rejectAddItems = (req: Request, res: Response) => declineAddItems(req, res, false);
 
-async function notifyAdminsOfSubmission(request: {
+export async function notifyAdminsOfSubmission(request: {
   _id: mongoose.Types.ObjectId;
   single_id: string;
   name_kh?: string | null;
@@ -607,8 +630,21 @@ export const confirmPayment = async (req: Request, res: Response) => {
       applicant: applicantId,
       status: APP_STATUS.AWAITING_PAYMENT,
     })
-      .select("request_type certificate_snapshot request_types amendment_status certificate_fee")
+      .select(
+        "request_type certificate_snapshot request_types amendment_status certificate_fee payment_gateway",
+      )
       .lean();
+    // A fee collected through Wing is only confirmed by Wing, never by the
+    // applicant saying they paid.
+    if (
+      pending?.payment_gateway === "WING" &&
+      pending.request_type === HALAL_REQUEST_TYPES.NEW &&
+      !pending.certificate_snapshot &&
+      !pending.certificate_fee &&
+      pending.request_types !== REQUEST_KINDS.RE_AUDIT_REQUEST
+    ) {
+      return CommonUtil.fail(res, -1, "This fee is paid through Wing.");
+    }
     // The certificate fee is the last step: paying it approves the record and
     // sends the certificate to the Oknha Expert and Cabinet.
     if (pending?.certificate_fee && !pending.certificate_fee.paid_at) {

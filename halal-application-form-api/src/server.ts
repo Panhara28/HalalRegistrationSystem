@@ -8,6 +8,7 @@ import mongoose from "mongoose";
 import app from "./app";
 import { startAutoRejectUnpaidScheduler } from "./jobs/auto-reject-unpaid";
 import { runMigrations } from "./utils/migrate";
+import { reconcileWingPayments } from "./controllers/payments/wing-payment.controller";
 import { seedGazetteer } from "./scripts/seed-gazetteer";
 import CommuneModel from "./models/commune.model";
 import VillageModel from "./models/village.model";
@@ -46,6 +47,9 @@ async function start() {
     console.log(`halal-application-form-api listening on port ${PORT}`);
   });
   startAutoRejectUnpaidScheduler();
+  setInterval(() => {
+    reconcileWingPayments().catch((err) => console.error("[wing] reconcile failed:", err.message));
+  }, 5 * 60 * 1000);
   void ensureGazetteer();
 }
 
