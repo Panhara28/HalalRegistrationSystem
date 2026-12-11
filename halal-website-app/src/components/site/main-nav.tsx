@@ -18,7 +18,7 @@ export function MainNav() {
     item.href === "/" ? pathname === "/" : item.match.some((m) => pathname.startsWith(m));
 
   return (
-    <nav className="bg-brand text-white shadow-md">
+    <nav className="sticky top-0 z-40 bg-brand text-white shadow-md">
       <div className="flex w-full items-center justify-between gap-4 px-6 py-2 md:px-12 xl:px-20">
         <ul className="hidden shrink-0 items-center gap-2 xl:gap-4 lg:flex">
           {navItems.map((item) => (

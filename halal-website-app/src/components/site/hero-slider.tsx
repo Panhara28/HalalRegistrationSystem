@@ -52,12 +52,14 @@ export function HeroSlider() {
       </Carousel>
 
       {/* Caption bar */}
-      <div className="bg-brand text-white md:absolute md:inset-x-0 md:bottom-0">
+      <div className="bg-brand/90 text-white md:absolute md:inset-x-0 md:bottom-0">
         <div className="container-wide flex items-center justify-between gap-4 py-1.5">
           <p className="text-base leading-normal md:text-[20px]">
             {caption.line1}
             {" "}
             {caption.line2}
+            <br />
+            {caption.line3}
             <strong className="font-moul font-normal">{caption.highlight}</strong>
             {caption.after}
           </p>

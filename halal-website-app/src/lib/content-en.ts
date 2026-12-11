@@ -14,7 +14,8 @@ export const welcomeText =
 const heroCaption = {
   line1:
     "Opening of the campaign to promote and facilitate registration for the Cambodia Halal Product Technical Standard Certificate, held on",
-  line2: "31 July 2026 at the Ministry of Commerce, under the presidency of ",
+  line2: "31 July 2026 at the Ministry of Commerce,",
+  line3: "under the presidency of ",
   highlight: "H.E. Chham Nimul, Minister of Commerce",
   after: " and Chairperson of the CHSC.",
 };

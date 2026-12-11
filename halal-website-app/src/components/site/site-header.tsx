@@ -10,7 +10,7 @@ export function SiteHeader() {
   const { org } = useContent();
   const { lang } = useLang();
   return (
-    <header>
+    <header className="contents">
       <div className="relative overflow-hidden bg-white">
         {siteImages.headerWatermark && (
           <div
