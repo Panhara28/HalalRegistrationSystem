@@ -1,21 +1,13 @@
-import { BenefitsSection } from "@/components/site/benefits-section";
-import { DocumentsSection } from "@/components/site/documents-section";
+import { InfoGraphicSection } from "@/components/site/info-graphic-section";
 import { HeroSlider } from "@/components/site/hero-slider";
-import { IntroSection } from "@/components/site/intro-section";
 import { NewsProductsSection } from "@/components/site/news-products-section";
-import { NoticesSection } from "@/components/site/notices-section";
-import { ProcessSection } from "@/components/site/process-section";
 
 export default function HomePage() {
   return (
     <>
       <HeroSlider />
-      <IntroSection />
       <NewsProductsSection />
-      <BenefitsSection />
-      <ProcessSection />
-      <NoticesSection />
-      <DocumentsSection />
+      <InfoGraphicSection />
     </>
   );
 }

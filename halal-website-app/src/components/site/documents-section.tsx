@@ -1,10 +1,13 @@
+"use client";
+
 import Link from "next/link";
 import { SectionTitle } from "@/components/site/benefits-section";
 import { ImageSlot } from "@/components/site/image-slot";
-import { documents } from "@/lib/content";
+import { useContent } from "@/lib/i18n";
 import { siteImages } from "@/lib/site-images";
 
 export function DocumentsSection() {
+  const { documents } = useContent();
   return (
     <section id="documents" className="container-site py-8">
       <SectionTitle>{documents.title}</SectionTitle>

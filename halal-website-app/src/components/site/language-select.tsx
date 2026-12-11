@@ -7,6 +7,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useLang, type Lang } from "@/lib/i18n";
 
 const languages = [
   { value: "km", label: "ភាសាខ្មែរ" },
@@ -36,8 +37,9 @@ function EnglishFlag() {
 }
 
 export function LanguageSelect() {
+  const { lang, setLang } = useLang();
   return (
-    <Select defaultValue="km" items={languages}>
+    <Select value={lang} onValueChange={(v) => v && setLang(v as Lang)} items={languages}>
       <SelectTrigger
         aria-label="ភាសា / Language"
         className="h-9 gap-2 rounded-full border-slate-300 bg-white px-3 text-sm text-slate-700 shadow-sm"

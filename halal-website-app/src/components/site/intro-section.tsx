@@ -1,12 +1,16 @@
+"use client";
+
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { ImageSlot } from "@/components/site/image-slot";
 import { VideoCard } from "@/components/site/video-card";
-import { portalLinks, registrationBox, videos, whatIsHalal } from "@/lib/content";
+import { portalLinks } from "@/lib/content";
+import { useContent } from "@/lib/i18n";
 import { siteImages } from "@/lib/site-images";
 
 export function IntroSection() {
+  const { registrationBox, videos, whatIsHalal, ui } = useContent();
   return (
     <section id="about" className="container-site grid gap-5 py-6 md:py-8 lg:grid-cols-[1.75fr_1fr]">
       {/* What is Halal */}
@@ -31,7 +35,7 @@ export function IntroSection() {
               href={whatIsHalal.href}
               className="inline-flex items-center gap-1 rounded-full bg-brand px-4 py-1.5 text-[17px] font-bold text-white shadow hover:bg-brand-dark"
             >
-              អានបន្ត <ArrowRight className="size-4" strokeWidth={3} />
+              {ui.readMore} <ArrowRight className="size-4" strokeWidth={3} />
             </Link>
           </div>
         </div>

@@ -17,8 +17,8 @@ export function CompanySummary({
           <ImageSlot src={company.logo} alt={`${company.name} logo`} sizes="112px" fit="contain" />
         </div>
         <div className="min-w-0">
-          <h1 className="text-2xl font-bold text-brand md:text-[34px] md:leading-tight">{company.name}</h1>
-          <p className="mt-1 text-lg leading-7 whitespace-pre-line text-slate-600 md:text-xl">{company.address}</p>
+          <h1 className="text-[34px] leading-tight font-bold text-brand">{company.name}</h1>
+          <p className="mt-1 text-[20px] leading-8 whitespace-pre-line text-slate-600">{company.address}</p>
         </div>
       </div>
       {action && (

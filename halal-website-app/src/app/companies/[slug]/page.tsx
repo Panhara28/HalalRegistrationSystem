@@ -34,7 +34,7 @@ export default async function CompanyPage({ params, searchParams }: PageProps<"/
   const all = companyProducts(slug);
 
   return (
-    <PageContainer className="gap-10">
+    <PageContainer className="max-w-none gap-10 px-6 md:px-12 lg:px-[168px] xl:px-[208px]">
       <PageCard className="flex flex-col gap-6 p-4 md:p-4">
         <CompanyBanner company={company} />
         <div className="px-2 pb-4">

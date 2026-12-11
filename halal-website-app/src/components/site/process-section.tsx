@@ -1,6 +1,8 @@
+"use client";
+
 import { CircleCheck, FileSearch, FileText, FolderOpen, UserRound } from "lucide-react";
 import { SectionTitle } from "@/components/site/benefits-section";
-import { applicationProcess as p } from "@/lib/content";
+import { useContent } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 const icons = {
@@ -28,8 +30,9 @@ function Arrow({ className }: { className?: string }) {
 }
 
 export function ProcessSection() {
+  const { applicationProcess: p } = useContent();
   return (
-    <section className="container-site max-w-[1420px] py-8">
+    <section className="container-wide py-10 md:py-12">
       <SectionTitle>{p.title}</SectionTitle>
 
       {/* Desktop: the full diagram at a fixed 1360px width, scaled down with
@@ -85,7 +88,7 @@ export function ProcessSection() {
                     >
                       {i + 1}
                     </span>
-                    <span className="text-sm leading-[19px] text-slate-700">{step.text}</span>
+                    <span className="text-[16px] leading-[21px] text-slate-700">{step.text}</span>
                   </div>
                 </div>
               </div>
@@ -134,7 +137,7 @@ export function ProcessSection() {
               >
                 {i + 1}
               </span>
-              <span className="text-base leading-7 text-slate-700">{step.text}</span>
+              <span className="text-xl leading-9 text-slate-700">{step.text}</span>
             </li>
           );
         })}

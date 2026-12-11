@@ -1,5 +1,7 @@
+"use client";
+
 import { Check, PhoneCall, ShieldUser } from "lucide-react";
-import { notices } from "@/lib/content";
+import { useContent } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 const tones = {
@@ -18,8 +20,9 @@ const tones = {
 };
 
 export function NoticesSection() {
+  const { notices } = useContent();
   return (
-    <section className="container-site grid gap-4 py-6 md:grid-cols-3">
+    <section className="container-wide grid gap-5 py-8 md:grid-cols-3">
       {notices.map((n) => {
         const t = tones[n.tone];
         return (
@@ -30,7 +33,7 @@ export function NoticesSection() {
             <span className="flex size-[68px] shrink-0 items-center justify-center rounded-full border-4 border-white/60 bg-white shadow-inner">
               {t.icon}
             </span>
-            <p className="text-[17px] leading-8">{n.text}</p>
+            <p className="text-[22px] leading-10">{n.text}</p>
           </div>
         );
       })}

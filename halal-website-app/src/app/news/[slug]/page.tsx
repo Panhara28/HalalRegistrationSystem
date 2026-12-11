@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { ImageSlot } from "@/components/site/image-slot";
+import { NewsGallery } from "@/components/site/news-gallery";
 import { PageCard, PageContainer } from "@/components/site/page-parts";
 import { getArticle, news } from "@/lib/data/news";
 
@@ -15,36 +15,24 @@ export async function generateMetadata({ params }: PageProps<"/news/[slug]">): P
 export default async function NewsArticlePage({ params }: PageProps<"/news/[slug]">) {
   const article = getArticle((await params).slug);
   if (!article) notFound();
-  const [main, ...side] = article.images;
 
   return (
-    <PageContainer>
+    <PageContainer className="max-w-none px-6 md:px-12 lg:px-[168px] xl:px-[208px]">
       <PageCard className="flex flex-col gap-6">
         <header>
-          <h1 className="text-2xl leading-snug font-semibold text-brand md:text-[30px] md:leading-[1.5]">
+          <h1 className="text-[34px] leading-snug font-semibold text-brand md:leading-[1.6]">
             {article.title}
           </h1>
-          <time className="mt-2 block text-lg text-slate-500">{article.dateLabel}</time>
+          <time className="mt-2 block text-[17px] text-slate-500">{article.dateLabel}</time>
         </header>
 
-        <div className="aspect-[1240/580] overflow-hidden">
-          <ImageSlot src={main} alt={article.title} priority sizes="(min-width:1200px) 1140px, 100vw" />
-        </div>
-
-        <div className="grid gap-6 lg:grid-cols-[1.15fr_1fr]">
-          <div className="flex flex-col gap-1 text-justify text-lg leading-9 text-slate-700">
+        <NewsGallery images={article.images} title={article.title}>
+          <div className="flex flex-col gap-1 text-justify text-[22px] leading-10 text-slate-700">
             {article.body.map((para, i) => (
               <p key={i}>{para}</p>
             ))}
           </div>
-          <div className="flex flex-col gap-4">
-            {side.map((src, i) => (
-              <div key={i} className="aspect-[615/460] overflow-hidden">
-                <ImageSlot src={src} alt={`${article.title} ${i + 2}`} sizes="(min-width:1024px) 520px, 100vw" />
-              </div>
-            ))}
-          </div>
-        </div>
+        </NewsGallery>
       </PageCard>
     </PageContainer>
   );

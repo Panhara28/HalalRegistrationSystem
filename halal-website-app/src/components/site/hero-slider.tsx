@@ -8,13 +8,14 @@ import {
   type CarouselApi,
 } from "@/components/ui/carousel";
 import { ImageSlot } from "@/components/site/image-slot";
-import { heroSlides } from "@/lib/content";
+import { useContent } from "@/lib/i18n";
 import { siteImages } from "@/lib/site-images";
 import { cn } from "@/lib/utils";
 
-const AUTOPLAY_MS = 6000;
+const AUTOPLAY_MS = 3000;
 
 export function HeroSlider() {
+  const { heroSlides, ui } = useContent();
   const [api, setApi] = useState<CarouselApi>();
   const [current, setCurrent] = useState(0);
 
@@ -33,7 +34,7 @@ export function HeroSlider() {
   const caption = heroSlides[current];
 
   return (
-    <section className="relative" aria-roledescription="carousel" aria-label="ព្រឹត្តិការណ៍">
+    <section className="relative" aria-roledescription="carousel" aria-label={ui.events}>
       <Carousel setApi={setApi} opts={{ loop: true }}>
         <CarouselContent className="ml-0">
           {heroSlides.map((_, i) => (
@@ -51,13 +52,13 @@ export function HeroSlider() {
       </Carousel>
 
       {/* Caption bar */}
-      <div className="bg-brand/90 text-white md:absolute md:inset-x-0 md:bottom-0">
-        <div className="container-site flex items-center justify-between gap-4 py-1.5">
-          <p className="text-sm leading-normal md:text-base">
+      <div className="bg-brand text-white md:absolute md:inset-x-0 md:bottom-0">
+        <div className="container-wide flex items-center justify-between gap-4 py-1.5">
+          <p className="text-base leading-normal md:text-[20px]">
             {caption.line1}
             {" "}
             {caption.line2}
-            <strong className="font-bold">{caption.highlight}</strong>
+            <strong className="font-moul font-normal">{caption.highlight}</strong>
             {caption.after}
           </p>
           <div className="flex shrink-0 gap-1.5">

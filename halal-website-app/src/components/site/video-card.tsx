@@ -27,7 +27,7 @@ function Thumbnail({ thumb, index }: { thumb: string | null; index: number }) {
 
 export function VideoCard({ title, thumb, src, index }: VideoCardProps) {
   const caption = (
-    <span className="mt-2 block text-left text-[17px] leading-8 text-brand-dark group-hover:underline">
+    <span className="mt-2 block text-left text-[20px] leading-9 text-brand group-hover:underline">
       {title}
     </span>
   );

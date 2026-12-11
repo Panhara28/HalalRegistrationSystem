@@ -3,6 +3,19 @@ import { ImageSlot } from "@/components/site/image-slot";
 import type { Product } from "@/lib/data/catalog";
 import { cn } from "@/lib/utils";
 
+/** Puts a trailing quantity (e.g. "៤០ក្រាម") on its own line under the product name. */
+function NameWithQuantity({ name }: { name: string }) {
+  const m = name.match(/^(.*\S)\s+([០-៩0-9]\S*)$/);
+  if (!m) return <>{name}</>;
+  return (
+    <>
+      {m[1]}
+      <br />
+      {m[2]}
+    </>
+  );
+}
+
 /** Product tile: image, name, code, and the "ព័ត៌មានលម្អិត" tab on the bottom edge. */
 export function ProductCard({ product, className }: { product: Product; className?: string }) {
   const href = `/products/${product.id}`;
@@ -21,8 +34,10 @@ export function ProductCard({ product, className }: { product: Product; classNam
           imgClassName="transition group-hover:scale-105"
         />
       </Link>
-      <h3 className="mt-2 line-clamp-2 text-lg leading-7 font-semibold text-brand">
-        <Link href={href}>{product.nameKm}</Link>
+      <h3 className="mt-2 text-lg leading-7 font-semibold text-brand">
+        <Link href={href}>
+          <NameWithQuantity name={product.nameKm} />
+        </Link>
       </h3>
       <p className="text-base text-slate-600">កូដ៖ {product.code}</p>
       <Link

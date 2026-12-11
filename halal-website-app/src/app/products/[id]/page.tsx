@@ -31,7 +31,7 @@ export default async function ProductDetailPage({ params }: PageProps<"/products
   ];
 
   return (
-    <PageContainer>
+    <PageContainer className="max-w-none px-6 md:px-12 lg:px-[168px] xl:px-[208px]">
       <PageCard className="grid gap-8 lg:grid-cols-[minmax(0,560px)_1fr]">
         <ProductGallery images={product.images} alt={product.nameKm} />
 

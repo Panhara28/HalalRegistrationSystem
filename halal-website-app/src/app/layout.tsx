@@ -1,16 +1,17 @@
 import type { Metadata } from "next";
-import { Kantumruy_Pro, Moul, Siemreap } from "next/font/google";
+import { Battambang, Kantumruy_Pro, Moul } from "next/font/google";
+import { LangProvider } from "@/lib/i18n";
 import { SiteFooter } from "@/components/site/site-footer";
 import { SiteHeader } from "@/components/site/site-header";
 import "./globals.css";
 
-// Font rule: Siemreap for body text, Moul for formal titles.
-// Siemreap only covers Khmer. It comes first in the font stack (globals.css), so Khmer text
-// uses Siemreap and English letters fall through to Kantumruy Pro. The generated fallback is
+// Font rule: Battambang for body text, Moul for formal titles.
+// Battambang is the Google Fonts version of Khmer OS Battambang. It comes first in the font stack (globals.css), so Khmer text
+// uses Battambang and English letters fall through to Kantumruy Pro. The generated fallback is
 // off: it is Arial scaled to ~149%, which made every English line oversized.
-const siemreap = Siemreap({
-  variable: "--font-siemreap",
-  weight: "400",
+const battambang = Battambang({
+  variable: "--font-battambang",
+  weight: ["400", "700"],
   subsets: ["khmer"],
   adjustFontFallback: false,
 });
@@ -40,12 +41,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="km"
-      className={`${latin.variable} ${siemreap.variable} ${moul.variable} h-full antialiased`}
+      className={`${latin.variable} ${battambang.variable} ${moul.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col bg-white text-slate-800">
-        <SiteHeader />
-        <main className="flex-1">{children}</main>
-        <SiteFooter />
+        <LangProvider>
+          <SiteHeader />
+          <main className="flex-1">{children}</main>
+          <SiteFooter />
+        </LangProvider>
       </body>
     </html>
   );

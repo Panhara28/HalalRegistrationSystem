@@ -1,59 +1,64 @@
+"use client";
+
 import Link from "next/link";
-import { ArrowRight, Megaphone } from "lucide-react";
+import { ArrowRight, Megaphone, SquarePlay } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { ImageSlot } from "@/components/site/image-slot";
-import { news, products } from "@/lib/content";
+import { VideoCard } from "@/components/site/video-card";
+import { useContent } from "@/lib/i18n";
 import { siteImages } from "@/lib/site-images";
 
-function PanelHeader({ title, href }: { title: string; href: string }) {
+function PanelHeader({ title, href, Icon = Megaphone }: { title: string; href: string; Icon?: typeof Megaphone }) {
+  const { ui } = useContent();
   return (
     <div className="flex items-center justify-between rounded-t-md bg-brand px-3 py-2.5 text-white">
-      <h2 className="flex items-center gap-2 text-[26px] font-bold">
-        <Megaphone className="size-7 -scale-x-100 fill-white/20" aria-hidden />
+      <h2 className="flex items-center gap-2 text-[25px] font-bold">
+        <Icon className={`size-7 fill-white/20 ${Icon === Megaphone ? "-scale-x-100" : ""}`} aria-hidden />
         {title}
       </h2>
       <Link
         href={href}
-        className="inline-flex items-center gap-1 rounded-full bg-white px-5 py-1 text-[17px] font-bold text-brand-dark shadow hover:bg-brand-soft"
+        className="inline-flex items-center gap-1 rounded-full bg-white px-5 py-1.5 text-xl font-bold text-brand-dark shadow hover:bg-brand-soft"
       >
-        អានបន្ត <ArrowRight className="size-4" strokeWidth={3} />
+        {ui.seeMore} <ArrowRight className="size-4" strokeWidth={3} />
       </Link>
     </div>
   );
 }
 
 export function NewsProductsSection() {
+  const { news, videos, ui } = useContent();
   return (
-    <section className="container-site grid gap-5 pb-8 lg:grid-cols-[1fr_1.3fr]">
+    <section className="container-wide grid gap-5 pt-6 pb-8 md:pt-8 lg:grid-cols-2">
       {/* Latest news */}
       <Card
         id="news"
         className="gap-0 rounded-md py-0 shadow-[0_2px_10px_rgba(0,0,0,.15)] ring-0"
       >
-        <PanelHeader title="ព័ត៌មានថ្មីៗ" href="/news" />
+        <PanelHeader title={ui.latestNews} href="/news" />
         <ul className="flex flex-1 flex-col divide-y divide-slate-200 px-3">
           {news.map((n, i) => (
             <li key={i} className="flex flex-1 items-center gap-3 py-3">
-              <div className="relative aspect-[4/3] w-[140px] shrink-0 overflow-hidden rounded-sm">
-                <ImageSlot src={siteImages.newsThumbs[i]} alt={`News ${i + 1}`} sizes="140px" />
+              <div className="relative aspect-[16/9] w-[270px] shrink-0 overflow-hidden rounded-sm">
+                <ImageSlot src={siteImages.newsThumbs[i]} alt={`News ${i + 1}`} sizes="270px" />
               </div>
-              <div className="flex w-14 shrink-0 flex-col items-center justify-center rounded-md border border-brand-soft bg-white py-1 leading-none text-brand shadow-sm">
-                <span className="text-lg font-semibold">{n.month}</span>
-                <span className="my-1 text-3xl font-bold">{n.day}</span>
-                <span className="text-sm font-semibold">{n.year}</span>
+              <div className="flex w-20 shrink-0 flex-col items-center justify-center rounded-md border border-brand-soft bg-brand-soft py-2 leading-none text-brand shadow-sm">
+                <span className="text-2xl font-semibold">{n.month}</span>
+                <span className="my-1.5 text-5xl font-bold">{n.day}</span>
+                <span className="text-xl font-semibold">{n.year}</span>
               </div>
               <div className="flex min-w-0 flex-col">
                 <Link
                   href={n.href}
-                  className="line-clamp-3 text-[17px] leading-8 text-slate-700 hover:text-brand"
+                  className="line-clamp-3 text-[20px] leading-9 text-brand hover:text-brand-dark"
                 >
                   {n.title}
                 </Link>
                 <Link
                   href={n.href}
-                  className="mt-auto inline-flex items-center gap-1 self-end text-base text-brand/60 hover:text-brand"
+                  className="mt-auto inline-flex items-center gap-1 self-end text-xl text-brand/60 hover:text-brand"
                 >
-                  អានបន្ត <ArrowRight className="size-3" />
+                  {ui.readMore} <ArrowRight className="size-3" />
                 </Link>
               </div>
             </li>
@@ -61,32 +66,19 @@ export function NewsProductsSection() {
         </ul>
       </Card>
 
-      {/* Halal products */}
+      {/* Video gallery */}
       <Card
-        id="products"
+        id="videos"
         className="gap-0 rounded-md py-0 shadow-[0_2px_10px_rgba(0,0,0,.15)] ring-0"
       >
-        <PanelHeader title="ផលិតផលហាឡាលកម្ពុជា" href="/products" />
-        <div className="grid grid-cols-2 gap-2.5 p-3">
-          {products.map((p, i) => (
-            <Link
-              key={p.label}
-              href={p.href}
-              className="group overflow-hidden rounded-md bg-brand-soft"
-            >
-              <div className="aspect-[16/9] w-full overflow-hidden">
-                <ImageSlot
-                  src={siteImages.productImages[i]}
-                  alt={p.label}
-                  sizes="(min-width:1024px) 320px, 50vw"
-                  imgClassName="transition group-hover:scale-105"
-                />
-              </div>
-              <p className="flex min-h-14 items-center justify-center px-2 py-2 text-center text-lg leading-8 font-semibold text-brand-dark">
-                {p.label}
-              </p>
-            </Link>
-          ))}
+        <PanelHeader title={ui.videoGallery} href="/news" Icon={SquarePlay} />
+        <div className="p-3">
+          <VideoCard
+            index={0}
+            title={videos[0].title}
+            thumb={siteImages.videoThumbs[0]}
+            src={siteImages.videoFiles[0]}
+          />
         </div>
       </Card>
     </section>

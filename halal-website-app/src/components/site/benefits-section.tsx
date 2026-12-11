@@ -1,5 +1,7 @@
+"use client";
+
 import { Award, BadgeDollarSign, Trophy, UsersRound } from "lucide-react";
-import { benefits } from "@/lib/content";
+import { useContent } from "@/lib/i18n";
 
 const icons = {
   money: BadgeDollarSign,
@@ -10,13 +12,14 @@ const icons = {
 
 export function SectionTitle({ children }: { children: React.ReactNode }) {
   return (
-    <h2 className="text-center text-[26px] font-bold text-brand md:text-[32px]">{children}</h2>
+    <h2 className="text-center text-[34px] font-bold text-brand md:text-[44px]">{children}</h2>
   );
 }
 
 export function BenefitsSection() {
+  const { benefits } = useContent();
   return (
-    <section className="container-site py-8">
+    <section className="container-wide py-10 md:py-12">
       <SectionTitle>{benefits.title}</SectionTitle>
       <ul className="mt-8 grid grid-cols-1 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
         {benefits.items.map((b, i) => {
@@ -31,8 +34,8 @@ export function BenefitsSection() {
               <span className="flex size-[72px] items-center justify-center rounded-full bg-brand text-white shadow-md">
                 <Icon className="size-10" strokeWidth={2.2} aria-hidden />
               </span>
-              <p className="mt-4 text-lg font-semibold text-brand">{b.title}</p>
-              <p className="mt-1 text-[17px] leading-8 text-brand">{b.detail}</p>
+              <p className="mt-4 text-2xl font-semibold text-brand">{b.title}</p>
+              <p className="mt-1 text-xl leading-9 text-brand">{b.detail}</p>
             </li>
           );
         })}

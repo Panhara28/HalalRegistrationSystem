@@ -13,7 +13,7 @@ export const siteImages = {
 
   // Hero slider (one entry per slide)
   // Only one slide image so far: it is reused for all 7 until the others arrive.
-  heroSlides: Array.from({ length: 7 }, () => "/images/hero-slide-1.jpg") as (string | null)[],
+  heroSlides: Array.from({ length: 6 }, () => "/images/hero-slide-1.jpg") as (string | null)[],
 
   // "What is Halal?" illustration
   halalIllustration: "/images/what-is-halal.jpg" as string | null,

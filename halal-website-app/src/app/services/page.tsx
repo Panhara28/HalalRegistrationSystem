@@ -8,17 +8,17 @@ import { SearchBox, SearchBoxFromParams } from "@/components/site/search-box";
 import { halalServices, type HalalService } from "@/lib/data/catalog";
 import { matches, paginate, readParam, type SearchParams } from "@/lib/paginate";
 
-export const metadata: Metadata = { title: "សេវាហាឡាលកម្ពុជា" };
+export const metadata: Metadata = { title: "សេវាហាឡាល" };
 
 function ServiceCard({ service }: { service: HalalService }) {
-  const [large, tall, top, bottom] = service.images;
+  const [photo] = service.images;
   const rows = [
     ["សេវាកម្ម", service.serviceType],
     ["ទីតាំង", service.location],
     ["ទូរស័ព្ទ", service.phone],
   ];
   return (
-    <article className="grid gap-5 rounded-2xl border border-slate-200 bg-white p-4 shadow-[0_1px_6px_rgba(0,0,0,.06)] md:grid-cols-[230px_1fr_150px] md:items-stretch">
+    <article className="grid gap-5 rounded-2xl border border-slate-200 bg-white p-4 shadow-[0_1px_6px_rgba(0,0,0,.06)] md:grid-cols-[250px_1fr_150px] lg:grid-cols-[340px_1fr_150px] xl:grid-cols-[360px_1fr_150px] md:items-stretch">
       <div className="flex flex-col">
         <h2 className="text-2xl font-semibold text-brand md:text-[28px]">{service.name}</h2>
         <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-lg text-slate-700 md:mt-auto">
@@ -39,22 +39,9 @@ function ServiceCard({ service }: { service: HalalService }) {
         </a>
       </div>
 
-      {/* Photos: large square, tall, and two stacked, as in the design */}
-      <div className="grid h-[260px] grid-cols-[1.25fr_1fr_1.25fr] gap-2">
-        <div className="overflow-hidden rounded-md border border-slate-200">
-          <ImageSlot src={large} alt={`${service.name} 1`} sizes="300px" />
-        </div>
-        <div className="overflow-hidden rounded-md">
-          <ImageSlot src={tall} alt={`${service.name} 2`} sizes="220px" />
-        </div>
-        <div className="grid grid-rows-2 gap-2">
-          <div className="overflow-hidden rounded-md">
-            <ImageSlot src={top} alt={`${service.name} 3`} sizes="300px" />
-          </div>
-          <div className="overflow-hidden rounded-md">
-            <ImageSlot src={bottom} alt={`${service.name} 4`} sizes="300px" />
-          </div>
-        </div>
+      {/* One photo (the first of the service's images) */}
+      <div className="h-[260px] overflow-hidden rounded-md border border-slate-200">
+        <ImageSlot src={photo} alt={service.name} sizes="(min-width:768px) 600px, 100vw" />
       </div>
 
       <a
@@ -94,9 +81,9 @@ async function ServiceResults({ searchParams }: { searchParams: SearchParams }) 
 
 export default function ServicesPage({ searchParams }: PageProps<"/services">) {
   return (
-    <PageContainer className="gap-8">
+    <PageContainer className="max-w-none gap-8 px-6 md:px-12 lg:px-[168px] xl:px-[208px]">
       <div className="relative flex flex-col items-center gap-4 md:flex-row md:justify-center">
-        <PageTitle>សេវាហាឡាលកម្ពុជា</PageTitle>
+        <PageTitle className="font-moul font-normal text-3xl md:text-[40px]">សេវាហាឡាល</PageTitle>
         <Suspense fallback={<SearchBox className="md:absolute md:right-0" />}>
           <SearchBoxFromParams searchParams={searchParams} className="md:absolute md:right-0" />
         </Suspense>

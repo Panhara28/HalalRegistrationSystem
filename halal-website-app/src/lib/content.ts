@@ -19,7 +19,7 @@ export const navItems = [
 ];
 
 export const welcomeText =
-  "សូមស្វាគមន៍មកកាន់ប្រព័ន្ធចុះបញ្ជីវិញ្ញាបនបត្របញ្ជាក់ បច្ចេកទេសស្តង់ដាផលិតផលហាឡាលកម្ពុជា";
+  "សូមស្វាគមន៍មកកាន់ប្រព័ន្ធចុះបញ្ជីវិញ្ញាបនបត្រ\nបញ្ជាក់បច្ចេកទេសស្តង់ដាផលិតផលហាឡាលកម្ពុជា";
 
 const heroCaption = {
   line1:
@@ -29,8 +29,8 @@ const heroCaption = {
   after: " និងជាប្រធាន គ.ជ.ហ.ក.",
 };
 
-// Seven slides, as in the design's dot indicator. Replace captions per slide.
-export const heroSlides = Array.from({ length: 7 }, () => heroCaption);
+// Six slides, as in the design's dot indicator. Replace captions per slide.
+export const heroSlides = Array.from({ length: 6 }, () => heroCaption);
 
 export const whatIsHalal = {
   title: "អ្វីទៅជាហាឡាល?",
@@ -147,19 +147,30 @@ export const contact = {
   address:
     "១៩-៦១ មហាវិថីសហព័ន្ធរុស្ស៊ី ភូមិទ្រពាំងឈូក សង្កាត់ទឹកថ្លា ខណ្ឌសែនសុខ រាជធានីភ្នំពេញ ព្រះរាជាណាចក្រកម្ពុជា",
   phone: "(+855) 71 969 3363",
+  phoneNote: "(លេខាធិការដ្ឋាន)",
   email: "contact@moc.gov.kh",
   website: "www.moc.gov.kh",
 };
 
 export const footerLinks = {
+  hotline: "Call center ១២៦៦",
   title: "តំណផ្សេងៗ",
   items: [
-    { label: "ទំនាក់ទំនងក្រសួង ១២៦៦", href: "tel:1266" },
-    { label: "ផលិតផលហាឡាលកម្ពុជា", href: "/products" },
-    { label: "ខេមបូឌាត្រេដ", href: "#" },
+    { label: "ក្រសួងពាណិជ្ជកម្ម", href: "https://www.moc.gov.kh" },
+    { label: "ខេមបូឌាត្រេដ", href: "https://cambodiatrade.com/" },
     { label: "សំណួរ និងចម្លើយ", href: "/faq" },
   ],
 };
 
 export const copyright =
-  "©2026 Department of Halal Affairs, All rights reserved. Ministry of Commerce";
+  "©2026 នាយកដ្ឋានកិច្ចការហាឡាល។ រក្សាសិទ្ធិគ្រប់យ៉ាងដោយក្រសួងពាណិជ្ជកម្ម";
+
+/** Small UI labels used across the homepage sections. */
+export const ui = {
+  readMore: "អានបន្ត",
+  latestNews: "ព័ត៌មានថ្មីៗ",
+  halalProducts: "ផលិតផលហាឡាលកម្ពុជា",
+  events: "ព្រឹត្តិការណ៍",
+  seeMore: "ស្វែងរកបន្ថែម",
+  videoGallery: "កម្រងវីដេអូ",
+};

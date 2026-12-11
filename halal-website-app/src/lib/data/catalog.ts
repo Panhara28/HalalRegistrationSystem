@@ -99,11 +99,14 @@ export const products: Product[] = Array.from({ length: 30 }, (_, i) => {
 
 export const halalServices: HalalService[] = Array.from({ length: 10 }, (_, i) => ({
   id: `s-${String(i + 1).padStart(2, "0")}`,
-  name: "KFC Cambodia",
+  name: i === 0 ? "Indian Royal Halal Food Restaurant Phnom Penh Riverside" : "KFC Cambodia",
   serviceType: "ភោជនីយដ្ឋាន",
   location: "ភ្នំពេញ",
-  phone: "012 222 222",
-  mapUrl: "https://www.google.com/maps/search/?api=1&query=KFC+Phnom+Penh",
+  phone: "012 222 22x",
+  mapUrl:
+    i === 0
+      ? "https://www.google.com/maps/search/?api=1&query=Indian+Royal+Halal+Food+Restaurant+Phnom+Penh+Riverside"
+      : "https://www.google.com/maps/search/?api=1&query=KFC+Phnom+Penh",
   images: [null, null, null, null],
 }));
 

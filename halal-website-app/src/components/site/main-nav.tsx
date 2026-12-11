@@ -1,14 +1,17 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { Menu, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { navItems, portalLinks, welcomeText } from "@/lib/content";
+import { portalLinks } from "@/lib/content";
+import { useContent } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 export function MainNav() {
+  const { navItems, welcomeText, registrationBox } = useContent();
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
   const isActive = (item: (typeof navItems)[number]) =>
@@ -16,14 +19,14 @@ export function MainNav() {
 
   return (
     <nav className="bg-brand text-white shadow-md">
-      <div className="container-site flex items-center justify-between gap-4 py-2">
-        <ul className="hidden shrink-0 items-center gap-0.5 lg:flex">
+      <div className="flex w-full items-center justify-between gap-4 px-6 py-2 md:px-12 xl:px-20">
+        <ul className="hidden shrink-0 items-center gap-2 xl:gap-4 lg:flex">
           {navItems.map((item) => (
             <li key={item.label}>
               <Link
                 href={item.href}
                 className={cn(
-                  "block rounded-full px-3 py-2 text-[17px] font-semibold xl:px-4 whitespace-nowrap transition hover:bg-white/15",
+                  "block rounded-full px-3 py-2 text-[20px] font-semibold xl:px-4 whitespace-nowrap transition hover:bg-white/15",
                   isActive(item) && "bg-brand-deep shadow-inner hover:bg-brand-deep",
                 )}
               >
@@ -45,11 +48,17 @@ export function MainNav() {
         </Button>
 
         <div className="flex min-w-0 items-center justify-end gap-3">
-          <p className="hidden max-w-[320px] min-w-0 text-sm leading-snug text-white/90 md:block">
+          <p className="hidden max-w-[480px] min-w-0 text-center text-[17px] leading-snug whitespace-pre-line text-white/90 md:block">
             {welcomeText}
           </p>
-          <a href={portalLinks.login} target="_blank" rel="noopener noreferrer" className="btn-yellow h-10 min-w-[140px] shrink-0 text-[17px]">
-            ចូលប្រព័ន្ធ
+          <a
+            href={portalLinks.login}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={registrationBox.login}
+            className="shrink-0 transition hover:-translate-y-0.5 hover:brightness-105"
+          >
+            <Image src="/images/login-button.png" alt={registrationBox.login} width={627} height={119} className="h-11 w-auto" />
           </a>
         </div>
       </div>

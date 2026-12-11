@@ -16,8 +16,8 @@ export async function generateMetadata({ params }: PageProps<"/companies/[slug]/
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="border-t border-slate-200 px-2 py-6 md:px-4">
-      <CardTitle>{title}</CardTitle>
-      <div className="mt-3 text-lg text-slate-700">{children}</div>
+      <CardTitle className="text-[25px] md:text-[25px]">{title}</CardTitle>
+      <div className="mt-3 text-[20px] text-slate-700">{children}</div>
     </section>
   );
 }
@@ -27,7 +27,7 @@ export default async function CompanyAboutPage({ params }: PageProps<"/companies
   if (!company) notFound();
 
   return (
-    <PageContainer>
+    <PageContainer className="max-w-none px-6 md:px-12 lg:px-[168px] xl:px-[208px]">
       <PageCard className="flex min-h-[900px] flex-col gap-6 p-4 md:p-4">
         <CompanyBanner company={company} />
         <div className="px-2 pb-2">
