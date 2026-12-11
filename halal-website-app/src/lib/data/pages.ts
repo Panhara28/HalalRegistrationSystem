@@ -136,3 +136,20 @@ export const faqPage = {
     },
   ],
 };
+
+/** Laws page: two download lists. Titles are placeholders until the real documents are supplied;
+ *  set `href` to each file (e.g. "/documents/….pdf") to make the button download it. */
+const placeholderTitle =
+  "យុទ្ធនាការផ្សព្វផ្សាយ និងសម្របសម្រួលការចុះបញ្ជីវិញ្ញាបនបត្របញ្ជាក់បច្ចេកទេសស្តង់ដាផលិតផលហាឡាលកម្ពុជា នៅខេត្តបាត់ដំបង";
+
+export const lawsDownloads = {
+  documents: {
+    title: "ឯកសារកិច្ចការហាឡាល",
+    items: Array.from({ length: 8 }, () => ({ title: placeholderTitle, href: "#" })),
+  },
+  laws: {
+    title: "ច្បាប់ពាក់ព័ន្ធ",
+    items: Array.from({ length: 8 }, () => ({ title: placeholderTitle, href: "#" })),
+  },
+  download: "ទាញយក",
+};

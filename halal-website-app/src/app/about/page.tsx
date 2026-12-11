@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { ImageSlot } from "@/components/site/image-slot";
 import { CardTitle, PageCard, PageContainer } from "@/components/site/page-parts";
-import { aboutPage as c } from "@/lib/data/pages";
+import { aboutPage as c, lawsPage } from "@/lib/data/pages";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "អំពីយើង" };
@@ -15,8 +15,8 @@ function MilestoneCard({ m, className }: { m: Milestone; className?: string }) {
         <span className="rotate-180 text-2xl font-bold tracking-wide text-white [writing-mode:vertical-rl]">{m.year}</span>
       </span>
       <div className="flex flex-col justify-center gap-1 p-4">
-        {m.title && <p className="text-lg leading-7 font-bold whitespace-pre-line text-slate-800">{m.title}</p>}
-        <p className={cn("leading-7 text-slate-600", m.title ? "text-base" : "text-lg")}>{m.text}</p>
+        {m.title && <p className="text-[20px] leading-8 font-bold whitespace-pre-line text-brand-dark">{m.title}</p>}
+        <p className={cn("leading-7 text-slate-600", m.title ? "text-[17px]" : "text-[20px]")}>{m.text}</p>
       </div>
     </div>
   );
@@ -27,11 +27,11 @@ export default function AboutPage() {
   const bottom = c.timeline.filter((m) => m.position === "bottom");
 
   return (
-    <PageContainer>
+    <PageContainer className="max-w-none px-6 md:px-12 lg:px-[168px] xl:px-[208px]">
       {/* Department + timeline */}
       <PageCard>
-        <CardTitle as="h1">{c.department.title}</CardTitle>
-        <p className="mt-3 text-justify text-lg leading-9 text-slate-700">{c.department.intro}</p>
+        <CardTitle as="h1" className="text-[25px] md:text-[25px]">{c.department.title}</CardTitle>
+        <p className="mt-3 text-justify text-[20px] leading-9 text-slate-700">{c.department.intro}</p>
 
         {/* Desktop: cards above and below a line with five dots */}
         <div className="mt-8 hidden lg:block">
@@ -68,11 +68,11 @@ export default function AboutPage() {
 
       {/* Structure */}
       <PageCard>
-        <CardTitle>{c.structure.title}</CardTitle>
+        <CardTitle className="text-[25px] md:text-[25px]">{c.structure.title}</CardTitle>
         <div className="mt-6 flex flex-col items-center">
           <div className="w-full max-w-[700px] rounded-xl bg-brand px-6 py-5 text-center text-white">
             <p className="font-moul text-lg md:text-xl">{c.structure.top.title}</p>
-            <p className="mt-1 text-lg">{c.structure.top.note}</p>
+            <p className="mt-1 text-[20px]">{c.structure.top.note}</p>
           </div>
           <div className="h-5 w-0.5 bg-brand" />
           <div className="hidden h-0.5 w-[54%] bg-brand md:block" />
@@ -82,7 +82,7 @@ export default function AboutPage() {
                 <div className="hidden h-5 w-0.5 bg-brand md:block" />
                 <div className="w-full rounded-xl border-2 border-brand/70 bg-white px-6 py-4">
                   <p className="font-moul text-lg text-brand md:text-xl">{child.title}</p>
-                  <ul className="mt-2 text-lg text-slate-700">
+                  <ul className="mt-2 text-[20px] text-slate-700">
                     {child.items.map((it) => (
                       <li key={it}>· {it}</li>
                     ))}
@@ -94,19 +94,37 @@ export default function AboutPage() {
         </div>
       </PageCard>
 
-      {/* Goals */}
-      <PageCard>
-        <CardTitle>{c.goals.title}</CardTitle>
-        <div className="mt-3 flex flex-col gap-4 text-justify text-lg leading-9 text-slate-700">
-          {c.goals.paragraphs.map((p, i) => (
-            <p key={i}>{p}</p>
-          ))}
+      {/* What is the Halal technical standard */}
+      <PageCard className="grid items-center gap-8 lg:grid-cols-[1fr_1fr]">
+        <div>
+          <CardTitle className="text-[25px] md:text-[25px]">{lawsPage.standard.title}</CardTitle>
+          <p className="mt-3 text-justify text-[20px] leading-9 text-slate-700">{lawsPage.standard.body}</p>
+        </div>
+        <div className="flex flex-col items-center">
+          <p className="w-full rounded-full bg-brand px-6 py-4 text-center font-moul text-xl text-white md:text-2xl">
+            {lawsPage.standard.diagramTitle}
+          </p>
+          <div className="h-6 w-0.5 bg-brand" />
+          <div className="h-0.5 w-1/2 bg-brand" />
+          <div className="grid w-full grid-cols-2 gap-8">
+            {lawsPage.standard.pillars.map((p) => (
+              <div key={p.title} className="flex flex-col items-center">
+                <div className="h-5 w-0.5 bg-brand" />
+                <div className="flex w-full flex-col items-center gap-3 rounded-xl border-2 border-brand/70 bg-white p-4">
+                  <span className="text-center font-moul text-lg text-brand md:text-xl">{p.title}</span>
+                  <div className="aspect-square w-28 md:w-36">
+                    <ImageSlot src={p.image} alt={p.title} fit="contain" sizes="144px" />
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
       </PageCard>
 
       {/* Benefits infographics */}
       <PageCard>
-        <CardTitle>{c.benefits.title}</CardTitle>
+        <CardTitle className="text-[25px] md:text-[25px]">{c.benefits.title}</CardTitle>
         <div className="mt-4 grid gap-6 md:grid-cols-2">
           {c.benefits.images.map((src, i) => (
             <div key={src} className="aspect-[1400/990]">
