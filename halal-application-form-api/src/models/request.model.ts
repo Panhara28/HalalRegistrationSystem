@@ -83,6 +83,14 @@ export interface IRequest {
     // When the old certificate was issued (the Cabinet's approval); only set if
     // it had been issued, so the old certificate can be shown again.
     previous_issued_at?: Date | null;
+    // Who signed the old certificate (President of HICIRAC and the Minister),
+    // so it can be shown again with their signatures and seals.
+    previous_certificate_approval?: {
+      oknha_by?: Types.ObjectId | null;
+      oknha_at?: Date | null;
+      cabinet_user?: Types.ObjectId | null;
+      cabinet_at?: Date | null;
+    } | null;
     at: Date;
   }[];
   // Section F amendment's on-site audit stage — see AMENDMENT_STATUS.
@@ -239,6 +247,18 @@ const schema = new Schema(
             previous_name_en: { type: String, default: undefined },
             previous_name_kh: { type: String, default: undefined },
             previous_issued_at: { type: Date, default: undefined },
+            previous_certificate_approval: {
+              type: new Schema(
+                {
+                  oknha_by: { type: Types.ObjectId, ref: "users", default: null },
+                  oknha_at: { type: Date, default: null },
+                  cabinet_user: { type: Types.ObjectId, ref: "users", default: null },
+                  cabinet_at: { type: Date, default: null },
+                },
+                { _id: false },
+              ),
+              default: undefined,
+            },
             annex_products: {
               type: [
                 new Schema(

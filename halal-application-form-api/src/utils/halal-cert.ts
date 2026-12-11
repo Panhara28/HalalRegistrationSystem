@@ -756,6 +756,26 @@ export async function settleCertificateChange(
                 const issued = approval.cabinet_at ?? (snapshot.approvedAt as Date | null);
                 return issued ? { previous_issued_at: issued } : {};
               })(),
+              // Keep who signed it, so the old certificate keeps its
+              // signatures and seals.
+              ...(() => {
+                const approval = snapshot.certificate_approval as {
+                  status?: string;
+                  oknha_by?: unknown;
+                  oknha_at?: Date | null;
+                  cabinet_user?: unknown;
+                  cabinet_at?: Date | null;
+                } | null;
+                if (approval?.status !== "APPROVED") return {};
+                return {
+                  previous_certificate_approval: {
+                    oknha_by: approval.oknha_by ?? null,
+                    oknha_at: approval.oknha_at ?? null,
+                    cabinet_user: approval.cabinet_user ?? null,
+                    cabinet_at: approval.cabinet_at ?? null,
+                  },
+                };
+              })(),
             }
           : {}),
         ...(annexProducts ? { annex_products: annexProducts } : {}),

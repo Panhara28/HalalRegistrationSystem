@@ -571,14 +571,11 @@ function productHeaderRow() {
   );
 }
 
-
 // One product per row: the brand, the Khmer name and the Latin name each have
 // their own column so they line up down the table.
 function productRow(p: HalalCertificate["products"][number]) {
   const text = (value?: string, width = COL_BRAND) =>
-    cell(
-      mixed(value?.trim() ?? "", 10),
-    )
+    cell(mixed(value?.trim() ?? "", 10))
       .width(width)
       .paddingBottom(9);
   return TableRow(
@@ -619,6 +616,10 @@ function amendmentFooter(c: HalalCertificate) {
     .width(CONTENT_WIDTH);
 }
 
+// How far down each annex page's products table ends (pt from the top of the
+// content area), keyed by the page's content — read when the seals are drawn.
+const tableEnds = new WeakMap<object, number>();
+
 // Splits the annex over as many pages as it needs: page 2 opens with the
 // title and company block; every page starts the products table with its
 // header row; "Total N Items" follows the last row.
@@ -644,6 +645,14 @@ async function annexPages(c: HalalCertificate) {
         table([productHeaderRow(), ...rows.slice(0, n).map(productRow)], !first),
         withTotal ? total : null,
       ).width(CONTENT_WIDTH);
+    // The same page without "Total N Items": where the products table ends.
+    const tableEnd = (n: number) =>
+      heightOf(
+        Column(
+          ...lead,
+          table([productHeaderRow(), ...rows.slice(0, n).map(productRow)], !first),
+        ).width(CONTENT_WIDTH),
+      );
     let n = 0;
     while (
       n < rows.length &&
@@ -652,12 +661,28 @@ async function annexPages(c: HalalCertificate) {
       n++;
     if (n === 0 && rows.length) n = 1; // a single row taller than a page still goes somewhere
     const last = n === rows.length;
-    pages.push(build(n, last));
+    const built = build(n, last);
+    tableEnds.set(built, await tableEnd(n));
+    pages.push(built);
     rows = rows.slice(n);
     first = false;
   }
   return pages;
 }
+
+// Where the signers' printed names start on the certificate page: nothing is
+// stamped below this line, so no seal covers a name.
+const NAMES_Y = 664;
+// Seal sizes (pt): on the certificate page, and on the annex pages (the
+// Minister's, the President's).
+const CERT_SEAL = 132;
+// The President of HICIRAC's seal on the certificate page is bigger.
+const CERT_SEAL_PRESIDENT = 150;
+// How far (pt) the signatures on the certificate page sit left of the spot
+// that overlaps a third of their seal; the seals don't move.
+const SIGN_SHIFT_LEFT = 26;
+const ANNEX_SEAL_MINISTER = CERT_SEAL;
+const ANNEX_SEAL_PRESIDENT = CERT_SEAL_PRESIDENT;
 
 const page = (content: Parameters<typeof Column>[number]) =>
   Column(content)
@@ -674,15 +699,28 @@ function drawContained(
   w: number,
   h: number,
 ) {
-  if (!image) return;
-  const scale = Math.min(w / image.width, h / image.height);
-  const dw = image.width * scale;
-  const dh = image.height * scale;
+  const rect = containedRect(image, x, y, w, h);
+  if (!image || !rect) return;
   // "multiply": the ink darkens what is under it, so the text stays readable.
   ctx.save();
   ctx.globalCompositeOperation = "multiply";
-  ctx.drawImage(image, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+  ctx.drawImage(image, rect.x, rect.y, rect.w, rect.h);
   ctx.restore();
+}
+
+// Where drawContained puts an image: fitted to the box, centred in it.
+function containedRect(
+  image: Awaited<ReturnType<typeof loadImage>> | null,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+) {
+  if (!image) return null;
+  const scale = Math.min(w / image.width, h / image.height);
+  const dw = image.width * scale;
+  const dh = image.height * scale;
+  return { x: x + (w - dw) / 2, y: y + (h - dh) / 2, w: dw, h: dh };
 }
 
 // One canvas page per certificate page: the letterhead, then the text on top
@@ -791,25 +829,57 @@ async function renderPages(
     // Signatures and seals go on top of the text, like the real stamps.
     const onCertificatePage = i === 0 && !c.amendment && part !== "annex";
     if (onCertificatePage) {
-      // Big and over the signer titles, like the real stamps: Minister of
-      // Commerce (left block), President of HICIRAC (right block).
-      // The seal is drawn after the signature and overlaps its left part.
-      drawContained(ctx, cabinetSignature, 150, 590, 180, 80);
-      drawContained(ctx, cabinetSeal, 130, 560, 132, 132);
-      drawContained(ctx, oknhaSignature, 418, 586, 142, 78);
-      drawContained(ctx, oknhaSeal, 400, 560, 132, 132);
-      if (names) ctx.drawCanvas(names, 0, 664);
+      // Minister of Commerce (left block), President of HICIRAC (right block).
+      // The seal is drawn first and the signature on top of it, covering a
+      // third of the seal's width. Both stay above the printed names (which
+      // start at NAMES_Y), so nothing is stamped over a name.
+      const sign = (
+        signature: typeof cabinetSignature,
+        seal: typeof cabinetSeal,
+        x: number,
+        y: number,
+        w: number,
+        h: number,
+        size: number,
+      ) => {
+        const signed = containedRect(signature, x, y, w, h);
+        // Seal: centred where a CERT_SEAL one would be, with its right third
+        // under the signature's left end; a bigger seal grows around that
+        // centre and upwards, never down onto the names.
+        const centreX = (signed?.x ?? x) + CERT_SEAL / 3 - CERT_SEAL / 2;
+        drawContained(ctx, seal, centreX - size / 2, NAMES_Y - 2 - size, size, size);
+        // The signature sits a little to the left of that, over the seal.
+        drawContained(ctx, signature, x - SIGN_SHIFT_LEFT, y, w, h);
+      };
+      sign(cabinetSignature, cabinetSeal, 150, 582, 180, 80, CERT_SEAL);
+      sign(oknhaSignature, oknhaSeal, 418, 582, 142, 78, CERT_SEAL_PRESIDENT);
+      if (names) ctx.drawCanvas(names, 0, NAMES_Y);
     } else {
-      // Annex pages: the two seals large at the foot of the table, over its
-      // last rows.
-      // Anchored to where the content (table + total) ends, so short tables
-      // still get the seals over their last rows.
-      const sealY = Math.max(
-        MARGIN_TOP,
-        Math.min(PAGE_HEIGHT - 232, MARGIN_TOP + (contentHeights[i] ?? CONTENT_HEIGHT) - 170),
+      // Annex pages: the Minister's seal sits on the last row of the products
+      // table — half on that row, half below it — and half over the Brand
+      // column, half over the Khmer name column. The President's seal stays at
+      // the right-hand side, level with the Minister's.
+      const tableBottom =
+        MARGIN_TOP + (tableEnds.get(contents[i] as object) ?? contentHeights[i] ?? CONTENT_HEIGHT);
+      // Both seals share one centre line: the table's bottom edge.
+      const centreY = Math.min(tableBottom, PAGE_HEIGHT - 8 - ANNEX_SEAL_PRESIDENT / 2);
+      const brandEdge = MARGIN_SIDE + COL_NO + COL_BRAND;
+      drawContained(
+        ctx,
+        cabinetSeal,
+        brandEdge - ANNEX_SEAL_MINISTER / 2,
+        centreY - ANNEX_SEAL_MINISTER / 2,
+        ANNEX_SEAL_MINISTER,
+        ANNEX_SEAL_MINISTER,
       );
-      drawContained(ctx, cabinetSeal, 34, sealY, 150, 150);
-      drawContained(ctx, oknhaSeal, PAGE_WIDTH - 200, sealY - 20, 165, 165);
+      drawContained(
+        ctx,
+        oknhaSeal,
+        PAGE_WIDTH - 200,
+        centreY - ANNEX_SEAL_PRESIDENT / 2,
+        ANNEX_SEAL_PRESIDENT,
+        ANNEX_SEAL_PRESIDENT,
+      );
     }
   });
   return { output, pageCount: layers.length };

@@ -54,6 +54,8 @@ describe("renewal: pay first", () => {
   let applicant: Awaited<ReturnType<typeof createApplicant>>;
   let admin: Awaited<ReturnType<typeof createUser>>;
   let expert: Awaited<ReturnType<typeof createUser>>;
+  let oknha: Awaited<ReturnType<typeof createUser>>;
+  let cabinet: Awaited<ReturnType<typeof createUser>>;
   let certificate: Awaited<ReturnType<typeof createRequest>>;
 
   beforeEach(async () => {
@@ -61,6 +63,8 @@ describe("renewal: pay first", () => {
     applicant = await createApplicant();
     admin = await createUser(ROLES.ADMIN, (await createDepartment())._id);
     expert = await createUser(ROLES.HALAL_EXPERT);
+    oknha = await createUser(ROLES.OKNHA_EXPERT);
+    cabinet = await createUser(ROLES.CABINET);
     certificate = await createRequest({
       applicant: applicant.applicant._id,
       status: APP_STATUS.APPROVED,
@@ -71,6 +75,9 @@ describe("renewal: pay first", () => {
       certificate_approval: {
         status: CERT_APPROVAL_STATUS.APPROVED,
         submitted_at: new Date(),
+        oknha_by: oknha.user._id,
+        oknha_at: new Date("2026-01-10"),
+        cabinet_user: cabinet.user._id,
         cabinet_at: new Date("2026-01-15"),
       },
     });
@@ -177,6 +184,12 @@ describe("renewal: pay first", () => {
     );
     // ...and the old certificate, issued when the Cabinet signed it.
     expect(entry.previous_issued_at).toEqual(new Date("2026-01-15"));
+    // ...with who signed it, so it keeps their signatures and seals.
+    expect(String(entry.previous_certificate_approval?.oknha_by)).toBe(String(oknha.user._id));
+    expect(String(entry.previous_certificate_approval?.cabinet_user)).toBe(
+      String(cabinet.user._id),
+    );
+    expect(entry.previous_certificate_approval?.oknha_at).toEqual(new Date("2026-01-10"));
     const oldCertificate = await request(app)
       .get(`/v1/requests/${certificate._id}/certificate/previous/0`)
       .set(bearer(applicant.token))

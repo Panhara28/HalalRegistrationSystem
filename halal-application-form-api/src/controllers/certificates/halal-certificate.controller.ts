@@ -116,8 +116,11 @@ async function previousCertificateOf(request: RequestDocument | null, index: str
   if (!request) return null;
   const entry = (request.change_history ?? [])[Number(index)];
   if (!entry?.previous_reference) return null;
-  return buildHalalCertificatePdf(
-    certificateFromRequest(
+  // The President's and the Minister's signature and seal, as they signed the
+  // old certificate (entries saved before this was kept have none).
+  const stamps = await certificateStamps(entry.previous_certificate_approval);
+  return buildHalalCertificatePdf({
+    ...certificateFromRequest(
       {
         name_kh: entry.previous_name_kh || request.name_kh,
         name_en: entry.previous_name_en || request.name_en,
@@ -126,7 +129,8 @@ async function previousCertificateOf(request: RequestDocument | null, index: str
       },
       entry.previous_issued_at ?? undefined,
     ),
-  );
+    stamps,
+  });
 }
 
 export const myPreviousCertificatePdf = async (req: Request, res: Response) => {
