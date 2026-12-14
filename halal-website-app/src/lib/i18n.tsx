@@ -23,6 +23,8 @@ export function LangProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const saved = document.cookie.match(new RegExp(`(?:^|; )${LANG_COOKIE}=(km|en)`))?.[1] as Lang | undefined;
     if (saved && saved !== "km") {
+      // Intentional: the server always renders Khmer, so the saved choice can only be applied after hydration.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setLangState(saved);
       document.documentElement.lang = saved;
     }

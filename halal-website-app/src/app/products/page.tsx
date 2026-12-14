@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { L } from "@/components/site/lang-text";
 import { PageContainer, PageTitle } from "@/components/site/page-parts";
 import { Pagination } from "@/components/site/pagination";
 import { ProductGrid, ProductGridFallback } from "@/components/site/product-card";
@@ -51,7 +52,7 @@ export default function ProductsLandingPage({ searchParams }: PageProps<"/produc
       <hr className="my-4 border-slate-200" />
 
       <div className="relative flex flex-col items-center gap-4 md:flex-row md:justify-center">
-        <PageTitle className="text-2xl md:text-[30px]">ផលិតផលពេញនិយម</PageTitle>
+        <PageTitle className="text-2xl md:text-[30px]"><L km="ផលិតផលពេញនិយម" en="Popular products" /></PageTitle>
         <Suspense fallback={<SearchBox className="md:absolute md:right-0" />}>
           <SearchBoxFromParams searchParams={searchParams} className="md:absolute md:right-0" />
         </Suspense>

@@ -1,6 +1,7 @@
 "use client";
 
 import { Play } from "lucide-react";
+import { usePick } from "@/components/site/lang-text";
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { ImageSlot } from "@/components/site/image-slot";
 
@@ -26,6 +27,7 @@ function Thumbnail({ thumb, index }: { thumb: string | null; index: number }) {
 }
 
 export function VideoCard({ title, thumb, src, index }: VideoCardProps) {
+  const pick = usePick();
   const caption = (
     <span className="mt-2 block text-left text-[20px] leading-9 text-brand group-hover:underline">
       {title}
@@ -43,7 +45,7 @@ export function VideoCard({ title, thumb, src, index }: VideoCardProps) {
 
   return (
     <Dialog>
-      <DialogTrigger className="group block w-full cursor-pointer text-left" aria-label={`ចាក់វីដេអូ: ${title}`}>
+      <DialogTrigger className="group block w-full cursor-pointer text-left" aria-label={`${pick("ចាក់វីដេអូ", "Play video")}: ${title}`}>
         <Thumbnail thumb={thumb} index={index} />
         {caption}
       </DialogTrigger>

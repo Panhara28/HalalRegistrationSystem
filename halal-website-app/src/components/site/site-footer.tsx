@@ -35,8 +35,8 @@ export function SiteFooter() {
               </div>
             </div>
 
-            <ul className="mt-5 grid gap-x-10 gap-y-3 text-[22px] sm:grid-cols-[auto_auto] sm:justify-start">
-              <li className="flex gap-3 sm:col-span-2">
+            <ul className="mt-5 grid gap-x-10 gap-y-3 text-[18px] md:text-[22px] lg:grid-cols-[auto_auto] lg:justify-start">
+              <li className="flex gap-3 lg:col-span-2">
                 <MapPin className="mt-1 size-4 shrink-0" aria-hidden />
                 <span className="leading-8">{contact.address}</span>
               </li>

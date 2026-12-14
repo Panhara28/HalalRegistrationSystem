@@ -5,6 +5,7 @@ import { CompanyBanner, CompanySummary } from "@/components/site/company-parts";
 import { PageCard, PageContainer, TabHeading } from "@/components/site/page-parts";
 import { Pagination } from "@/components/site/pagination";
 import { ProductGrid, ProductGridFallback } from "@/components/site/product-card";
+import { L } from "@/components/site/lang-text";
 import { companies, companyProducts, getCompany } from "@/lib/data/catalog";
 import { paginate, readParam, type SearchParams } from "@/lib/paginate";
 
@@ -40,18 +41,18 @@ export default async function CompanyPage({ params, searchParams }: PageProps<"/
         <div className="px-2 pb-4">
           <CompanySummary
             company={company}
-            action={{ href: `/companies/${slug}/about`, label: "ទំនាក់ទំនងអ្នកផ្គត់ផ្គង់" }}
+            action={{ href: `/companies/${slug}/about`, label: <L km="ទំនាក់ទំនងអ្នកផ្គត់ផ្គង់" en="Contact the supplier" /> }}
           />
         </div>
       </PageCard>
 
       <section className="flex flex-col gap-6">
-        <TabHeading>ផលិតផលពេញនិយម</TabHeading>
+        <TabHeading><L km="ផលិតផលពេញនិយម" en="Popular products" /></TabHeading>
         <ProductGrid products={all.filter((p) => p.popular).slice(0, 5)} />
       </section>
 
       <section className="flex flex-col gap-6">
-        <TabHeading>ផលិតផលទាំងអស់</TabHeading>
+        <TabHeading><L km="ផលិតផលទាំងអស់" en="All products" /></TabHeading>
         <Suspense fallback={<ProductGridFallback />}>
           <AllProducts slug={slug} searchParams={searchParams} />
         </Suspense>

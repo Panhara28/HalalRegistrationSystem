@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { MapPin, PhoneCall } from "lucide-react";
 import { CompanyBanner, CompanySummary } from "@/components/site/company-parts";
 import { CardTitle, PageCard, PageContainer } from "@/components/site/page-parts";
+import { L } from "@/components/site/lang-text";
+import { companiesEn } from "@/lib/data/en";
 import { companies, getCompany } from "@/lib/data/catalog";
 
 export function generateStaticParams() {
@@ -13,7 +15,7 @@ export async function generateMetadata({ params }: PageProps<"/companies/[slug]/
   return { title: getCompany((await params).slug)?.name ?? "ក្រុមហ៊ុន" };
 }
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function Section({ title, children }: { title: React.ReactNode; children: React.ReactNode }) {
   return (
     <section className="border-t border-slate-200 px-2 py-6 md:px-4">
       <CardTitle className="text-[25px] md:text-[25px]">{title}</CardTitle>
@@ -35,7 +37,7 @@ export default async function CompanyAboutPage({ params }: PageProps<"/companies
         </div>
 
         <div className="md:px-2">
-          <Section title="អាសយដ្ឋាន និងលេខទំនាក់ទំនង">
+          <Section title={<L km="អាសយដ្ឋាន និងលេខទំនាក់ទំនង" en="Address and contact" />}>
             <p className="flex gap-3">
               <MapPin className="mt-1 size-6 shrink-0 fill-brand text-white" aria-hidden />
               <span>{company.fullAddress}</span>
@@ -48,12 +50,12 @@ export default async function CompanyAboutPage({ params }: PageProps<"/companies
             </p>
           </Section>
 
-          <Section title="វិញ្ញាបនបត្រហាឡាល">
+          <Section title={<L km="វិញ្ញាបនបត្រហាឡាល" en="Halal certificate" />}>
             <p className="pb-8 break-all">{company.certificateNo}</p>
           </Section>
 
-          <Section title="អំពីយើង">
-            <p className="text-justify leading-9">{company.about}</p>
+          <Section title={<L km="អំពីយើង" en="About us" />}>
+            <p className="text-justify leading-9"><L km={company.about} en={companiesEn[company.slug]?.about ?? company.about} /></p>
           </Section>
         </div>
       </PageCard>

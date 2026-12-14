@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { L } from "@/components/site/lang-text";
 import { toKhmerDigits } from "@/lib/khmer";
 import { cn } from "@/lib/utils";
 
@@ -27,10 +28,10 @@ export function Pagination({ page, totalPages, query = {} }: PaginationProps) {
     <nav aria-label="Pagination" className="flex flex-wrap items-center justify-center gap-2">
       {page > 1 ? (
         <Link href={href(page - 1)} className={box} rel="prev">
-          &lt; មុន
+          &lt; <L km="មុន" en="Prev" />
         </Link>
       ) : (
-        <span className={cn(box, "pointer-events-none opacity-50")}>&lt; មុន</span>
+        <span className={cn(box, "pointer-events-none opacity-50")}>&lt; <L km="មុន" en="Prev" /></span>
       )}
       {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
         <Link
@@ -39,15 +40,15 @@ export function Pagination({ page, totalPages, query = {} }: PaginationProps) {
           aria-current={p === page ? "page" : undefined}
           className={cn(box, p === page && "border-brand bg-brand font-semibold text-white")}
         >
-          {toKhmerDigits(p)}
+          <L km={toKhmerDigits(p)} en={p} />
         </Link>
       ))}
       {page < totalPages ? (
         <Link href={href(page + 1)} className={box} rel="next">
-          បន្ទាប់ &gt;
+          <L km="បន្ទាប់" en="Next" /> &gt;
         </Link>
       ) : (
-        <span className={cn(box, "pointer-events-none opacity-50")}>បន្ទាប់ &gt;</span>
+        <span className={cn(box, "pointer-events-none opacity-50")}><L km="បន្ទាប់" en="Next" /> &gt;</span>
       )}
     </nav>
   );

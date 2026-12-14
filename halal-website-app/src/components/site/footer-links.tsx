@@ -11,7 +11,7 @@ export function FooterLinks() {
   const pathname = usePathname();
   const { footerLinks } = useContent();
   return (
-    <ul className="mt-3 space-y-2 text-[22px]">
+    <ul className="mt-3 space-y-2 text-[18px] md:text-[22px]">
       {footerLinks.items.map((l) => {
         const active = l.href.startsWith("/") && pathname.startsWith(l.href);
         return (

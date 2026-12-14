@@ -38,19 +38,20 @@ export function NewsProductsSection() {
         <PanelHeader title={ui.latestNews} href="/news" />
         <ul className="flex flex-1 flex-col divide-y divide-slate-200 px-3">
           {news.map((n, i) => (
-            <li key={i} className="flex flex-1 items-center gap-3 py-3">
-              <div className="relative aspect-[16/9] w-[270px] shrink-0 overflow-hidden rounded-sm">
-                <ImageSlot src={siteImages.newsThumbs[i]} alt={`News ${i + 1}`} sizes="270px" />
+            <li key={i} className="flex flex-1 flex-col gap-3 py-3 sm:flex-row sm:items-center">
+              <div className="relative aspect-[16/9] w-full shrink-0 overflow-hidden rounded-sm sm:w-[200px] lg:w-[170px] xl:w-[230px] 2xl:w-[270px]">
+                <ImageSlot src={siteImages.newsThumbs[i]} alt={`News ${i + 1}`} sizes="(min-width:1536px) 270px, 230px" />
               </div>
-              <div className="flex w-20 shrink-0 flex-col items-center justify-center rounded-md border border-brand-soft bg-brand-soft py-2 leading-none text-brand shadow-sm">
+              <div className="flex min-w-0 flex-1 items-center gap-3">
+              <div className="flex w-16 shrink-0 flex-col sm:w-20 items-center justify-center rounded-md border border-brand-soft bg-brand-soft py-2 leading-none text-brand shadow-sm">
                 <span className="text-2xl font-semibold">{n.month}</span>
-                <span className="my-1.5 text-5xl font-bold">{n.day}</span>
+                <span className="my-1.5 text-4xl font-bold sm:text-5xl">{n.day}</span>
                 <span className="text-xl font-semibold">{n.year}</span>
               </div>
               <div className="flex min-w-0 flex-col">
                 <Link
                   href={n.href}
-                  className="line-clamp-3 text-[20px] leading-9 text-brand hover:text-brand-dark"
+                  className="line-clamp-3 text-[17px] leading-8 text-brand hover:text-brand-dark sm:text-[20px] sm:leading-9"
                 >
                   {n.title}
                 </Link>
@@ -60,6 +61,7 @@ export function NewsProductsSection() {
                 >
                   {ui.readMore} <ArrowRight className="size-3" />
                 </Link>
+              </div>
               </div>
             </li>
           ))}

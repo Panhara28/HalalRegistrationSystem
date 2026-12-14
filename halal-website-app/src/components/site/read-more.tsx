@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
+import { L } from "@/components/site/lang-text";
 import { cn } from "@/lib/utils";
 
 /** Blue "អានបន្ថែម →" pill. */
@@ -12,7 +13,7 @@ export function ReadMore({ href, className }: { href: string; className?: string
         className,
       )}
     >
-      អានបន្ថែម <ArrowRight className="size-5" strokeWidth={3} aria-hidden />
+      <L km="អានបន្ថែម" en="Read more" /> <ArrowRight className="size-5" strokeWidth={3} aria-hidden />
     </Link>
   );
 }

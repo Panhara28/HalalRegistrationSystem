@@ -1,10 +1,16 @@
+"use client";
+
 import Link from "next/link";
 import { ImageSlot } from "@/components/site/image-slot";
 import type { Product } from "@/lib/data/catalog";
+import { L } from "@/components/site/lang-text";
+import { useLang } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
 /** Puts a trailing quantity (e.g. "៤០ក្រាម") on its own line under the product name. */
-function NameWithQuantity({ name }: { name: string }) {
+function NameWithQuantity({ product }: { product: Product }) {
+  const { lang } = useLang();
+  const name = lang === "en" ? product.nameEn : product.nameKm;
   const m = name.match(/^(.*\S)\s+([០-៩0-9]\S*)$/);
   if (!m) return <>{name}</>;
   return (
@@ -36,15 +42,15 @@ export function ProductCard({ product, className }: { product: Product; classNam
       </Link>
       <h3 className="mt-2 text-lg leading-7 font-semibold text-brand">
         <Link href={href}>
-          <NameWithQuantity name={product.nameKm} />
+          <NameWithQuantity product={product} />
         </Link>
       </h3>
-      <p className="text-base text-slate-600">កូដ៖ {product.code}</p>
+      <p className="text-base text-slate-600"><L km="កូដ៖" en="Code:" /> {product.code}</p>
       <Link
         href={href}
         className="absolute bottom-0 left-1/2 -translate-x-1/2 rounded-t-md bg-brand px-6 py-1.5 text-base font-semibold whitespace-nowrap text-white hover:bg-brand-dark"
       >
-        ព័ត៌មានលម្អិត
+        <L km="ព័ត៌មានលម្អិត" en="Details" />
       </Link>
     </article>
   );
@@ -52,7 +58,7 @@ export function ProductCard({ product, className }: { product: Product; classNam
 
 export function ProductGrid({ products, className }: { products: Product[]; className?: string }) {
   if (products.length === 0) {
-    return <p className="py-10 text-center text-lg text-slate-500">រកមិនឃើញផលិតផល</p>;
+    return <p className="py-10 text-center text-lg text-slate-500"><L km="រកមិនឃើញផលិតផល" en="No products found" /></p>;
   }
   return (
     <div className={cn("grid grid-cols-2 gap-4 sm:grid-cols-3 md:gap-6 lg:grid-cols-5 lg:gap-8", className)}>

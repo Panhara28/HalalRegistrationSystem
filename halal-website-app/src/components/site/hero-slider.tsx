@@ -53,8 +53,8 @@ export function HeroSlider() {
 
       {/* Caption bar */}
       <div className="bg-brand/90 text-white md:absolute md:inset-x-0 md:bottom-0">
-        <div className="container-wide flex items-center justify-between gap-4 py-1.5">
-          <p className="text-base leading-normal md:text-[20px]">
+        <div className="container-wide flex flex-col gap-2 py-2 md:flex-row md:items-center md:justify-between md:gap-4 md:py-1.5">
+          <p className="text-[15px] leading-normal sm:text-base md:text-[20px]">
             {caption.line1}
             {" "}
             {caption.line2}

@@ -4,6 +4,8 @@ import { Megaphone } from "lucide-react";
 import { ImageSlot } from "@/components/site/image-slot";
 import { PageContainer } from "@/components/site/page-parts";
 import { ReadMore } from "@/components/site/read-more";
+import { L } from "@/components/site/lang-text";
+import { newsEn } from "@/lib/data/en";
 import { news } from "@/lib/data/news";
 
 export const metadata: Metadata = { title: "ព័ត៌មាន និងព្រឹត្តិការណ៍" };
@@ -11,6 +13,7 @@ export const metadata: Metadata = { title: "ព័ត៌មាន និងព�
 export default function NewsPage() {
   const [featured, ...others] = news;
   const href = `/news/${featured.slug}`;
+  const fe = newsEn[featured.slug];
 
   return (
     <PageContainer className="max-w-none px-6 md:px-12 lg:px-[168px] xl:px-[208px]">
@@ -19,12 +22,12 @@ export default function NewsPage() {
         <article className="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_1px_6px_rgba(0,0,0,.06)]">
           <h2 className="flex items-center gap-3 bg-brand px-5 py-3 text-[25px] font-bold text-white">
             <Megaphone className="size-8 -scale-x-100 fill-white/20" aria-hidden />
-            ព័ត៌មានថ្មី
+            <L km="ព័ត៌មានថ្មី" en="Latest news" />
           </h2>
           <div className="flex flex-1 flex-col gap-4 p-5 md:p-7">
             <h1 className="text-[28px] leading-snug font-semibold text-brand md:leading-[1.6]">
               <Link href={href} className="hover:underline">
-                {featured.title}
+                <L km={featured.title} en={fe.title} />
               </Link>
             </h1>
             <div className="aspect-[860/400] overflow-hidden">
@@ -38,7 +41,7 @@ export default function NewsPage() {
               ))}
             </div>
             <p className="line-clamp-[10] text-justify text-[20px] leading-9 text-slate-700">
-              {featured.body.slice(0, 2).join(" ")}
+              <L km={featured.body.slice(0, 2).join(" ")} en={fe.body.slice(0, 2).join(" ")} />
             </p>
             <ReadMore href={href} className="mt-auto self-end" />
           </div>
@@ -53,11 +56,11 @@ export default function NewsPage() {
               </Link>
               <h3 className="text-[20px] leading-8 font-semibold text-brand">
                 <Link href={`/news/${a.slug}`} className="line-clamp-2 hover:underline">
-                  {a.shortTitle}
+                  <L km={a.shortTitle} en={newsEn[a.slug].shortTitle} />
                 </Link>
               </h3>
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <time className="text-[17px] text-slate-600">{a.dateLabel}</time>
+                <time className="text-[17px] text-slate-600"><L km={a.dateLabel} en={newsEn[a.slug].dateLabel} /></time>
                 <ReadMore href={`/news/${a.slug}`} />
               </div>
             </article>

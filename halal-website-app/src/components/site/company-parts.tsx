@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { ImageSlot } from "@/components/site/image-slot";
 import type { Company } from "@/lib/data/catalog";
+import { L } from "@/components/site/lang-text";
+import { companiesEn } from "@/lib/data/en";
 
 /** Round company logo + name + short address, with an optional button on the right. */
 export function CompanySummary({
@@ -8,7 +10,7 @@ export function CompanySummary({
   action,
 }: {
   company: Company;
-  action?: { href: string; label: string };
+  action?: { href: string; label: React.ReactNode };
 }) {
   return (
     <div className="flex flex-col gap-5 md:flex-row md:items-center">
@@ -17,7 +19,7 @@ export function CompanySummary({
           <ImageSlot src={company.logo} alt={`${company.name} logo`} sizes="112px" fit="contain" />
         </div>
         <div className="min-w-0">
-          <h1 className="text-[34px] leading-tight font-bold text-brand">{company.name}</h1>
+          <h1 className="text-[34px] leading-tight font-bold text-brand"><L km={company.name} en={companiesEn[company.slug]?.name ?? company.name} /></h1>
           <p className="mt-1 text-[20px] leading-8 whitespace-pre-line text-slate-600">{company.address}</p>
         </div>
       </div>

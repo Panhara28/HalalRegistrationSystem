@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Battambang, Kantumruy_Pro, Moul } from "next/font/google";
 import { LangProvider } from "@/lib/i18n";
 import { SiteFooter } from "@/components/site/site-footer";
@@ -35,6 +35,13 @@ export const metadata: Metadata = {
   },
   description:
     "ប្រព័ន្ធចុះបញ្ជីវិញ្ញាបនបត្របញ្ជាក់បច្ចេកទេសស្តង់ដាផលិតផលហាឡាលកម្ពុជា — Department of Halal Affairs, Ministry of Commerce",
+};
+
+// Phones and tablets show the desktop layout, scaled to fit the screen. initialScale must be set to
+// undefined to drop Next's default of 1, which would open the page zoomed in instead.
+export const viewport: Viewport = {
+  width: 1280,
+  initialScale: undefined,
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
