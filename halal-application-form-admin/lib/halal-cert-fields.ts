@@ -723,11 +723,9 @@ export function getDocumentItems(
 ): DocChecklistItem[] {
   // Amending section G edits the application's own document list.
   if (requestType === A && section === "G") return DOCUMENT_CHECKLIST_ITEMS;
-  // A renewal shows all 13 points; these need a file (same numbers as the API's
-  // RENEWAL_REQUIRED_DOCS).
+  // A renewal shows all 13 points, every one of them optional.
   if (requestType === R) {
-    const required = new Set([5, 6, 8, 9, 11, 12, 13]);
-    return DOCUMENT_CHECKLIST_ITEMS.map((item) => ({ ...item, required: required.has(item.no) }));
+    return DOCUMENT_CHECKLIST_ITEMS.map((item) => ({ ...item, required: false }));
   }
   if (requestType === A) {
     return DOCUMENT_CATALOG.filter((d) => d.appliesTo.includes(requestType)).map(

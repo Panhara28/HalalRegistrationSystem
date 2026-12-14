@@ -154,12 +154,6 @@ export function sectionChanged(
   return [...keys].some((k) => !sameValue(certificateReference[k], changeReference[k]));
 }
 
-// A renewal shows the same full 13-point list as a new application (see the
-// apps' DOCUMENT_CHECKLIST_ITEMS), but these points need a file attached:
-// 5 Patent Tax, 6 ID Card/Passport, 8 Chart book of ingredients, 9 Product
-// sample/labeling, 11 Production Flow, 12 Processing procedures, 13 Pictures.
-export const RENEWAL_REQUIRED_DOCS = [5, 6, 8, 9, 11, 12, 13] as const;
-
 // Required-documents catalog for AMENDMENT (NEW keeps its own 13-item
 // checklist, which only needs at least one item ticked). `no` is the
 // document's number in the official list - #1 is the application form
@@ -908,10 +902,8 @@ export function validateHalalSubmission(
   // Amending section G edits the application's own document list (NEW rules).
   if (requestType === HALAL_REQUEST_TYPES.NEW || section === "G") {
     if (!docs.checked?.length) return "At least 1 document must be checked.";
-  } else if (requestType === HALAL_REQUEST_TYPES.RENEWAL) {
-    const missing = RENEWAL_REQUIRED_DOCS.filter((no) => !hasDocFile(docs, no));
-    if (missing.length) return `Required documents are missing: #${missing.join(", #")}.`;
-  } else {
+  } else if (requestType !== HALAL_REQUEST_TYPES.RENEWAL) {
+    // A renewal's documents are all optional.
     const missing = DOCUMENT_CATALOG.filter(
       (d) =>
         d.required &&

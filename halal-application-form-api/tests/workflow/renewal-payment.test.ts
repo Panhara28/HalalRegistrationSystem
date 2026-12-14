@@ -203,36 +203,25 @@ describe("renewal: pay first", () => {
     expect((oldCertificate.body as Buffer).subarray(0, 4).toString()).toBe("%PDF");
   });
 
-  it("accepts item 13 when its files are in its sub-items", async () => {
-    const files = [{ _id: "f", name: "doc.pdf" }];
-    const submitWith = async (thirteen: Record<string, unknown>) => {
-      const docs = JSON.parse(renewalDocs) as { filesByItem: Record<string, unknown> };
-      delete docs.filesByItem["13"];
-      Object.assign(docs.filesByItem, thirteen);
-      await request(app)
-        .post("/v1/requests/draft")
-        .set(bearer(applicant.token))
-        .send({
-          request_type: "RENEW_HALAL_CERT",
-          name_en: "Original Co",
-          name_kh: "Original Co",
-          reference: {
-            ...certificateReference,
-            certificate_no: certificate.single_id,
-            doc_checklist_data: JSON.stringify(docs),
-            decl_accepted: "true",
-          },
-        });
-      return request(app)
-        .post(`/v1/requests/${certificate._id}/submit`)
-        .set(bearer(applicant.token));
-    };
-
-    const none = await submitWith({});
-    expect(none.body.message).toMatch(/missing: #13/);
-
-    const inSubItems = await submitWith({ "13.1": files, "13.2": files, "13.3": files });
-    expect(inSubItems.body.status).toBe(1);
+  it("accepts a renewal with no documents attached", async () => {
+    await request(app)
+      .post("/v1/requests/draft")
+      .set(bearer(applicant.token))
+      .send({
+        request_type: "RENEW_HALAL_CERT",
+        name_en: "Original Co",
+        name_kh: "Original Co",
+        reference: {
+          ...certificateReference,
+          certificate_no: certificate.single_id,
+          doc_checklist_data: JSON.stringify({ checked: [], filesByItem: {} }),
+          decl_accepted: "true",
+        },
+      });
+    const submitted = await request(app)
+      .post(`/v1/requests/${certificate._id}/submit`)
+      .set(bearer(applicant.token));
+    expect(submitted.body.status).toBe(1);
   });
 
   it("lets the applicant cancel the payment: back to a draft, nothing waiting", async () => {
