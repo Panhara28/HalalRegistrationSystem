@@ -1,21 +1,10 @@
 "use client";
 
+import { Globe } from "lucide-react";
 import { useLocale } from "next-intl";
 import { useRouter, usePathname } from "next/navigation";
-import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { locales, type Locale } from "../../i18n.config";
+import { type Locale } from "../../i18n.config";
 import { useSwitchLocale } from "@/components/LocaleShell";
-
-const languageNames: Record<string, string> = {
-  en: "English",
-  km: "ខ្មែរ",
-};
 
 export default function LanguageSwitcher() {
   const locale = useLocale();
@@ -23,10 +12,10 @@ export default function LanguageSwitcher() {
   const pathname = usePathname();
   const switchLocale = useSwitchLocale();
 
-  const handleLanguageChange = (newLocale: string) => {
+  const handleLanguageChange = (newLocale: Locale) => {
     // Switch in place so a form being filled in keeps its data.
     if (switchLocale) {
-      switchLocale(newLocale as Locale);
+      switchLocale(newLocale);
       return;
     }
     const currentPath =
@@ -40,21 +29,18 @@ export default function LanguageSwitcher() {
   };
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger render={<Button variant="outline" size="sm" />}>
-        {languageNames[locale]}
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        {locales.map((lang) => (
-          <DropdownMenuItem
-            key={lang}
-            onClick={() => handleLanguageChange(lang)}
-            className={locale === lang ? "bg-accent" : ""}
-          >
-            {languageNames[lang]}
-          </DropdownMenuItem>
-        ))}
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <button
+      type="button"
+      onClick={() => handleLanguageChange(locale === "km" ? "en" : "km")}
+      className="flex items-center gap-1.5 rounded-md px-2 py-1.5 text-sm text-gray-600 transition-colors hover:bg-gray-100"
+      title="Switch language"
+    >
+      <Globe className="h-4 w-4" />
+      <span className={locale === "km" ? "font-semibold text-gray-900" : "text-gray-400"}>
+        ខ្មែរ
+      </span>
+      <span className="text-gray-400">/</span>
+      <span className={locale === "en" ? "font-semibold text-gray-900" : "text-gray-400"}>EN</span>
+    </button>
   );
 }

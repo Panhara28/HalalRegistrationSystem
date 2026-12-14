@@ -110,7 +110,7 @@ export const saveDraft = async (req: Request, res: Response) => {
       amendment_status: _amendmentStatus,
       applicant: _applicant,
       request_types: _requestTypes,
-      company_size: _companySize,
+      company_size: draftSize,
       payment_amount: _paymentAmount,
       payment_currency: _paymentCurrency,
       payment_status: _paymentStatus,
@@ -179,6 +179,23 @@ export const saveDraft = async (req: Request, res: Response) => {
         applicant: applicantId,
         status: APP_STATUS.DRAFT,
       });
+    }
+
+    // The business size picked so far is kept with a new application's draft, so
+    // Edit shows it again. The fee is still worked out at submission.
+    const size = String(draftSize ?? "").toUpperCase();
+    if (COMPANY_SIZES.includes(size as CompanySize)) {
+      const sized = await RequestModel.findOneAndUpdate(
+        {
+          _id: request._id,
+          applicant: applicantId,
+          status: APP_STATUS.DRAFT,
+          request_type: HALAL_REQUEST_TYPES.NEW,
+        },
+        { $set: { company_size: size } },
+        { new: true },
+      );
+      if (sized) request = sized;
     }
 
     return CommonUtil.success(res, "Success", request);
@@ -323,6 +340,10 @@ export const submit = async (req: Request, res: Response) => {
     // Approve action no longer collects a company size or fee for this
     // type (see request-tracking.controller.ts).
     if (existing.request_type === HALAL_REQUEST_TYPES.NEW && existing.status === APP_STATUS.DRAFT) {
+      // Required from new applications only: older records don't have it.
+      if (!String(reference.ci_company_name_latin ?? "").trim()) {
+        return CommonUtil.fail(res, -1, "Enter the company name in Latin letters.");
+      }
       const size = String(req.body?.company_size ?? "").toUpperCase();
       if (!COMPANY_SIZES.includes(size as CompanySize)) {
         return CommonUtil.fail(

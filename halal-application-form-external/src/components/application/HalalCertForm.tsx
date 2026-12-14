@@ -2,7 +2,7 @@
 
 import { Fragment, useEffect, useRef, useState } from "react";
 import { useTranslations, useLocale } from "next-intl";
-import LocationMap from "@/components/ui/LocationMap";
+import MapUrlField from "@/components/application/halal-cert/MapUrlField";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   AlertTriangle,
@@ -23,18 +23,18 @@ import {
   X,
   ZoomIn,
   Receipt,
-  Eye,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { apiFetch, type ApiEnvelope } from "@/lib/api";
 import { showErrorToast, showSuccessToast } from "@/lib/toast";
 import {
   getHalalCertSteps,
+  isGoogleMapsUrl,
+  isLatinName,
   getDocumentItems,
   isAmendSection,
   khmerDigits,
   docItemFileKeys,
-  type MapLocation,
   type AmendSection,
   addressError,
   HALAL_REQUEST_TYPES,
@@ -168,6 +168,7 @@ function fakeValueFor(field: FieldConfig, categories: FoodCategoryRef[] = []): s
   if (field.type === "address") return ""; // filled from real reference data in handleAutoFill
   if (field.type === "select") return field.options?.[0] ?? "";
   if (field.type === "email") return `test.${field.key}@example.com`;
+  if (field.key === "ci_company_name_latin") return "Sample Company Co., Ltd.";
   if (field.key === "ad_age") return "34";
   if (field.type === "number") {
     if (field.key.endsWith("total_employees")) return "40";
@@ -254,7 +255,16 @@ export default function HalalCertForm({
     amendSection ??
       (requestType === HALAL_REQUEST_TYPES.AMENDMENT && !searchParams.get("draft") ? "F" : null),
   );
-  const STEPS = getHalalCertSteps(requestType, section);
+  const STEPS = getHalalCertSteps(requestType, section).map((step) =>
+    requestType === HALAL_REQUEST_TYPES.NEW && searchParams.get("resubmit") !== "1"
+      ? {
+          ...step,
+          fields: step.fields.map((f) =>
+            f.key === "ci_company_name_latin" ? { ...f, required: true } : f,
+          ),
+        }
+      : step,
+  );
   const DOC_ITEMS = getDocumentItems(requestType, section);
   const isNew = requestType === HALAL_REQUEST_TYPES.NEW;
   const isAmendment = requestType === HALAL_REQUEST_TYPES.AMENDMENT;
@@ -322,13 +332,10 @@ export default function HalalCertForm({
   const [agreementOpen, setAgreementOpen] = useState(false);
   // Shown after the agreement of a product amendment: nothing to pay.
   const [noPaymentOpen, setNoPaymentOpen] = useState(false);
-  // A new application has two steps: the form, then (after Submit) a read-only
-  // preview that waits for Back or Confirm. Confirm asks for the agreement.
+  // A new application is reviewed in a read-only popup after Submit, which waits
+  // for Back or Confirm. Confirm asks for the agreement.
   const [confirming, setConfirming] = useState(false);
-  const openPreviewToConfirm = () => {
-    setConfirming(true);
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  };
+  const openPreviewToConfirm = () => setConfirming(true);
   const agreedRef = useRef(false);
   // Section 6: a product row only shows the "needs a name" error once the
   // applicant has left its name boxes, or tried to submit.
@@ -606,13 +613,13 @@ export default function HalalCertForm({
   const setChecklistData = (data: DocChecklistData) =>
     setField(docStepKey, "doc_checklist_data", JSON.stringify(data));
 
-  // The map pin of a document sub-item (null removes it).
-  const setDocLocation = (slotKey: string, location: MapLocation | null) => {
+  // The Google Maps link of a document sub-item.
+  const setDocMapUrl = (slotKey: string, url: string) => {
     const data = getChecklistData();
-    const locations = { ...(data.locations ?? {}) };
-    if (location) locations[slotKey] = location;
-    else delete locations[slotKey];
-    setChecklistData({ ...data, locations });
+    const mapUrls = { ...(data.mapUrls ?? {}) };
+    if (url) mapUrls[slotKey] = url;
+    else delete mapUrls[slotKey];
+    setChecklistData({ ...data, mapUrls });
   };
 
   const toggleChecked = (no: number, isChecked: boolean) => {
@@ -865,6 +872,8 @@ export default function HalalCertForm({
     }
     if (field.type === "document_checklist") {
       const data = getChecklistData();
+      if (Object.values(data.mapUrls ?? {}).some((url) => url && !isGoogleMapsUrl(url)))
+        return t("mapUrlInvalid");
       if (docsAsNew) {
         return data.checked.length < 1
           ? locale === "km"
@@ -886,7 +895,8 @@ export default function HalalCertForm({
       return productChangesError(getAmendEntries(), locale === "km");
     }
     if (field.type === "address") return field.required ? addressError(raw, locale === "km") : "";
-    if (field.required && !raw) return t("required");
+    if (field.required && !raw.trim()) return t("required");
+    if (field.key === "ci_company_name_latin" && !isLatinName(raw)) return t("latinOnly");
     if (field.type === "number") return numberFieldMessage(field, raw, locale === "km");
     return "";
   };
@@ -1062,7 +1072,7 @@ export default function HalalCertForm({
     }
   };
 
-  // What the Preview tab shows: every step's values, without empty product rows.
+  // What the review popup shows: every step's values, without empty product rows.
   const previewReference = () => {
     const reference: Record<string, string> = Object.assign({}, ...Object.values(sectionData));
     if (reference.tb_business_data) {
@@ -1097,20 +1107,26 @@ export default function HalalCertForm({
     const companyName = isAmendment
       ? getField("A", "ad_company_name") || getField("A", "ad_full_name")
       : getField("B", "ci_company_name") || getField("A", "ad_full_name");
+    const latinName = isAmendment ? "" : getField("B", "ci_company_name_latin").trim();
+    const sectionLatin = getField("B", "ci_company_name_latin").trim();
     // A section amendment keeps the certificate's name unless it amends the
     // company (section B).
     const sectionName =
       section && certificateName
         ? section === "B" && getField("B", "ci_company_name")
-          ? { kh: getField("B", "ci_company_name"), en: getField("B", "ci_company_name") }
+          ? {
+              kh: getField("B", "ci_company_name"),
+              en: sectionLatin || getField("B", "ci_company_name"),
+            }
           : certificateName
         : null;
     return {
       _id: draftRequestId ?? undefined,
       name_kh: sectionName ? sectionName.kh : companyName,
-      name_en: sectionName ? sectionName.en : companyName,
+      name_en: sectionName ? sectionName.en : latinName || companyName,
       request_type: requestType,
       reference,
+      ...(needsPayment && companySize ? { company_size: companySize } : {}),
     };
   };
 
@@ -1234,6 +1250,7 @@ export default function HalalCertForm({
     agreedRef.current = true;
     setAgreementOpen(false);
     setNoPaymentOpen(false);
+    setConfirming(false);
     setIsSubmitting(true);
     try {
       const draftResult = await apiFetch<{ _id: string }>("/v1/requests/draft", {
@@ -1764,13 +1781,10 @@ export default function HalalCertForm({
                                       {locale === "km" ? sub.labelKm : sub.labelEn}
                                     </p>
                                     {sub.map && (
-                                      <LocationMap
-                                        value={data.locations?.[sub.key] ?? null}
-                                        onChange={
-                                          fieldIsLocked || itemLocked
-                                            ? undefined
-                                            : (coords) => setDocLocation(sub.key, coords)
-                                        }
+                                      <MapUrlField
+                                        value={data.mapUrls?.[sub.key] ?? ""}
+                                        disabled={fieldIsLocked || itemLocked}
+                                        onChange={(url) => setDocMapUrl(sub.key, url)}
                                       />
                                     )}
                                     {renderSlot(sub.key)}
@@ -2598,65 +2612,9 @@ export default function HalalCertForm({
 
       {!awaitingCertificate && (
         <form onSubmit={(e) => e.preventDefault()} className="space-y-4">
-          {isNew && (
-            <ol className="flex gap-6 rounded-xl border border-slate-200 bg-white px-5 shadow-sm">
-              {(
-                [
-                  [false, FileText, locale === "km" ? "ទម្រង់ពាក្យស្នើសុំ" : "Application Form"],
-                  [true, Eye, locale === "km" ? "មើលជាមុន" : "Preview"],
-                ] as const
-              ).map(([preview, Icon, label]) => (
-                <li
-                  key={label}
-                  aria-current={confirming === preview ? "step" : undefined}
-                  className={cn(
-                    "flex items-center gap-2 border-b-2 py-3 text-sm font-medium",
-                    confirming === preview
-                      ? "border-blue-600 text-blue-700"
-                      : "border-transparent text-slate-400",
-                  )}
-                >
-                  <Icon className="h-4 w-4" />
-                  {label}
-                </li>
-              ))}
-            </ol>
-          )}
-          {confirming && (
-            <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-              <dl className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">
-                {[
-                  [
-                    locale === "km" ? "ប្រភេទពាក្យស្នើសុំថ្មី" : "Type of New Application",
-                    APPLICANT_TYPES.find((o) => o.value === applicantType)?.[
-                      locale === "km" ? "labelKm" : "labelEn"
-                    ],
-                  ],
-                  [
-                    t("feeSectionTitle"),
-                    companySize
-                      ? `${COMPANY_SIZE_LABEL[companySize][locale === "km" ? "km" : "en"]} · ${newApplicationTotalKhr(companySize).toLocaleString()}៛`
-                      : "",
-                  ],
-                ].map(([label, value]) => (
-                  <div key={label}>
-                    <dt className="text-xs text-slate-500">{label}</dt>
-                    <dd className="mt-0.5 text-sm font-medium text-slate-800">{value || "-"}</dd>
-                  </div>
-                ))}
-              </dl>
-              <ReferenceSections
-                reference={previewReference()}
-                steps={STEPS}
-                km={locale === "km"}
-                stepNo={(step) => stepLetter(step.step, locale === "km")}
-              />
-            </div>
-          )}
           <div
             className={cn(
               "rounded-xl border border-slate-200 shadow-sm bg-white divide-y divide-slate-200 overflow-hidden",
-              confirming && "hidden",
             )}
           >
             {needsPayment && (
@@ -2877,32 +2835,6 @@ export default function HalalCertForm({
             </p>
           )}
           <div className="flex items-center justify-end gap-3 bg-white rounded-xl border border-slate-200 shadow-sm px-5 py-4">
-            {confirming ? (
-              <>
-                <button
-                  type="button"
-                  disabled={isSubmitting}
-                  onClick={() => setConfirming(false)}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
-                >
-                  <ArrowLeft className="h-4 w-4" />
-                  {locale === "km" ? "ត្រឡប់ក្រោយ" : "Back"}
-                </button>
-                <button
-                  type="button"
-                  disabled={isSubmitting}
-                  // A resubmission already accepted the agreement.
-                  onClick={() =>
-                    isResubmit ? void submitAfterAgreement() : setAgreementOpen(true)
-                  }
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-5 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60"
-                >
-                  <Check className="h-4 w-4" />
-                  {locale === "km" ? "បញ្ជាក់ និងស្នើសុំ" : "Confirm and Request"}
-                </button>
-              </>
-            ) : (
-              <>
               <button
                 type="button"
                 onClick={() => void handleSaveDraft()}
@@ -2935,10 +2867,73 @@ export default function HalalCertForm({
                       : "Resubmit"
                     : t("submit")}
               </button>
-              </>
-            )}
           </div>
         </form>
+      )}
+
+      {confirming && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-2 sm:p-4">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={t("reviewTitle")}
+            className="flex max-h-[92vh] w-full max-w-5xl flex-col rounded-xl bg-white shadow-xl"
+          >
+            <h2 className="border-b border-slate-200 px-4 py-3 text-base font-semibold text-slate-900 sm:px-5">
+              {t("reviewTitle")}
+            </h2>
+            <div className="space-y-4 overflow-y-auto p-4 sm:p-5">
+              <dl className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">
+                {[
+                  [
+                    locale === "km" ? "ប្រភេទពាក្យស្នើសុំថ្មី" : "Type of New Application",
+                    APPLICANT_TYPES.find((o) => o.value === applicantType)?.[
+                      locale === "km" ? "labelKm" : "labelEn"
+                    ],
+                  ],
+                  [
+                    t("feeSectionTitle"),
+                    companySize
+                      ? `${COMPANY_SIZE_LABEL[companySize][locale === "km" ? "km" : "en"]} · ${newApplicationTotalKhr(companySize).toLocaleString()}៛`
+                      : "",
+                  ],
+                ].map(([label, value]) => (
+                  <div key={label}>
+                    <dt className="text-xs text-slate-500">{label}</dt>
+                    <dd className="mt-0.5 text-sm font-medium text-slate-800">{value || "-"}</dd>
+                  </div>
+                ))}
+              </dl>
+              <ReferenceSections
+                reference={previewReference()}
+                steps={STEPS}
+                km={locale === "km"}
+                stepNo={(step) => stepLetter(step.step, locale === "km")}
+              />
+            </div>
+            <div className="flex flex-col-reverse gap-2 border-t border-slate-200 px-4 py-3 sm:flex-row sm:justify-end sm:px-5">
+              <button
+                type="button"
+                disabled={isSubmitting}
+                onClick={() => setConfirming(false)}
+                className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white px-5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+              >
+                <ArrowLeft className="h-4 w-4" />
+                {t("reviewBack")}
+              </button>
+              <button
+                type="button"
+                disabled={isSubmitting}
+                // A resubmission already accepted the agreement.
+                onClick={() => (isResubmit ? void submitAfterAgreement() : setAgreementOpen(true))}
+                className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-blue-600 px-5 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60"
+              >
+                <Check className="h-4 w-4" />
+                {t("reviewConfirm")}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
       <AgreementDialog

@@ -171,6 +171,8 @@ export type DocChecklistData = {
   filesByItem: Record<string, DocChecklistFileRef[]>;
   // Pins dropped on a map, keyed like filesByItem ("13.3").
   locations?: Record<string, MapLocation>;
+  // Google Maps links, keyed the same way. `locations` holds pins saved before.
+  mapUrls?: Record<string, string>;
 };
 
 export type DocChecklistItem = {
@@ -362,6 +364,12 @@ export const HALAL_CERT_STEPS: StepConfig[] = [
         labelEn: "Name of Company/Enterprise",
         type: "text",
         required: true,
+      },
+      {
+        key: "ci_company_name_latin",
+        labelKm: "ឈ្មោះក្រុមហ៊ុន/សហគ្រាស (ឡាតាំង)",
+        labelEn: "Name of Company/Enterprise (Latin)",
+        type: "text",
       },
       {
         key: "ci_chairman_director_name",
@@ -884,4 +892,18 @@ export const REQUEST_KIND_COLORS: Record<string, string> = {
   NEW_REQUEST: "#C7EAFB",
   RENEWAL_REQUEST: "#C5DE92",
   AMENDMENT_REQUEST: "#FFFAC2",
+};
+
+// 13.3 takes a Google Maps link copied from the Maps app or website.
+export const isGoogleMapsUrl = (value: unknown): boolean => {
+  try {
+    const url = new URL(String(value ?? "").trim());
+    if (url.protocol !== "https:" && url.protocol !== "http:") return false;
+    const host = url.hostname.toLowerCase();
+    const onMaps = url.pathname === "/maps" || url.pathname.startsWith("/maps/");
+    if (host === "maps.google.com" || host === "maps.app.goo.gl") return true;
+    return (host === "google.com" || host === "www.google.com" || host === "goo.gl") && onMaps;
+  } catch {
+    return false;
+  }
 };

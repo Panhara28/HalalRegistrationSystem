@@ -37,6 +37,7 @@ import { apiDownload, apiFetch, type ApiEnvelope } from "@/lib/api";
 import { downloadRequestFile } from "@/lib/domain-api";
 import {
   docItemFileKeys,
+  isGoogleMapsUrl,
   type MapLocation,
   HALAL_CERT_STEPS,
   HALAL_REQUEST_TYPES,
@@ -63,7 +64,6 @@ import WingPayment from "@/components/application/WingPayment";
 import OldDataDialog from "@/components/application/OldDataDialog";
 import AgreementDialog from "@/components/application/halal-cert/AgreementDialog";
 import ProductImage from "@/components/application/ProductImage";
-import MapPickerDialog from "@/components/ui/MapPickerDialog";
 type RequestDoc = {
   _id: string;
   single_id: string;
@@ -266,7 +266,6 @@ export default function ApplicationDetail({
   // The terms of agreement, read-only, dated from the Cabinet's approval.
   const [agreementOpen, setAgreementOpen] = useState(false);
   // The saved map pin being viewed.
-  const [viewLocation, setViewLocation] = useState<MapLocation | null>(null);
   // Approved by the Oknha Expert and then the Cabinet.
   // While a renewal/amendment is pending the approved certificate (kept in the
   // snapshot) stays downloadable.
@@ -640,7 +639,7 @@ export default function ApplicationDetail({
   const ROLE_NAMES: Record<string, { km: string; en: string }> = {
     admin: { km: "អ្នកគ្រប់គ្រង", en: "Admin" },
     reviewer: { km: "អ្នកត្រួតពិនិត្យ", en: "Reviewer" },
-    halal_expert: { km: "អ្នកជំនាញហាឡាល់", en: "Halal Expert" },
+    halal_expert: { km: "អ្នកជំនាញហាឡាល", en: "Halal Expert" },
     oknha_expert: { km: "ប្រធាន HICIRAC", en: "President of HICIRAC" },
     cabinet: {
       km: "រដ្ឋមន្ត្រីក្រសួងពាណិជ្ជកម្ម ប្រធាន CHSC",
@@ -984,15 +983,15 @@ export default function ApplicationDetail({
                 <CheckCircle2 className="mt-0.5 h-4 w-4 flex-shrink-0 text-green-600" />
                 <div>
                   <p className="font-semibold">
-                    {locale === "km" ? "វិញ្ញាបនបត្រហាឡាល់" : "Halal certificate"}
+                    {locale === "km" ? "វិញ្ញាបនបត្រហាឡាល" : "Halal certificate"}
                   </p>
                   <p className="text-green-700">
                     {certificateApproved
                       ? locale === "km"
-                        ? "វិញ្ញាបនបត្រហាឡាល់របស់អ្នករួចរាល់ហើយ។"
+                        ? "វិញ្ញាបនបត្រហាឡាលរបស់អ្នករួចរាល់ហើយ។"
                         : "Your Halal certificate is ready."
                       : locale === "km"
-                        ? "វិញ្ញាបនបត្រហាឡាល់របស់អ្នកកំពុងរង់ចាំការអនុម័ត។ អ្នកអាចទាញយកវាបាន បន្ទាប់ពីត្រូវបានអនុម័ត។"
+                        ? "វិញ្ញាបនបត្រហាឡាលរបស់អ្នកកំពុងរង់ចាំការអនុម័ត។ អ្នកអាចទាញយកវាបាន បន្ទាប់ពីត្រូវបានអនុម័ត។"
                         : "Your Halal certificate is awaiting approval. You can download it once it's approved."}
                   </p>
                 </div>
@@ -1312,6 +1311,7 @@ export default function ApplicationDetail({
                                           }[]
                                         >;
                                         locations?: Record<string, MapLocation>;
+                                        mapUrls?: Record<string, string>;
                                       } = { checked: [], filesByItem: {} };
                                       try {
                                         const parsed = JSON.parse(raw);
@@ -1319,6 +1319,7 @@ export default function ApplicationDetail({
                                           checked: parsed.checked ?? [],
                                           filesByItem: parsed.filesByItem ?? {},
                                           locations: parsed.locations ?? {},
+                                          mapUrls: parsed.mapUrls ?? {},
                                         };
                                       } catch {}
                                       // RENEWAL / AMENDMENT required items are never "ticked" —
@@ -1361,22 +1362,26 @@ export default function ApplicationDetail({
                                                     {locale === "km" ? item.labelKm : item.labelEn}
                                                   </span>
                                                 </div>
-                                                {item.subItems
-                                                  ?.filter((sub) => data.locations?.[sub.key])
-                                                  .map((sub) => {
-                                                    const at = data.locations![sub.key]!;
-                                                    return (
-                                                      <button
-                                                        key={sub.key}
-                                                        type="button"
-                                                        onClick={() => setViewLocation(at)}
-                                                        className="ml-6 mt-1 inline-flex items-center gap-1 text-xs font-medium text-blue-600 hover:underline"
-                                                      >
-                                                        <MapPin className="h-3.5 w-3.5" />
-                                                        {t("mapView")}: {at.lat}, {at.lng}
-                                                      </button>
-                                                    );
-                                                  })}
+                                                {item.subItems?.map((sub) => {
+                                                  const at = data.locations?.[sub.key];
+                                                  const url = data.mapUrls?.[sub.key];
+                                                  const href = isGoogleMapsUrl(url)
+                                                    ? url
+                                                    : at &&
+                                                      `https://www.google.com/maps?q=${at.lat},${at.lng}`;
+                                                  return href ? (
+                                                    <a
+                                                      key={sub.key}
+                                                      href={href}
+                                                      target="_blank"
+                                                      rel="noreferrer"
+                                                      className="ml-6 mt-1 flex items-center gap-1 break-all text-xs font-medium text-blue-600 hover:underline"
+                                                    >
+                                                      <MapPin className="h-3.5 w-3.5 flex-shrink-0" />
+                                                      {t("mapView")}
+                                                    </a>
+                                                  ) : null;
+                                                })}
                                                 {files.length > 0 && (
                                                   <div className="ml-6 mt-1 space-y-1">
                                                     {files.map((f, fileIndex) => (
@@ -2031,13 +2036,6 @@ export default function ApplicationDetail({
         onClose={() => setAgreementOpen(false)}
       />
 
-      {viewLocation && (
-        <MapPickerDialog
-          value={viewLocation}
-          title={t("mapChosen")}
-          onClose={() => setViewLocation(null)}
-        />
-      )}
 
       {previewModal && (
         <div

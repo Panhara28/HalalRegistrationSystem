@@ -226,7 +226,7 @@ const TIMELINE_META: Record<
     dot: "bg-blue-500",
     badge: "bg-blue-100 text-blue-700",
     text: "text-blue-600",
-    labelKm: "បានចាត់តាំងទៅអ្នកជំនាញហាឡាល់",
+    labelKm: "បានចាត់តាំងទៅអ្នកជំនាញហាឡាល",
     labelEn: "Assigned to Halal Expert",
   },
   SCHEDULE_ACCEPT: {
@@ -242,7 +242,7 @@ const TIMELINE_META: Record<
     dot: "bg-red-500",
     badge: "bg-red-100 text-red-700",
     text: "text-red-600",
-    labelKm: "អ្នកជំនាញហាឡាល់បានបដិសេធកាលវិភាគ",
+    labelKm: "អ្នកជំនាញហាឡាលបានបដិសេធកាលវិភាគ",
     labelEn: "Schedule Rejected by Halal Expert",
   },
   // The expert's on-site audit result + comments — shown to the applicant
@@ -388,7 +388,7 @@ const TIMELINE_META: Record<
 const ROLE_NAMES: Record<string, { km: string; en: string }> = {
   admin: { km: "អ្នកគ្រប់គ្រង", en: "Admin" },
   reviewer: { km: "អ្នកត្រួតពិនិត្យ", en: "Reviewer" },
-  halal_expert: { km: "អ្នកជំនាញហាឡាល់", en: "Halal Expert" },
+  halal_expert: { km: "អ្នកជំនាញហាឡាល", en: "Halal Expert" },
   oknha_expert: { km: "ប្រធាន HICIRAC", en: "President of HICIRAC" },
   cabinet: {
     km: "រដ្ឋមន្ត្រីក្រសួងពាណិជ្ជកម្ម ប្រធាន CHSC",
@@ -431,6 +431,7 @@ import { apiFetch, apiDownload, getStoredUser } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
 import {
   docItemFileKeys,
+  isGoogleMapsUrl,
   HALAL_CERT_STEPS,
   HALAL_META_FIELDS,
   HALAL_REQUEST_TYPES,
@@ -1231,6 +1232,7 @@ function RecordInfoPanel({
                                   checked: parsed.checked ?? [],
                                   filesByItem: parsed.filesByItem ?? {},
                                   locations: parsed.locations ?? {},
+                                  mapUrls: parsed.mapUrls ?? {},
                                 };
                               } catch {}
                               const checkedSet = new Set([
@@ -1299,23 +1301,24 @@ function RecordInfoPanel({
                                             {docRemark}
                                           </p>
                                         )}
-                                        {item.subItems
-                                          ?.filter((sub) => data.locations?.[sub.key])
-                                          .map((sub) => {
-                                            const at = data.locations![sub.key]!;
-                                            return (
-                                              <a
-                                                key={sub.key}
-                                                href={`https://www.google.com/maps?q=${at.lat},${at.lng}`}
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                                className="ml-6 mt-1 block text-xs font-medium text-blue-600 hover:underline"
-                                              >
-                                                {locale === "km" ? "មើលលើផែនទី" : "View on map"}:{" "}
-                                                {at.lat}, {at.lng}
-                                              </a>
-                                            );
-                                          })}
+                                        {item.subItems?.map((sub) => {
+                                          const at = data.locations?.[sub.key];
+                                          const url = data.mapUrls?.[sub.key];
+                                          const href = isGoogleMapsUrl(url)
+                                            ? url
+                                            : at && `https://www.google.com/maps?q=${at.lat},${at.lng}`;
+                                          return href ? (
+                                            <a
+                                              key={sub.key}
+                                              href={href}
+                                              target="_blank"
+                                              rel="noopener noreferrer"
+                                              className="ml-6 mt-1 block break-all text-xs font-medium text-blue-600 hover:underline"
+                                            >
+                                              {locale === "km" ? "មើលលើផែនទី" : "View on map"}
+                                            </a>
+                                          ) : null;
+                                        })}
                                         {files.length > 0 && (
                                           <div className="ml-6 mt-1 space-y-1">
                                             {files.map((f, fileIndex) => (
@@ -2836,6 +2839,7 @@ export default function RecordDetail({ kind, id }: { kind: Kind; id: string }) {
                                               checked: parsed.checked ?? [],
                                               filesByItem: parsed.filesByItem ?? {},
                                               locations: parsed.locations ?? {},
+                                              mapUrls: parsed.mapUrls ?? {},
                                             };
                                           } catch {}
                                           const checkedSet = new Set([
@@ -2881,25 +2885,24 @@ export default function RecordDetail({ kind, id }: { kind: Kind; id: string }) {
                                                           : ""}
                                                       </span>
                                                     </div>
-                                                    {item.subItems
-                                                      ?.filter((sub) => data.locations?.[sub.key])
-                                                      .map((sub) => {
-                                                        const at = data.locations![sub.key]!;
-                                                        return (
-                                                          <a
-                                                            key={sub.key}
-                                                            href={`https://www.google.com/maps?q=${at.lat},${at.lng}`}
-                                                            target="_blank"
-                                                            rel="noopener noreferrer"
-                                                            className="ml-6 mt-1 block text-xs font-medium text-blue-600 hover:underline"
-                                                          >
-                                                            {locale === "km"
-                                                              ? "មើលលើផែនទី"
-                                                              : "View on map"}
-                                                            : {at.lat}, {at.lng}
-                                                          </a>
-                                                        );
-                                                      })}
+                                                    {item.subItems?.map((sub) => {
+                                                      const at = data.locations?.[sub.key];
+                                                      const url = data.mapUrls?.[sub.key];
+                                                      const href = isGoogleMapsUrl(url)
+                                                        ? url
+                                                        : at && `https://www.google.com/maps?q=${at.lat},${at.lng}`;
+                                                      return href ? (
+                                                        <a
+                                                          key={sub.key}
+                                                          href={href}
+                                                          target="_blank"
+                                                          rel="noopener noreferrer"
+                                                          className="ml-6 mt-1 block break-all text-xs font-medium text-blue-600 hover:underline"
+                                                        >
+                                                          {locale === "km" ? "មើលលើផែនទី" : "View on map"}
+                                                        </a>
+                                                      ) : null;
+                                                    })}
                                                     {files.length > 0 && (
                                                       <div className="ml-6 mt-1.5 space-y-1.5">
                                                         {files.map((f, fileIndex) => (

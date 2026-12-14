@@ -104,7 +104,7 @@ export default function NotificationBell() {
       return {
         title: km ? "ត្រូវការរូបថត ឬឯកសារថ្មី" : "A photo/file needs to be changed",
         body: km
-          ? `អ្នកជំនាញហាឡាល់បានស្នើឲ្យផ្លាស់ប្តូររូបថត ឬឯកសារសម្រាប់សំណើ ${ref}${n.data.reason ? `៖ "${n.data.reason}"` : "។"} ចុចដើម្បីផ្ញើម្តងទៀត។`
+          ? `អ្នកជំនាញហាឡាលបានស្នើឲ្យផ្លាស់ប្តូររូបថត ឬឯកសារសម្រាប់សំណើ ${ref}${n.data.reason ? `៖ "${n.data.reason}"` : "។"} ចុចដើម្បីផ្ញើម្តងទៀត។`
           : `The Halal Expert asked you to change a photo/file for ${ref}${n.data.reason ? `: "${n.data.reason}"` : "."} Open it to resubmit.`,
       };
     }
@@ -113,7 +113,7 @@ export default function NotificationBell() {
       return {
         title: km ? "បានលើកឡើងសវនកម្មនៅទីតាំង" : "On-site audit findings raised",
         body: km
-          ? `អ្នកជំនាញហាឡាល់បានលើកឡើងការរកឃើញ ${count} សម្រាប់សំណើ ${ref}។ ចុចដើម្បីមើល។`
+          ? `អ្នកជំនាញហាឡាលបានលើកឡើងការរកឃើញ ${count} សម្រាប់សំណើ ${ref}។ ចុចដើម្បីមើល។`
           : `The Halal Expert raised ${count} finding${count === 1 ? "" : "s"} on ${ref}. Open it to read them.`,
       };
     }
@@ -121,7 +121,7 @@ export default function NotificationBell() {
       return {
         title: km ? "ត្រូវការរូបថត ឬឯកសារថ្មី" : "A photo/file needs to be changed",
         body: km
-          ? `អ្នកជំនាញហាឡាល់បានស្នើឲ្យផ្លាស់ប្តូររូបថត ឬឯកសារសម្រាប់សំណើ ${ref}${n.data.reason ? `៖ "${n.data.reason}"` : "។"} ចុចដើម្បីផ្ញើម្តងទៀត។`
+          ? `អ្នកជំនាញហាឡាលបានស្នើឲ្យផ្លាស់ប្តូររូបថត ឬឯកសារសម្រាប់សំណើ ${ref}${n.data.reason ? `៖ "${n.data.reason}"` : "។"} ចុចដើម្បីផ្ញើម្តងទៀត។`
           : `The Halal Expert asked you to change a photo/file for ${ref}${n.data.reason ? `: "${n.data.reason}"` : "."} Open it to resubmit.`,
       };
     }
@@ -199,7 +199,7 @@ export default function NotificationBell() {
         title,
         body: count
           ? km
-            ? `អ្នកជំនាញហាឡាល់បានផ្ដល់មតិយោបល់ ${count} សម្រាប់សំណើ ${ref}។ ចុចដើម្បីមើល។`
+            ? `អ្នកជំនាញហាឡាលបានផ្ដល់មតិយោបល់ ${count} សម្រាប់សំណើ ${ref}។ ចុចដើម្បីមើល។`
             : `The Halal Expert left ${count} comment${count === 1 ? "" : "s"} on ${ref}. Open it to read them.`
           : km
             ? `សវនកម្មនៅទីតាំងសម្រាប់សំណើ ${ref} ត្រូវបានអនុម័ត។`

@@ -11,6 +11,7 @@ import ProductImage from "@/components/application/ProductImage";
 import {
   DOCUMENT_CHECKLIST_ITEMS,
   docItemFileKeys,
+  isGoogleMapsUrl,
   HALAL_CERT_STEPS,
   flattenBusinessRows,
   formatAddress,
@@ -313,10 +314,11 @@ export function ReferenceSections({
                     const docs = parseJson<{
                       filesByItem?: Record<string, DocFile[]>;
                       locations?: Record<string, MapLocation>;
+                      mapUrls?: Record<string, string>;
                     }>(reference[f.key], {});
                     const rows = DOCUMENT_CHECKLIST_ITEMS.filter((item) =>
                       docItemFileKeys(item).some(
-                        (k) => docs.filesByItem?.[k]?.length || docs.locations?.[k],
+                        (k) => docs.filesByItem?.[k]?.length || docs.locations?.[k] || docs.mapUrls?.[k],
                       ),
                     );
                     if (!rows.length) return <span className="text-sm text-slate-500">-</span>;
@@ -325,6 +327,20 @@ export function ReferenceSections({
                         <p className="text-sm text-slate-700">
                           {item.no}. {km ? item.labelKm : item.labelEn}
                         </p>
+                        {docItemFileKeys(item).map((k) => {
+                          const url = docs.mapUrls?.[k];
+                          return isGoogleMapsUrl(url) ? (
+                            <a
+                              key={`url-${k}`}
+                              href={url}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="ml-4 mt-1 block break-all text-xs font-medium text-blue-600 hover:underline"
+                            >
+                              {url}
+                            </a>
+                          ) : null;
+                        })}
                         {docItemFileKeys(item).map((k) => {
                           const at = docs.locations?.[k];
                           return at ? (

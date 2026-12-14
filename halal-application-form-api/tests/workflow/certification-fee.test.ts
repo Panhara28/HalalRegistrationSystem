@@ -37,6 +37,7 @@ describe("certification fee", () => {
         name_kh: "Co",
         reference: {
           applicant_type: "LEGAL_ENTITY",
+          ci_company_name_latin: "Co",
           ad_address: address,
           ci_address: address,
           proInfo_address: address,
@@ -50,6 +51,12 @@ describe("certification fee", () => {
         },
       });
     expect(draft.body.status).toBe(1);
+    expect(draft.body.data.company_size ?? null).toBeNull();
+    const resaved = await request(app)
+      .post("/v1/requests/draft")
+      .set(bearer(applicant.token))
+      .send({ _id: draft.body.data._id, company_size: "MEDIUM_BUSINESS" });
+    expect(resaved.body.data.company_size).toBe("MEDIUM_BUSINESS");
     const id = draft.body.data._id;
 
     const submitted = await request(app)

@@ -236,7 +236,11 @@ function isCompleteAddress(raw: unknown): boolean {
   return ["province", "district", "commune", "village"].every((k) => filled(a[k]));
 }
 
-type DocChecklistData = { checked: number[]; filesByItem: Record<string, unknown[]> };
+type DocChecklistData = {
+  checked: number[];
+  filesByItem: Record<string, unknown[]>;
+  mapUrls?: Record<string, string>;
+};
 
 // Whether a numbered document has a file. A split item (13) saves its files
 // under "13.1" ... "13.3" instead of "13".
@@ -824,6 +828,23 @@ export function computeAmendmentDiff(
 
 const isNonNegativeInt = (v: unknown) => /^\d+$/.test(String(v).trim());
 
+// Latin letters, numbers, spaces and . , & - ' ( )
+const LATIN_NAME = /^[A-Za-z0-9 .,&\-'()]*$/;
+
+// Item 13.3 takes a Google Maps link copied from the Maps app or website.
+export const isGoogleMapsUrl = (value: unknown): boolean => {
+  try {
+    const url = new URL(String(value ?? "").trim());
+    if (url.protocol !== "https:" && url.protocol !== "http:") return false;
+    const host = url.hostname.toLowerCase();
+    const onMaps = url.pathname === "/maps" || url.pathname.startsWith("/maps/");
+    if (host === "maps.google.com" || host === "maps.app.goo.gl") return true;
+    return (host === "google.com" || host === "www.google.com" || host === "goo.gl") && onMaps;
+  } catch {
+    return false;
+  }
+};
+
 // Submit-time checks shared by NEW / RENEWAL / AMENDMENT. Returns the first
 // problem as a user-facing message, or null when the request may be submitted.
 export function validateHalalSubmission(
@@ -854,6 +875,10 @@ export function validateHalalSubmission(
     }
   }
 
+  if (!LATIN_NAME.test(String(reference.ci_company_name_latin ?? ""))) {
+    return "The Latin company name may only use Latin letters, numbers, spaces and . , & - ' ( ).";
+  }
+
   const isAmendment = requestType === HALAL_REQUEST_TYPES.AMENDMENT;
   const section = isAmendment ? amendSectionOf(reference) : null;
   if (isAmendment && reference[REF_KEYS.amendSection] != null && !section) {
@@ -877,6 +902,9 @@ export function validateHalalSubmission(
     checked: [],
     filesByItem: {},
   });
+  if (Object.values(docs.mapUrls ?? {}).some((url) => url && !isGoogleMapsUrl(url))) {
+    return "Enter a valid Google Maps link.";
+  }
   // Amending section G edits the application's own document list (NEW rules).
   if (requestType === HALAL_REQUEST_TYPES.NEW || section === "G") {
     if (!docs.checked?.length) return "At least 1 document must be checked.";
