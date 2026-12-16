@@ -38,6 +38,9 @@ export interface IRequest {
   // is kept here — restored if the change is rejected or discarded,
   // dropped once it's approved. See utils/halal-cert.ts.
   certificate_snapshot?: Record<string, unknown> | null;
+  // Printed on the certificate (លេខៈ ០០១/២៧ …). Assigned once, by the server,
+  // at the Cabinet's final approval; never changes afterwards.
+  certificate_number?: { year: number; seq: number; khmer: string; en: string } | null;
   // One entry per finished renewal / amendment on this certificate.
   // Ministry-assigned Product Register No. for each product on the
   // certificate, entered by an admin in "Pre-check Certificate". Matched
@@ -180,6 +183,18 @@ const schema = new Schema(
     applicant: { type: Types.ObjectId, ref: "applicants", default: null },
     application: { type: Types.ObjectId, ref: "applications", default: null },
     certificate_snapshot: { type: Schema.Types.Mixed, default: null },
+    certificate_number: {
+      type: new Schema(
+        {
+          year: { type: Number, required: true },
+          seq: { type: Number, required: true },
+          khmer: { type: String, required: true },
+          en: { type: String, required: true },
+        },
+        { _id: false },
+      ),
+      default: null,
+    },
     product_register_nos: {
       type: [
         new Schema(
@@ -320,6 +335,12 @@ const schema = new Schema(
     },
   },
   { timestamps: true },
+);
+
+// One number per (year, sequence). Partial, so unnumbered requests don't collide.
+schema.index(
+  { "certificate_number.year": 1, "certificate_number.seq": 1 },
+  { unique: true, partialFilterExpression: { "certificate_number.year": { $type: "number" } } },
 );
 
 export default model<RequestDocument>("requests", schema, "requests");

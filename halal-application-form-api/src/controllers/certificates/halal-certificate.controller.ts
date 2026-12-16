@@ -7,6 +7,7 @@ import {
   registerNoFor,
 } from "../../documents/halal-certificate.from-request";
 import { certificateStamps } from "../../utils/certificate-stamps";
+import { nextCertificateNumber } from "../../utils/certificate-number";
 import {
   REF_KEYS,
   certificateIssuedAt,
@@ -126,6 +127,7 @@ async function previousCertificateOf(request: RequestDocument | null, index: str
         name_en: entry.previous_name_en || request.name_en,
         reference: entry.previous_reference,
         product_register_nos: request.product_register_nos,
+        certificate_number: request.certificate_number,
       },
       entry.previous_issued_at ?? undefined,
     ),
@@ -429,7 +431,9 @@ export const approveCertificate = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
     if (!mongoose.isValidObjectId(id)) return CommonUtil.fail(res, -1, "Invalid request id");
-    const request = await RequestModel.findById(id).select("single_id certificate_approval").lean();
+    const request = await RequestModel.findById(id)
+      .select("single_id certificate_approval certificate_number")
+      .lean();
     const approval = request?.certificate_approval;
     const user = req.loginUser!;
     if (!request || !approval || !canSeeApproval(user, approval))
@@ -495,6 +499,15 @@ export const approveCertificate = async (req: Request, res: Response) => {
           -1,
           "This certificate is not waiting on the Minister Of Commerce, Chairman of CHSC.",
         );
+      // The certificate number is given once, here, by the server: the first
+      // final approval numbers it, and a renewal or amendment keeps that number.
+      if (!request.certificate_number) {
+        const number = await nextCertificateNumber(updated.certificate_approval?.cabinet_at ?? new Date());
+        await RequestModel.updateOne(
+          { _id: id, certificate_number: null },
+          { $set: { certificate_number: number } },
+        );
+      }
       return CommonUtil.success(res, "Certificate approved.", updated.certificate_approval);
     }
 

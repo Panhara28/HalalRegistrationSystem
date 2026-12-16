@@ -91,6 +91,7 @@ export function certificateFromRequest(
     name_en?: string;
     reference?: Record<string, unknown>;
     product_register_nos?: { category: string; name: string; register_no: string }[];
+    certificate_number?: { khmer: string; en: string } | null;
   },
   issuedAt?: Date | null,
 ): HalalCertificate {
@@ -112,6 +113,8 @@ export function certificateFromRequest(
   }
 
   return {
+    certNumberKhmer: request.certificate_number?.khmer,
+    certNumberEn: request.certificate_number?.en,
     company: {
       nameKhmer: nameKh,
       nameEn: nameEn.toUpperCase(),

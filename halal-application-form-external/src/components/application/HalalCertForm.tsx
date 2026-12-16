@@ -2715,7 +2715,7 @@ export default function HalalCertForm({
                     {/* The notes printed under the fee table. */}
                     <div className="mt-5 space-y-1.5 text-sm leading-7 text-slate-700">
                       <p className="font-bold">{t("feeNotesTitle")}</p>
-                      {(["feeNote2", "feeNote1"] as const).map((key, i) => (
+                      {(["feeNote2", "feeNote1", "feeNote3", "feeNote4"] as const).map((key, i) => (
                         <p key={key} className="flex gap-2">
                           <span className="flex-shrink-0 font-medium">
                             {locale === "km" ? `${khmerDigits(i + 1)}-` : `${i + 1}.`}

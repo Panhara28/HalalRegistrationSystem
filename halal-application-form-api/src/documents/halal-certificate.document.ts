@@ -2,6 +2,7 @@ import fs from "fs";
 import path from "path";
 import { Canvas, loadImage } from "skia-canvas";
 import { Column, Font, Row, Span, Table, TableCell, TableRow, Text, sone } from "sone";
+import { CERT_NUMBER_SUFFIX_EN, CERT_NUMBER_SUFFIX_KM } from "../utils/certificate-number";
 
 // The Cambodia Halal Product Technical Standard Certificate — an A4 portrait
 // PDF laid out to match the Ministry's issued certificate, on its letterhead
@@ -37,8 +38,8 @@ export interface CertificateStamps {
 }
 
 export interface HalalCertificate {
-  certNumberKhmer?: string; // លេខៈ … ពណ.អ.ពកប — dotted until issued
-  certNumberEn?: string; // No. … MOC.GD/DT
+  certNumberKhmer?: string; // លេខៈ ០០១/២៧ ពណ.ន.ហឡ — dotted until numbered
+  certNumberEn?: string; // No. 001/27 MOC.D/HA
   company: {
     nameKhmer: string;
     nameEn: string; // page 1 (upper case in the original)
@@ -271,13 +272,13 @@ function certificatePage(c: HalalCertificate) {
       Text(
         Span("លេខៈ"),
         c.certNumberKhmer ? Span(` ${c.certNumberKhmer} `).font(TIMES) : leader(62, 10),
-        Span("ពណ.អ.ពកប"),
+        Span(CERT_NUMBER_SUFFIX_KM),
       )
         .font(SIEMREAP)
         .size(10)
         .color(BLACK)
         .lineHeight(1.4),
-      en(`No. ${orDots(c.certNumberEn, 62, 9)} MOC.GD/DT`, 9),
+      en(`No. ${orDots(c.certNumberEn, 62, 9)} ${CERT_NUMBER_SUFFIX_EN}`, 9),
     ).margin(0, 0, 0, 7),
     Column(
       muol("វិញ្ញាបនបត្របញ្ជាក់បច្ចេកទេសស្ដង់ដារផលិតផលហាឡាលកម្ពុជា", 11).align("center"),

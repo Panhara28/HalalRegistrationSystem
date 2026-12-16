@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { ChevronDown, ClipboardList, FileText } from "lucide-react";
+import { ClipboardList, FileText } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 type MenuState = "full" | "collapsed" | "hidden";
@@ -111,9 +111,6 @@ export default function AppSidebar() {
     },
   ];
 
-  // "Request Application" starts expanded so its forms are one click away.
-  const [openDropdown, setOpenDropdown] = useState<string | null>(t("branchNew"));
-
   const sidebarWidth = isMobile
     ? "w-64"
     : menuState === "hidden"
@@ -177,7 +174,6 @@ export default function AppSidebar() {
         <nav className="flex-1 overflow-y-auto py-4 px-2">
           {navItems.map((item) => {
             if (item.children) {
-              const isOpen = openDropdown === item.label;
               // Best-match: prefer explicit matches() fn, then longest prefix
               const activeChild = item.children.reduce<(typeof item.children)[number] | null>(
                 (best, c) => {
@@ -191,29 +187,17 @@ export default function AppSidebar() {
               const anyChildActive = activeChild !== null;
               return (
                 <div key={item.label} className="mb-1">
-                  <button
-                    onClick={() => setOpenDropdown(isOpen ? null : item.label)}
+                  {/* A fixed, always-open group: no toggle, no chevron. */}
+                  <div
                     className={cn(
-                      "w-full flex items-center gap-3 rounded-lg px-3 py-2.5 transition-colors text-sm font-medium",
-                      anyChildActive
-                        ? "bg-white/15 text-white"
-                        : "text-blue-100 hover:bg-blue-800/70 hover:text-white",
+                      "w-full flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium",
+                      anyChildActive ? "text-white" : "text-blue-100",
                     )}
                   >
                     <item.icon className="h-5 w-5 flex-shrink-0" />
-                    {isExpanded && (
-                      <>
-                        <span className="flex-1 text-left">{item.label}</span>
-                        <ChevronDown
-                          className={cn(
-                            "h-4 w-4 transition-transform duration-200",
-                            isOpen && "rotate-180",
-                          )}
-                        />
-                      </>
-                    )}
-                  </button>
-                  {isExpanded && isOpen && (
+                    {isExpanded && <span className="flex-1 text-left">{item.label}</span>}
+                  </div>
+                  {isExpanded && (
                     <div className="mt-1 ml-4 border-l border-blue-600/40 pl-3 space-y-0.5">
                       {item.children.map((child) => {
                         const childActive = activeChild?.href === child.href;

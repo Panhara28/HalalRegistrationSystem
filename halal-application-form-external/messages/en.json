@@ -309,6 +309,8 @@
     "feeNotesTitle": "Noted:",
     "feeNote1": "Small, medium, and large businesses are classified according to the tax categories stated in the Patent Tax Certificate.",
     "feeNote2": "The displayed price includes the application service fee of 60,000 riel and the inspection and technical evaluation fee for the Cambodia Halal product standard, for first-time applications.",
+    "feeNote3": "Family businesses that are not subject to patent tax are classified as small businesses.",
+    "feeNote4": "All public service fees paid by the customer are recorded as national budget revenue and are non-refundable, even if the customer does not receive the service they applied for.",
     "reviewTitle": "Review your application",
     "reviewBack": "Go back and edit",
     "reviewConfirm": "Confirm and submit",

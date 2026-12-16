@@ -84,12 +84,12 @@ export default function SessionExpiredDialog() {
           </span>
           <div>
             <h2 id="session-expired-title" className="text-base font-semibold text-slate-900">
-              {km ? "សម័យប្រើប្រាស់បានផុតកំណត់" : "Your session has expired"}
+              {km ? "រយៈពេលចូលប្រើប្រាស់បានផុតកំណត់" : "Session expired"}
             </h2>
             <p className="mt-1 text-sm text-slate-600">
               {km
-                ? "ចុច «បន្តសម័យ» ដើម្បីបន្តធ្វើការ ឬចាកចេញ។ ទិន្នន័យដែលអ្នកបានបំពេញនឹងមិនបាត់ឡើយ។"
-                : "Extend it to keep working, or sign out. Everything you have filled in is kept."}
+                ? "ចុច «ចូលប្រើប្រាស់បន្ត» ដើម្បីចូលប្រើប្រាស់ប្រព័ន្ធបន្ត។ ទិន្នន័យដែលអ្នកបានបំពេញនឹងមិនមានការបាត់បង់ឡើយ។"
+                : "Click \"Continue\" to keep using the system. The information you have entered will not be lost."}
             </p>
           </div>
         </div>
@@ -113,7 +113,7 @@ export default function SessionExpiredDialog() {
                 : "rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
             }
           >
-            {ended ? (km ? "ចូលម្តងទៀត" : "Sign in again") : km ? "ចាកចេញ" : "Sign out"}
+            {ended ? (km ? "ចូលម្តងទៀត" : "Sign in again") : km ? "បោះបង់" : "Cancel"}
           </button>
           {!ended && (
             <button
@@ -121,7 +121,7 @@ export default function SessionExpiredDialog() {
               disabled={busy}
               className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60"
             >
-              {busy ? (km ? "កំពុងដំណើរការ..." : "Working...") : km ? "បន្តសម័យ" : "Extend session"}
+              {busy ? (km ? "កំពុងដំណើរការ..." : "Working...") : km ? "ចូលប្រើប្រាស់បន្ត" : "Continue"}
             </button>
           )}
         </div>

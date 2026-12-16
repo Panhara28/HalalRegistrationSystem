@@ -92,6 +92,29 @@ describe("certificate approval", () => {
     expect(await pendingIds(cabinet.token)).toEqual([]);
   });
 
+  it("numbers each certificate at the final approval, in order, and never renumbers it", async () => {
+    const cabinet = await createUser(ROLES.CABINET);
+    const first = await createCertificate(CERT_APPROVAL_STATUS.PENDING_CABINET);
+    const second = await createCertificate(CERT_APPROVAL_STATUS.PENDING_CABINET);
+
+    expect((await approve(cabinet.token, first._id)).body.status).toBe(1);
+    expect((await approve(cabinet.token, second._id)).body.status).toBe(1);
+
+    const year = new Date().getFullYear();
+    const yy = String(year % 100).padStart(2, "0");
+    const a = await RequestModel.findById(first._id).lean();
+    const b = await RequestModel.findById(second._id).lean();
+    expect(a?.certificate_number?.en).toBe(`001/${yy}`);
+    expect(b?.certificate_number?.en).toBe(`002/${yy}`);
+    expect(a?.certificate_number?.khmer).toMatch(/^[០-៩]{3}\/[០-៩]{2}$/);
+
+    // A second approval attempt is refused and leaves the number alone.
+    expect((await approve(cabinet.token, first._id)).body.status).not.toBe(1);
+    expect((await RequestModel.findById(first._id).lean())?.certificate_number?.en).toBe(
+      `001/${yy}`,
+    );
+  });
+
   it("sends an Oknha-approved certificate to every Cabinet member", async () => {
     const oknha = await createUser(ROLES.OKNHA_EXPERT);
     const cabinetA = await createUser(ROLES.CABINET);
