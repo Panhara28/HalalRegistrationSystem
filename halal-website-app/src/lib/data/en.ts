@@ -1,6 +1,6 @@
 /**
  * English copy for the inner pages. Same order and shape as the Khmer data
- * (pages.ts, news.ts, catalog.ts), so pages can pair them by index or slug.
+ * (pages.ts, catalog.ts), so pages can pair them by index or slug.
  */
 
 export const categoryLabelsEn = {
@@ -57,12 +57,9 @@ export const lawsPageEn = {
   },
 };
 
-const placeholderTitleEn =
-  "Campaign to promote and facilitate registration for the Cambodia Halal Product Technical Standard Certificate in Battambang province";
-
 export const lawsDownloadsEn = {
-  documents: { title: "Halal affairs documents", titles: Array.from({ length: 8 }, () => placeholderTitleEn) },
-  laws: { title: "Related laws", titles: Array.from({ length: 8 }, () => placeholderTitleEn) },
+  documents: { title: "Halal affairs documents" },
+  laws: { title: "Related laws" },
   download: "Download",
 };
 
@@ -107,42 +104,6 @@ export const faqPageEn = {
       ],
     },
   ],
-};
-
-const placeholderBattambangEn = placeholderTitleEn;
-
-export const newsEn: Record<
-  string,
-  { title: string; shortTitle: string; dateLabel: string; month: string; body: string[] }
-> = {
-  "kampot-halal-campaign": {
-    title:
-      "The Cambodia Halal Product Supervisory Committee continues the campaign to promote and facilitate registration for the Cambodia Halal Product Technical Standard Certificate in Kampot province",
-    shortTitle:
-      "Campaign to promote and facilitate registration for the Cambodia Halal Product Technical Standard Certificate in Kampot province",
-    dateLabel: "Friday, 20 November 2026",
-    month: "Nov",
-    body: [
-      "(Kampot): On the morning of Friday, 20 November 2026, H.E. San Saren, Secretary of State of the Ministry of Commerce and Vice-Chairperson of the Cambodia Halal Product Supervisory Committee (CHSC), as the high representative of H.E. Cham Nimul, Minister of Commerce and Chairperson of the CHSC, and H.E. Sen Sabil, Deputy Governor of the Kampot provincial administration, co-presided over the opening of the «Campaign to promote and facilitate registration for the Cambodia Halal Product Technical Standard Certificate» in Kampot province. Attendees came from the relevant departments and units of Kampot and Kep provinces, the provincial imam committee, the Kampot-Kep Provincial Chamber of Commerce, the Kampot branch of the Cambodia Women Entrepreneurs Association, the Kampot branch of the Cambodia Young Entrepreneurs Association, business people from Kampot and Kep provinces, and many students.",
-      "On this occasion, the Secretary of State stressed that the campaign is an initiative of the Ministry of Commerce and the Cambodia Halal Product Supervisory Committee, with three main objectives:",
-      "1. To publicise Prakas No. 070 of the Ministry of Commerce, dated 29 July 2026, on the issuance of the Cambodia Halal Product Technical Standard Certificate, which revised the old Prakas by improving some key procedures and allowing the product list to be expanded.",
-      "2. To raise awareness of Halal affairs and of the benefits of using the Cambodia Halal logo.",
-      "3. To make known the measures against non-compliant use of the Cambodia Halal logo, or use of the Halal logo without a valid certificate.",
-      "Please note that the campaign to promote and facilitate registration for the Cambodia Halal Product Technical Standard Certificate runs from July to December 2026, starting in Phnom Penh and continuing in several target provinces: Siem Reap, Battambang, Kampot, Kep and Preah Sihanouk, with a counter for advice and for receiving applications at the venue of each event.",
-    ],
-  },
-  ...Object.fromEntries(
-    [1, 2, 3].map((n) => [
-      `battambang-halal-campaign-${n}`,
-      {
-        title: placeholderBattambangEn,
-        shortTitle: placeholderBattambangEn,
-        dateLabel: "Friday, 20 November 2026",
-        month: "Nov",
-        body: [placeholderBattambangEn],
-      },
-    ]),
-  ),
 };
 
 export const companiesEn: Record<string, { name: string; about: string }> = {

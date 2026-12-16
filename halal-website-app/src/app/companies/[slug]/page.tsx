@@ -32,24 +32,15 @@ export default async function CompanyPage({ params, searchParams }: PageProps<"/
   const { slug } = await params;
   const company = getCompany(slug);
   if (!company) notFound();
-  const all = companyProducts(slug);
 
   return (
     <PageContainer className="max-w-none gap-10 px-6 md:px-12 lg:px-[168px] xl:px-[208px]">
       <PageCard className="flex flex-col gap-6 p-4 md:p-4">
         <CompanyBanner company={company} />
         <div className="px-2 pb-4">
-          <CompanySummary
-            company={company}
-            action={{ href: `/companies/${slug}/about`, label: <L km="ទំនាក់ទំនងអ្នកផ្គត់ផ្គង់" en="Contact the supplier" /> }}
-          />
+          <CompanySummary company={company} />
         </div>
       </PageCard>
-
-      <section className="flex flex-col gap-6">
-        <TabHeading><L km="ផលិតផលពេញនិយម" en="Popular products" /></TabHeading>
-        <ProductGrid products={all.filter((p) => p.popular).slice(0, 5)} />
-      </section>
 
       <section className="flex flex-col gap-6">
         <TabHeading><L km="ផលិតផលទាំងអស់" en="All products" /></TabHeading>

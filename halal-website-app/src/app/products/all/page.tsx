@@ -20,11 +20,11 @@ async function ProductSections({ searchParams }: { searchParams: SearchParams })
   const filtered = products.filter(
     (p) => (!categoryLabel || p.category === category) && matches(q, p.nameKm, p.nameEn, p.code),
   );
-  const { items, page, totalPages } = paginate(filtered, readParam(sp.page), 20);
+  const { items, page, totalPages } = paginate(filtered, readParam(sp.page), 15);
 
   return (
     <>
-      {!q && !categoryLabel && (
+      {!q && !categoryLabel && page === 1 && (
         <section className="flex flex-col gap-6">
           <TabHeading><L km="ផលិតផលពេញនិយម" en="Popular products" /></TabHeading>
           <ProductGrid products={popularProducts().slice(0, 5)} />
@@ -51,7 +51,7 @@ export default function AllProductsPage({ searchParams }: PageProps<"/products/a
         </Suspense>
       </div>
 
-      <Suspense fallback={<ProductGridFallback count={20} />}>
+      <Suspense fallback={<ProductGridFallback count={15} />}>
         <ProductSections searchParams={searchParams} />
       </Suspense>
     </PageContainer>

@@ -14,7 +14,7 @@ export const navItems = [
   { label: "ទំព័រដើម", href: "/", match: [] as string[] },
   { label: "ផលិតផលហាឡាលកម្ពុជា", href: "/products", match: ["/products", "/services", "/companies"] },
   { label: "ព័ត៌មាន និងព្រឹត្តិការណ៍", href: "/news", match: ["/news"] },
-  { label: "ច្បាប់ និងបទប្បញ្ញត្តិ", href: "/laws", match: ["/laws"] },
+  { label: "លិខិតបទដ្ឋានគតិយុត្ត", href: "/laws", match: ["/laws"] },
   { label: "អំពីយើង", href: "/about", match: ["/about"] },
 ];
 
@@ -31,7 +31,33 @@ const heroCaption = {
 };
 
 // Six slides, as in the design's dot indicator. Replace captions per slide.
-export const heroSlides = Array.from({ length: 6 }, () => heroCaption);
+// Slides 2 to 5 share one sentence with their own province. The English site has
+// no approved wording yet, so it shows the Khmer.
+const provinceCaption = (province: string) => ({
+  ...heroCaption,
+  line1: `គណៈកម្មាធិការត្រួតពិនិត្យផលិតផលហាឡាលកម្ពុជា បន្តរៀបចំយុទ្ធនាការផ្សព្វផ្សាយ និងសម្របសម្រួលការចុះបញ្ជីវិញ្ញាបនបត្របញ្ជាក់បច្ចេកទេសស្តង់ដាផលិតផលហាឡាលកម្ពុជា នៅ${province}`,
+  line2: "",
+  line3: "",
+  highlight: "",
+  after: "",
+});
+
+export const heroSlides = [
+  heroCaption,
+  provinceCaption("ខេត្តសៀមរាប"),
+  provinceCaption("ខេត្តបាត់ដំបង"),
+  provinceCaption("ខេត្តកំពត-កែប"),
+  provinceCaption("ខេត្តព្រះសីហនុ"),
+  // The committee meeting.
+  {
+    ...heroCaption,
+    line1: "លោកជំទាវ ចម និម្មល រដ្ឋមន្ដ្រីក្រសួងពាណិជ្ជកម្ម និងជាប្រធានគណៈកម្មាធិការត្រួតពិនិត្យផលិតផលហាឡាលកម្ពុជា «គ.ត.ផ.ហ.ក.» អញ្ជើញដឹកនាំកិច្ចប្រជុំគណៈកម្មាធិការត្រួតពិនិត្យផលិតផលហាឡាលកម្ពុជា «គ.ត.ផ.ហ.ក.»",
+    line2: "",
+    line3: "",
+    highlight: "",
+    after: "",
+  },
+];
 
 export const whatIsHalal = {
   title: "អ្វីទៅជាហាឡាល?",
@@ -50,15 +76,6 @@ export const videos = [
   { title: "វីដេអូស្តីពីអត្ថប្រយោជន៍នៃការប្រើប្រាស់ស្លាកសញ្ញាហាឡាលកម្ពុជា" },
   { title: "វីដេអូស្តីពីលំហូរនីតិវិធីនៃការដាក់ពាក្យស្នើសុំ" },
   { title: "វីដេអូស្តីពីកម្មវិធីបើកយុទ្ធនាការផ្សព្វផ្សាយកិច្ចការហាឡាល" },
-];
-
-const newsTitle =
-  "យុទ្ធនាការផ្សព្វផ្សាយ និងសម្របសម្រួលការចុះបញ្ជីវិញ្ញាបនបត្របញ្ជាក់បច្ចេកទេសស្តង់ដាផលិតផលហាឡាលកម្ពុជា នៅខេត្តបាត់ដំបង";
-
-export const news = [
-  { title: newsTitle, month: "ធ្នូ", day: "០៥", year: "២០២៦", href: "/news/kampot-halal-campaign" },
-  { title: newsTitle, month: "ធ្នូ", day: "០៥", year: "២០២៦", href: "/news/battambang-halal-campaign-1" },
-  { title: newsTitle, month: "ធ្នូ", day: "០៥", year: "២០២៦", href: "/news/battambang-halal-campaign-2" },
 ];
 
 export const products = [
@@ -146,7 +163,7 @@ export const org = {
 
 export const contact = {
   address:
-    "១៩-៦១ មហាវិថីសហព័ន្ធរុស្ស៊ី ភូមិទ្រពាំងឈូក សង្កាត់ទឹកថ្លា ខណ្ឌសែនសុខ រាជធានីភ្នំពេញ ព្រះរាជាណាចក្រកម្ពុជា",
+    "១៩-៦១ មហាវិថីសហព័ន្ធរុស្ស៊ី ភូមិទ្រុងមាន់ សង្កាត់អូរបែកក្អម ខណ្ឌសែនសុខ រាជធានីភ្នំពេញ ព្រះរាជាណាចក្រកម្ពុជា",
   phone: "(+855) 71 969 3363",
   phoneNote: "(លេខាធិការដ្ឋាន)",
   email: "contact@moc.gov.kh",
@@ -172,6 +189,7 @@ export const ui = {
   latestNews: "ព័ត៌មានថ្មីៗ",
   halalProducts: "ផលិតផលហាឡាលកម្ពុជា",
   events: "ព្រឹត្តិការណ៍",
-  seeMore: "ស្វែងរកបន្ថែម",
-  videoGallery: "កម្រងវីដេអូ",
+  viewAll: "មើលទាំងអស់",
+  seeMore: "ស្វែងរកបន្ត",
+  videoGallery: "វីដេអូ",
 };

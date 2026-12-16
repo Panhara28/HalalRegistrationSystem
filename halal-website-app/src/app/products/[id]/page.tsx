@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Check } from "lucide-react";
 import { CompanySummary } from "@/components/site/company-parts";
@@ -41,21 +40,7 @@ export default async function ProductDetailPage({ params }: PageProps<"/products
           <h1 className="text-3xl font-bold text-brand md:text-[40px] md:leading-tight"><L km={product.nameKm} en={product.nameEn} /></h1>
           <L km={<p className="mt-2 text-2xl font-semibold text-brand md:text-[30px]">{product.nameEn}</p>} en={null} />
 
-          <div className="mt-8 grid grid-cols-2 gap-2">
-            <span className="flex h-14 items-center justify-center rounded-xl border-2 border-brand bg-brand px-3 text-center text-lg font-semibold text-white">
-              <L km="ទំនាក់ទំនងទិញផលិតផល" en="Contact to buy" />
-            </span>
-            {company && (
-              <Link
-                href={`/companies/${company.slug}/about`}
-                className="flex h-14 items-center justify-center rounded-xl border-2 border-brand bg-white px-3 text-center text-lg font-semibold text-brand transition hover:bg-brand-soft"
-              >
-                <L km="ទំនាក់ទំនងអ្នកផ្គត់ផ្គង់" en="Contact the supplier" />
-              </Link>
-            )}
-          </div>
-
-          <div className="mt-4 min-h-[320px] border-b-2 border-l-2 border-brand px-5 pt-3 pb-6">
+          <div className="mt-8 min-h-[320px] border-b-2 border-l-2 border-brand px-5 pt-3 pb-6">
             <h2 className="text-xl font-semibold text-slate-700"><L km="ព័ត៌មានលម្អិតអំពីផលិតផល" en="Product details" /></h2>
             <dl className="mt-5 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-x-6 gap-y-4 text-lg md:text-xl">
               {details.map(([label, value], i) => (

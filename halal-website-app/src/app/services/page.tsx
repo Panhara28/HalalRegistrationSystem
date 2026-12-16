@@ -4,6 +4,7 @@ import { MapPinned } from "lucide-react";
 import { ImageSlot } from "@/components/site/image-slot";
 import { PageContainer, PageTitle } from "@/components/site/page-parts";
 import { Pagination } from "@/components/site/pagination";
+import { PhotoDialog } from "@/components/site/photo-dialog";
 import { SearchBox, SearchBoxFromParams } from "@/components/site/search-box";
 import { L } from "@/components/site/lang-text";
 import { servicesEn } from "@/lib/data/en";
@@ -20,11 +21,11 @@ function ServiceCard({ service }: { service: HalalService }) {
     [<L key="p" km="ទូរស័ព្ទ" en="Phone" />, service.phone],
   ];
   return (
-    <article className="grid gap-5 rounded-2xl border border-slate-200 bg-white p-4 shadow-[0_1px_6px_rgba(0,0,0,.06)] md:grid-cols-[220px_1fr_110px] lg:grid-cols-[260px_1fr_120px] xl:grid-cols-[360px_1fr_150px] md:items-stretch">
+    <article className="grid gap-5 rounded-2xl border border-slate-200 bg-white p-4 shadow-[0_1px_6px_rgba(0,0,0,.06)] md:grid-cols-[220px_1fr] lg:grid-cols-[260px_1fr] xl:grid-cols-[360px_1fr] md:items-stretch">
       <div className="flex flex-col">
         <h2 className="text-2xl font-semibold text-brand md:text-[28px]">{service.name}</h2>
         <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-lg text-slate-700 md:mt-auto">
-          {rows.map(([k, v], i) => (
+          {rows.filter(([, v]) => v).map(([k, v], i) => (
             <div key={i} className="contents">
               <dt>{k}</dt>
               <dd><L km="៖" en=":" /> {v}</dd>
@@ -35,28 +36,22 @@ function ServiceCard({ service }: { service: HalalService }) {
           href={service.mapUrl}
           target="_blank"
           rel="noreferrer"
-          className="mt-3 inline-flex w-fit items-center rounded-lg bg-brand px-6 py-1.5 text-lg font-semibold text-white hover:bg-brand-dark"
+          className="mt-3 inline-flex w-fit items-center gap-2 rounded-lg bg-brand px-6 py-1.5 text-lg font-semibold text-white hover:bg-brand-dark"
         >
-          <L km="ព័ត៌មានលម្អិត" en="Details" />
+          <MapPinned className="size-5" aria-hidden />
+          <L km="ផែនទី" en="Map" />
         </a>
       </div>
 
       {/* One photo (the first of the service's images) */}
-      <div className="h-[260px] overflow-hidden rounded-md border border-slate-200">
-        <ImageSlot src={photo} alt={service.name} sizes="(min-width:768px) 600px, 100vw" />
+      {/* A real photo keeps its own wide shape, so none of the pictures in it are cut off. */}
+      <div className={`overflow-hidden rounded-md border border-slate-200 ${photo ? "aspect-[3834/1084] w-full self-center" : "h-[260px]"}`}>
+        {photo ? (
+          <PhotoDialog src={photo} alt={service.name} sizes="(min-width:768px) 1200px, 200vw" />
+        ) : (
+          <ImageSlot src={photo} alt={service.name} />
+        )}
       </div>
-
-      <a
-        href={service.mapUrl}
-        target="_blank"
-        rel="noreferrer"
-        className="flex flex-col items-center justify-center gap-2 text-brand hover:text-brand-dark"
-      >
-        <span className="flex size-32 items-center justify-center rounded-2xl border border-slate-200 bg-[#fdf6e3] shadow-sm">
-          <MapPinned className="size-16 text-[#ea4335]" strokeWidth={1.6} aria-hidden />
-        </span>
-        <span className="text-lg font-semibold"><L km="ផែនទី" en="Map" /></span>
-      </a>
     </article>
   );
 }
@@ -65,11 +60,11 @@ async function ServiceResults({ searchParams }: { searchParams: SearchParams }) 
   const sp = await searchParams;
   const q = readParam(sp.q);
   const filtered = halalServices.filter((s) => matches(q, s.name, s.serviceType, s.location));
-  const { items, page, totalPages } = paginate(filtered, readParam(sp.page), 5);
+  const { items, page, totalPages } = paginate(filtered, readParam(sp.page), 3);
 
   return (
     <>
-      <div className="flex flex-col gap-10">
+      <div className="grid auto-rows-fr gap-10">
         {items.length === 0 ? (
           <p className="py-10 text-center text-lg text-slate-500"><L km="រកមិនឃើញសេវាកម្ម" en="No services found" /></p>
         ) : (

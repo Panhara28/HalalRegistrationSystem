@@ -48,7 +48,7 @@ export function MainNav() {
         </Button>
 
         <div className="flex min-w-0 items-center justify-end gap-3">
-          <p className="hidden max-w-[480px] min-w-0 text-center text-[15px] leading-snug whitespace-pre-line text-white/90 md:block xl:hidden min-[1700px]:block min-[1700px]:text-[17px]">
+          <p className="hidden max-w-[480px] min-w-0 text-center text-[15px] leading-snug whitespace-pre-line text-white/90 md:block xl:max-w-[300px] xl:text-[12px] 2xl:max-w-[400px] 2xl:text-[14px] min-[1700px]:max-w-[480px] min-[1700px]:text-[17px]">
             {welcomeText}
           </p>
           <a

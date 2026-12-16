@@ -1,61 +1,57 @@
-/** News articles. Replace with API data later; pages use the helpers below. */
+/** News articles from news.json (official wording; edit the JSON, not the text here). */
+import articles from "./news.json";
+import { toKhmerDigits } from "@/lib/khmer";
 
 export type NewsArticle = {
+  id: number;
   slug: string;
-  title: string;
-  /** Short title used on the homepage list. */
-  shortTitle: string;
-  /** e.g. "ថ្ងៃសុក្រ ទី២០ ខែវិច្ឆិកា ឆ្នាំ២០២៦" */
-  dateLabel: string;
-  /** Homepage date box */
-  month: string;
-  day: string;
-  year: string;
-  /** [main wide image, ...side images] */
-  images: (string | null)[];
-  /** Paragraphs */
-  body: string[];
+  /** ISO date, e.g. "2026-12-09" */
+  date: string;
+  location: { km: string; slug: string };
+  title: { km: string; en: string };
+  body: { km: string[]; en: string[] };
+  /** e.g. "/images/news/2026-12-09-preah-sihanouk.jpg"; null shows the placeholder. */
+  image: string | null;
+  /** More photos for the article page, shown under the main one. */
+  images?: string[];
+  titleNeedsReview: boolean;
 };
 
-const kampotBody = [
-  "(កំពត)៖ នាព្រឹកថ្ងៃសុក្រ ទី២០ ខែវិច្ឆិកា ឆ្នាំ២០២៦ ឯកឧត្តម សាន់ សារ៉ែន រដ្ឋលេខាធិការក្រសួងពាណិជ្ជកម្ម និងជាអនុប្រធានគណៈកម្មាធិការត្រួតពិនិត្យផលិតផលហាឡាលកម្ពុជា (គ.ត.ផ.ហ.ក.) ជាតំណាងដ៏ខ្ពង់ខ្ពស់របស់ លោកជំទាវ ចម និម្មល រដ្ឋមន្ត្រីក្រសួងពាណិជ្ជកម្ម និងជាប្រធាន គ.ត.ផ.ហ.ក. និងឯកឧត្តម សេន សាប៊ីល អភិបាលរងនៃគណៈអភិបាលខេត្តកំពត បានអញ្ជើញចូលរួមជាគណៈអធិបតីក្នុងពិធីបើក «យុទ្ធនាការផ្សព្វផ្សាយ និងសម្របសម្រួលការចុះបញ្ជីវិញ្ញាបនបត្របញ្ជាក់បច្ចេកទេសស្តង់ដាផលិតផលហាឡាលកម្ពុជា» នៅខេត្តកំពត ដោយមានសមាសភាពអញ្ជើញចូលរួមមកពីមន្ទីរ-អង្គភាពពាក់ព័ន្ធក្នុងខេត្តកំពត និងខេត្តកែប គណៈអ៊ីម៉ាំខេត្ត សភាពាណិជ្ជកម្មមណ្ឌលខេត្តកំពត-កែប សមាគមសហគ្រិនស្ត្រីកម្ពុជាសាខាខេត្តកំពត សមាគមសហគ្រិនវ័យក្មេងកម្ពុជាសាខាខេត្តកំពត ធុរជនដែលអញ្ជើញមកពីខេត្តកំពត និងខេត្តកែប ព្រមទាំងសិស្ស-និស្សិតជាច្រើនរូប។",
-  "ក្នុងឱកាសនោះ ឯកឧត្តមរដ្ឋលេខាធិការ បានគូសបញ្ជាក់ថា យុទ្ធនាការនេះគឺជាគំនិតផ្តួចផ្តើមរបស់ក្រសួងពាណិជ្ជកម្ម និងគណៈកម្មាធិការត្រួតពិនិត្យផលិតផលហាឡាលកម្ពុជា ក្នុងគោលបំណងសំខាន់ៗចំនួន ៣ រួមមាន៖",
-  "១. ផ្សព្វផ្សាយប្រកាសរបស់ក្រសួងពាណិជ្ជកម្ម លេខ ០៧០ ព.ណ ន.ហទ្យ. ប្រក. ចុះថ្ងៃទី២៩ ខែកក្កដា ឆ្នាំ២០២៦ ស្តីពីការផ្តល់វិញ្ញាបនបត្របញ្ជាក់បច្ចេកទេសស្តង់ដាផលិតផលហាឡាលកម្ពុជា ដែលបានកែសម្រួលលើប្រកាសចាស់ ដោយធ្វើឱ្យប្រសើរឡើងនូវនីតិវិធីគន្លឹះមួយចំនួន និងការអនុញ្ញាតឱ្យពង្រីកបញ្ជីផលិតផលជាដើម។",
-  "២. បង្កើនការបញ្ជ្រាបការយល់ដឹងអំពីកិច្ចការហាឡាល និងអត្ថប្រយោជន៍នៃការប្រើប្រាស់ស្លាកសញ្ញាហាឡាលកម្ពុជា។",
-  "៣. ផ្សព្វផ្សាយឱ្យបានដឹងអំពីវិធានការចំពោះភាពមិនអនុលោមក្នុងការប្រើប្រាស់ស្លាកសញ្ញាហាឡាលកម្ពុជា ឬការប្រើប្រាស់ស្លាកសញ្ញាហាឡាលដោយមិនមានវិញ្ញាបនបត្របញ្ជាក់ត្រឹមត្រូវ។",
-  "សូមបញ្ជាក់ជូនថា យុទ្ធនាការផ្សព្វផ្សាយ និងសម្របសម្រួលការចុះបញ្ជីវិញ្ញាបនបត្របញ្ជាក់បច្ចេកទេសស្តង់ដាផលិតផលហាឡាលកម្ពុជា នឹងប្រព្រឹត្តទៅចាប់ពីខែកក្កដា ដល់ខែធ្នូ ឆ្នាំ២០២៦ ដោយផ្តើមចេញពីភូមិសាស្ត្ររាជធានីភ្នំពេញ និងបន្តទៅតាមបណ្តាខេត្តគោលដៅមួយចំនួនទៀតរួមមាន៖ ខេត្តសៀមរាប ខេត្តបាត់ដំបង ខេត្តកំពត ខេត្តកែប និងខេត្តព្រះសីហនុ ដោយនឹងមានការរៀបចំបញ្ជរផ្តល់ប្រឹក្សាយោបល់ និងសម្របសម្រួលទទួលពាក្យស្នើសុំនៅទីតាំងប្រារព្ធពិធីផ្ទាល់។",
-];
-
-const battambangTitle =
-  "យុទ្ធនាការផ្សព្វផ្សាយ និងសម្របសម្រួលការចុះបញ្ជីវិញ្ញាបនបត្របញ្ជាក់បច្ចេកទេសស្តង់ដាផលិតផលហាឡាលកម្ពុជា នៅខេត្តបាត់ដំបង";
-
-const dateParts = {
-  dateLabel: "ថ្ងៃសុក្រ ទី២០ ខែវិច្ឆិកា ឆ្នាំ២០២៦",
-  month: "វិច្ឆិកា",
-  day: "២០",
-  year: "២០២៦",
-};
-
-export const news: NewsArticle[] = [
-  {
-    slug: "kampot-halal-campaign",
-    title:
-      "គណៈកម្មាធិការត្រួតពិនិត្យផលិតផលហាឡាលកម្ពុជាបន្តរៀបចំយុទ្ធនាការផ្សព្វផ្សាយ និងសម្របសម្រួលការចុះបញ្ជីវិញ្ញាបនបត្របញ្ជាក់បច្ចេកទេសស្តង់ដាផលិតផលហាឡាលកម្ពុជា នៅខេត្តកំពត",
-    shortTitle:
-      "យុទ្ធនាការផ្សព្វផ្សាយ និងសម្របសម្រួលការចុះបញ្ជីវិញ្ញាបនបត្របញ្ជាក់បច្ចេកទេសស្តង់ដាផលិតផលហាឡាលកម្ពុជា នៅខេត្តកំពត",
-    ...dateParts,
-    images: ["/images/news-1.jpg", "/images/news-2.jpg", "/images/news-4.jpg"],
-    body: kampotBody,
-  },
-  // Sample entries (same event photos) until real articles are supplied.
-  ...[1, 2, 3].map((n) => ({
-    slug: `battambang-halal-campaign-${n}`,
-    title: battambangTitle,
-    shortTitle: battambangTitle,
-    ...dateParts,
-    images: ["/images/news-3.jpg", "/images/news-2.jpg", "/images/news-4.jpg"],
-    body: [battambangTitle],
-  })),
-];
+/** Newest first. */
+export const news: NewsArticle[] = [...(articles as NewsArticle[])].sort((a, b) =>
+  b.date.localeCompare(a.date),
+);
 
 export const getArticle = (slug: string) => news.find((a) => a.slug === slug);
+
+const KM_DAYS = ["អាទិត្យ", "ចន្ទ", "អង្គារ", "ពុធ", "ព្រហស្បតិ៍", "សុក្រ", "សៅរ៍"];
+const KM_MONTHS = ["មករា", "កុម្ភៈ", "មីនា", "មេសា", "ឧសភា", "មិថុនា", "កក្កដា", "សីហា", "កញ្ញា", "តុលា", "វិច្ឆិកា", "ធ្នូ"];
+const EN_MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+/** The full date and the parts of the homepage date box, in both languages. */
+export function newsDate(iso: string) {
+  const [year, month, day] = iso.split("-").map(Number);
+  const weekday = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
+  const km = toKhmerDigits;
+  return {
+    km: {
+      long: `ថ្ងៃ${KM_DAYS[weekday]} ទី${km(day)} ខែ${KM_MONTHS[month - 1]} ឆ្នាំ${km(year)}`,
+      day: km(String(day).padStart(2, "0")),
+      month: KM_MONTHS[month - 1],
+      year: km(year),
+    },
+    en: {
+      long: `${day} ${EN_MONTHS[month - 1]} ${year}`,
+      day: String(day).padStart(2, "0"),
+      month: EN_MONTHS[month - 1].slice(0, 3),
+      year: String(year),
+    },
+  };
+}
+
+/** The first ~160 characters of the body, never cutting a Khmer letter cluster in half. */
+export function newsExcerpt(article: NewsArticle, length = 160): string {
+  const text = article.body.km.join(" ");
+  const clusters = Array.from(new Intl.Segmenter("km").segment(text), (s) => s.segment);
+  return clusters.length > length ? `${clusters.slice(0, length).join("").trim()}…` : text;
+}

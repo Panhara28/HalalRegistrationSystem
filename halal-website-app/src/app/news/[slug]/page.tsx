@@ -1,41 +1,63 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
-import { NewsGallery } from "@/components/site/news-gallery";
-import { PageCard, PageContainer } from "@/components/site/page-parts";
+import { ArrowLeft } from "lucide-react";
 import { L } from "@/components/site/lang-text";
-import { newsEn } from "@/lib/data/en";
-import { getArticle, news } from "@/lib/data/news";
+import { NewsGallery } from "@/components/site/news-gallery";
+import { NewsImage } from "@/components/site/news-image";
+import { NewsText } from "@/components/site/news-text";
+import { PageCard, PageContainer } from "@/components/site/page-parts";
+import { getArticle, news, newsExcerpt } from "@/lib/data/news";
 
 export function generateStaticParams() {
   return news.map((a) => ({ slug: a.slug }));
 }
 
 export async function generateMetadata({ params }: PageProps<"/news/[slug]">): Promise<Metadata> {
-  return { title: getArticle((await params).slug)?.shortTitle ?? "ព័ត៌មាន" };
+  const article = getArticle((await params).slug);
+  return article
+    ? { title: article.title.km, description: newsExcerpt(article) }
+    : { title: "ព័ត៌មាន" };
 }
 
 export default async function NewsArticlePage({ params }: PageProps<"/news/[slug]">) {
   const article = getArticle((await params).slug);
   if (!article) notFound();
-  const en = newsEn[article.slug];
 
   return (
     <PageContainer className="max-w-none px-6 md:px-12 lg:px-[168px] xl:px-[208px]">
-      <PageCard className="flex flex-col gap-6">
+      <Link href="/news" className="inline-flex w-fit items-center gap-2 text-lg font-semibold text-brand hover:underline">
+        <ArrowLeft className="size-5" aria-hidden />
+        <L km="ត្រឡប់ទៅព័ត៌មានទាំងអស់" en="Back to all news" />
+      </Link>
+
+      <PageCard className="flex min-w-0 flex-col gap-6">
         <header>
-          <h1 className="text-[34px] leading-snug font-semibold text-brand md:leading-[1.6]">
-            <L km={article.title} en={en.title} />
+          <h1 className="text-[24px] leading-[1.8] font-semibold text-brand [overflow-wrap:anywhere] md:text-[34px]">
+            <NewsText km={article.title.km} en={article.title.en} />
           </h1>
-          <time className="mt-2 block text-[17px] text-slate-500"><L km={article.dateLabel} en={en.dateLabel} /></time>
         </header>
 
-        <NewsGallery images={article.images} title={article.title}>
-          <div className="flex flex-col gap-1 text-justify text-[22px] leading-10 text-slate-700">
-            {article.body.map((para, i) => (
-              <p key={i}><L km={para} en={en.body[i] ?? para} /></p>
-            ))}
+        {article.image && article.images?.length ? (
+          <NewsGallery images={[article.image, ...article.images]} title={article.title.km} />
+        ) : (
+          <div className="mx-auto w-full max-w-4xl overflow-hidden rounded-md">
+            <NewsImage src={article.image} alt={article.title.km} priority sizes="(min-width:1024px) 896px, 100vw" />
           </div>
-        </NewsGallery>
+        )}
+
+        <div className="flex flex-col gap-4 text-justify text-[19px] leading-[2] text-slate-700 [overflow-wrap:anywhere] md:text-[22px]">
+          {article.body.km.map((para, i) => (
+            <p key={i}>
+              {i === 0 && (
+                <strong className="font-semibold">
+                  <NewsText km={`(${article.location.km})៖ `} />
+                </strong>
+              )}
+              <NewsText km={para} en={article.body.en[i]} />
+            </p>
+          ))}
+        </div>
       </PageCard>
     </PageContainer>
   );

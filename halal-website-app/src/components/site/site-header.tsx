@@ -14,7 +14,7 @@ export function SiteHeader() {
       <div className="relative overflow-hidden bg-white">
         {siteImages.headerWatermark && (
           <div
-            className="pointer-events-none absolute top-[10px] bottom-0 left-[42%] right-[12%] hidden bg-contain bg-bottom bg-no-repeat md:block"
+            className="pointer-events-none absolute inset-0 hidden bg-[length:auto_100%] bg-[position:63.3%_bottom] bg-no-repeat md:block"
             style={{ backgroundImage: `url(${siteImages.headerWatermark})` }}
             aria-hidden
           />

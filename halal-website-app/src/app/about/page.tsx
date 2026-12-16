@@ -10,6 +10,9 @@ export const metadata: Metadata = { title: "អំពីយើង" };
 
 type Milestone = (typeof c.timeline)[number];
 
+/** Middle of each timeline card, in date order: sixths of the width, corrected for the 24px grid gaps. */
+const dotLeft = ["calc(100% / 6 - 8px)", "calc(100% / 3 - 4px)", "50%", "calc(200% / 3 + 4px)", "calc(500% / 6 + 8px)"];
+
 function MilestoneCard({ m, className }: { m: Milestone; className?: string }) {
   const e = aboutPageEn.timeline[c.timeline.findIndex((x) => x.year === m.year)];
   return (
@@ -44,13 +47,13 @@ export default function AboutPage() {
           </div>
           <div className="relative my-6 h-4">
             <div className="absolute inset-x-0 top-1/2 h-0.5 -translate-y-1/2 bg-brand" />
-            <div className="absolute inset-0 grid grid-cols-5">
-              {c.timeline.map((m) => (
-                <span key={m.year} className="flex items-center justify-center">
-                  <span className="size-4 rounded-full border-2 border-white bg-brand ring-2 ring-brand/40" />
-                </span>
-              ))}
-            </div>
+            {c.timeline.map((m, i) => (
+              <span key={m.year} className="absolute inset-y-0 w-0" style={{ left: dotLeft[i] }}>
+                {/* Stem to the card above or below */}
+                <span className={cn("absolute -left-px h-8 w-0.5 bg-brand", m.position === "top" ? "bottom-1/2" : "top-1/2")} />
+                <span className="absolute top-0 -left-2 size-4 rounded-full border-2 border-white bg-brand ring-2 ring-brand/40" />
+              </span>
+            ))}
           </div>
           <div className="grid grid-cols-12 gap-6">
             {bottom.map((m) => (
@@ -78,12 +81,12 @@ export default function AboutPage() {
             <p className="mt-1 text-[20px]"><L km={c.structure.top.note} en={aboutPageEn.structure.top.note} /></p>
           </div>
           <div className="h-5 w-0.5 bg-brand" />
-          <div className="hidden h-0.5 w-[54%] bg-brand md:block" />
+          <div className="hidden h-0.5 w-[calc(50%+3rem+2px)] bg-brand md:block" />
           <div className="grid w-full gap-6 md:grid-cols-2 md:gap-24">
             {c.structure.children.map((child, ci) => (
               <div key={child.title} className="flex flex-col items-center">
                 <div className="hidden h-5 w-0.5 bg-brand md:block" />
-                <div className="w-full rounded-xl border-2 border-brand/70 bg-white px-6 py-4">
+                <div className="w-full flex-1 rounded-xl border-2 border-brand/70 bg-white px-6 py-4">
                   <p className="font-moul text-lg text-brand md:text-xl"><L km={child.title} en={aboutPageEn.structure.children[ci].title} /></p>
                   <ul className="mt-2 text-[20px] text-slate-700">
                     {child.items.map((it, ii) => (
@@ -108,7 +111,7 @@ export default function AboutPage() {
             <L km={lawsPage.standard.diagramTitle} en={lawsPageEn.standard.diagramTitle} />
           </p>
           <div className="h-6 w-0.5 bg-brand" />
-          <div className="h-0.5 w-1/2 bg-brand" />
+          <div className="h-0.5 w-[calc(50%+1rem+2px)] bg-brand" />
           <div className="grid w-full grid-cols-2 gap-8">
             {lawsPage.standard.pillars.map((p, pi) => (
               <div key={p.title} className="flex flex-col items-center">

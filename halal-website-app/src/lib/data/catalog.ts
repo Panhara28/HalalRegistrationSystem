@@ -97,17 +97,26 @@ export const products: Product[] = Array.from({ length: 30 }, (_, i) => {
   };
 });
 
-export const halalServices: HalalService[] = Array.from({ length: 10 }, (_, i) => ({
-  id: `s-${String(i + 1).padStart(2, "0")}`,
-  name: i === 0 ? "Indian Royal Halal Food Restaurant Phnom Penh Riverside" : "KFC Cambodia",
+const mapSearch = (query: string) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+const airport = { location: "អាកាសយានដ្ឋានអន្តរជាតិតេជោ", phone: "015 488 867", mapUrl: mapSearch("Techo International Airport") };
+
+/** Services page, in display order. KFC numbers are from kfc.com.kh/all-store;
+ *  an empty phone hides the phone line. */
+export const halalServices: HalalService[] = [
+  { name: "KTI-AS-Penang Corner", ...airport, photo: "penang-corner" },
+  { name: "KTI-LS-Street Attitud’ (A8)", ...airport, photo: "street-attitud" },
+  { name: "KFC | BKK", phone: "089 869 011", location: "ភ្នំពេញ", mapUrl: mapSearch("KFC BKK Phnom Penh"), photo: "kfc-bkk" },
+  { name: "KFC | Sivutha", phone: "089 869 005", location: "សៀមរាប", mapUrl: "https://maps.app.goo.gl/LxiRULWoTJDzK7e5A", photo: "" },
+  { name: "KFC | Furi Times Square Mall", phone: "089 869 016", location: "ព្រះសីហនុ", mapUrl: "https://maps.app.goo.gl/wVwLQJzCvxUjvWau6", photo: "" },
+  { name: "KFC | Poipet", phone: "089 896 121", location: "ប៉ោយប៉ែត", mapUrl: "https://maps.app.goo.gl/ETUhqiuAdduuQavP7", photo: "" },
+].map(({ name, location, phone, mapUrl, photo }, i) => ({
+  id: `s-0${i + 1}`,
+  name,
   serviceType: "ភោជនីយដ្ឋាន",
-  location: "ភ្នំពេញ",
-  phone: "012 222 22x",
-  mapUrl:
-    i === 0
-      ? "https://www.google.com/maps/search/?api=1&query=Indian+Royal+Halal+Food+Restaurant+Phnom+Penh+Riverside"
-      : "https://www.google.com/maps/search/?api=1&query=KFC+Phnom+Penh",
-  images: [null, null, null, null],
+  location,
+  phone,
+  mapUrl,
+  images: [photo ? `/images/services/${photo}.jpg` : null, null, null, null],
 }));
 
 export const getCompany = (slug: string) => companies.find((c) => c.slug === slug);

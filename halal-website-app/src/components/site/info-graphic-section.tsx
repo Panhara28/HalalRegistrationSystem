@@ -7,13 +7,15 @@ import Image from "next/image";
  */
 export function InfoGraphicSection() {
   return (
-    <section className="w-full px-1 py-8 sm:px-6 md:px-12 md:py-10 xl:px-20">
+    // No side padding: the graphic has its own white margins, which line it up with the panels.
+    <section className="w-full py-4 md:py-6">
       <Image
-        src="/images/benefits-process-notices.jpg"
+        src="/images/benefits-process-notices-v2.jpg"
         alt="អត្ថប្រយោជន៍នៃការប្រើប្រាស់ស្លាកសញ្ញាហាឡាលកម្ពុជា ដំណើរការនៃការដាក់ពាក្យស្នើសុំស្លាកសញ្ញាហាឡាលកម្ពុជា និងសេចក្តីជូនដំណឹង"
-        width={3781}
-        height={2449}
-        sizes="100vw"
+        width={4135}
+        height={2284}
+        // The original file: resizing and recompressing blurs the small text in the graphic.
+        unoptimized
         className="h-auto w-full"
       />
     </section>

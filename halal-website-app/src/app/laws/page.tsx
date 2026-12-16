@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
-import { BookCopy, Download, FileText } from "lucide-react";
+import Image from "next/image";
+import { BookCopy, FileText } from "lucide-react";
 import { PageContainer } from "@/components/site/page-parts";
 import { L } from "@/components/site/lang-text";
 import { lawsDownloadsEn } from "@/lib/data/en";
 import { lawsDownloads as c } from "@/lib/data/pages";
 
-export const metadata: Metadata = { title: "ច្បាប់ និងបទប្បញ្ញត្តិ" };
+export const metadata: Metadata = { title: "លិខិតបទដ្ឋានគតិយុត្ត" };
 
 type Item = { title: string; href: string };
 
@@ -15,13 +16,11 @@ function DownloadCard({
   enTitle,
   Icon,
   items,
-  enItems,
 }: {
   title: string;
   enTitle: string;
   Icon: typeof FileText;
   items: Item[];
-  enItems: string[];
 }) {
   return (
     <section className="flex flex-col">
@@ -36,14 +35,14 @@ function DownloadCard({
               key={i}
               className="flex flex-col gap-3 border-b border-slate-300 py-5 first:pt-0 last:border-b-0 sm:flex-row sm:items-center sm:justify-between sm:gap-6"
             >
-              <p className="text-[17px] leading-8 text-brand sm:text-[20px] sm:leading-9"><L km={it.title} en={enItems[i]} /></p>
+              <p className="text-[17px] leading-8 text-brand sm:text-[20px] sm:leading-9">{it.title}</p>
+              {/* Without a file yet, the button does nothing. */}
               <a
-                href={it.href}
-                download
-                className="inline-flex h-11 w-fit shrink-0 items-center gap-2 rounded-full bg-brand px-6 text-[17px] font-semibold text-white shadow hover:bg-brand-dark"
+                href={it.href || undefined}
+                download={it.href ? true : undefined}
+                className="w-fit shrink-0 rounded-full transition hover:brightness-110"
               >
-                <Download className="size-5" aria-hidden />
-                <L km={c.download} en={lawsDownloadsEn.download} />
+                <Image src="/images/download-button.jpg" alt={c.download} width={402} height={99} className="h-9 w-auto" />
               </a>
             </li>
           ))}
@@ -57,8 +56,8 @@ export default function LawsPage() {
   return (
     <PageContainer className="max-w-none px-6 md:px-12 lg:px-[168px] xl:px-[208px]">
       <div className="grid items-start gap-8 xl:grid-cols-2">
-        <DownloadCard title={c.documents.title} enTitle={lawsDownloadsEn.documents.title} Icon={FileText} items={c.documents.items} enItems={lawsDownloadsEn.documents.titles} />
-        <DownloadCard title={c.laws.title} enTitle={lawsDownloadsEn.laws.title} Icon={BookCopy} items={c.laws.items} enItems={lawsDownloadsEn.laws.titles} />
+        <DownloadCard title={c.documents.title} enTitle={lawsDownloadsEn.documents.title} Icon={FileText} items={c.documents.items} />
+        <DownloadCard title={c.laws.title} enTitle={lawsDownloadsEn.laws.title} Icon={BookCopy} items={c.laws.items} />
       </div>
     </PageContainer>
   );

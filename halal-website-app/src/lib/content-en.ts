@@ -20,7 +20,33 @@ const heroCaption = {
   after: " and Chairperson of the CHSC.",
 };
 
-export const heroSlides = Array.from({ length: 6 }, () => heroCaption);
+// Slides 2 to 5 share one sentence with their own province. The English site has
+// no approved wording yet, so it shows the Khmer.
+const provinceCaption = (province: string) => ({
+  ...heroCaption,
+  line1: `គណៈកម្មាធិការត្រួតពិនិត្យផលិតផលហាឡាលកម្ពុជា បន្តរៀបចំយុទ្ធនាការផ្សព្វផ្សាយ និងសម្របសម្រួលការចុះបញ្ជីវិញ្ញាបនបត្របញ្ជាក់បច្ចេកទេសស្តង់ដាផលិតផលហាឡាលកម្ពុជា នៅ${province}`,
+  line2: "",
+  line3: "",
+  highlight: "",
+  after: "",
+});
+
+export const heroSlides = [
+  heroCaption,
+  provinceCaption("ខេត្តសៀមរាប"),
+  provinceCaption("ខេត្តបាត់ដំបង"),
+  provinceCaption("ខេត្តកំពត-កែប"),
+  provinceCaption("ខេត្តព្រះសីហនុ"),
+  // The committee meeting.
+  {
+    ...heroCaption,
+    line1: "លោកជំទាវ ចម និម្មល រដ្ឋមន្ដ្រីក្រសួងពាណិជ្ជកម្ម និងជាប្រធានគណៈកម្មាធិការត្រួតពិនិត្យផលិតផលហាឡាលកម្ពុជា «គ.ត.ផ.ហ.ក.» អញ្ជើញដឹកនាំកិច្ចប្រជុំគណៈកម្មាធិការត្រួតពិនិត្យផលិតផលហាឡាលកម្ពុជា «គ.ត.ផ.ហ.ក.»",
+    line2: "",
+    line3: "",
+    highlight: "",
+    after: "",
+  },
+];
 
 export const whatIsHalal = {
   title: "What is Halal?",
@@ -39,15 +65,6 @@ export const videos = [
   { title: "Video on the benefits of using the Cambodia Halal logo" },
   { title: "Video on the application procedure flow" },
   { title: "Video on the opening of the Halal affairs promotion campaign" },
-];
-
-const newsTitle =
-  "Campaign to promote and facilitate registration for the Cambodia Halal Product Technical Standard Certificate in Battambang province";
-
-export const news = [
-  { title: newsTitle, month: "Dec", day: "05", year: "2026", href: "/news/kampot-halal-campaign" },
-  { title: newsTitle, month: "Dec", day: "05", year: "2026", href: "/news/battambang-halal-campaign-1" },
-  { title: newsTitle, month: "Dec", day: "05", year: "2026", href: "/news/battambang-halal-campaign-2" },
 ];
 
 export const products = [
@@ -135,7 +152,7 @@ export const org = {
 
 export const contact = {
   address:
-    "No. 19-61, Russian Federation Blvd, Phum Troapaeng Chhuk, Sangkat Teuk Thla, Khan Sen Sok, Phnom Penh, Kingdom of Cambodia",
+    "No. 19-61, Russian Federation Blvd, Phum Troung Mean, Sangkat Ou Baek Kam, Khan Sen Sok, Phnom Penh, Kingdom of Cambodia",
   phone: "(+855) 71 969 3363",
   phoneNote: "(Secretariat)",
   email: "contact@moc.gov.kh",
@@ -160,6 +177,7 @@ export const ui = {
   latestNews: "Latest news",
   halalProducts: "Cambodia Halal Products",
   events: "Events",
+  viewAll: "View all",
   seeMore: "See more",
-  videoGallery: "Video gallery",
+  videoGallery: "Videos",
 };
