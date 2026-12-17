@@ -13,8 +13,8 @@ export function NewsGallery({ images, title }: { images: string[]; title: string
 
   return (
     <div className="flex flex-col gap-1.5">
-      <div className="aspect-[16/9] w-full overflow-hidden bg-slate-100">
-        <ImageSlot src={images[current]} alt={`${title} ${current + 1}`} priority sizes="(min-width:1200px) 1140px, 100vw" />
+      <div className="aspect-[16/9] w-full overflow-hidden bg-slate-200">
+        <ImageSlot src={images[current]} alt={`${title} ${current + 1}`} fit="contain" priority sizes="(min-width:1200px) 1140px, 100vw" />
       </div>
       <div className="grid grid-cols-4 gap-1.5 md:grid-cols-7">
         {thumbs.map(({ src, index }) => (
@@ -23,9 +23,9 @@ export function NewsGallery({ images, title }: { images: string[]; title: string
             type="button"
             onClick={() => setCurrent(index)}
             aria-label={`${title} ${index + 1}`}
-            className="aspect-[4/3] cursor-pointer overflow-hidden transition hover:opacity-90 hover:ring-2 hover:ring-brand"
+            className="aspect-[4/3] cursor-pointer overflow-hidden bg-slate-200 transition hover:opacity-90 hover:ring-2 hover:ring-brand"
           >
-            <ImageSlot src={src} alt={`${title} ${index + 1}`} sizes="(min-width:768px) 170px, 25vw" />
+            <ImageSlot src={src} alt={`${title} ${index + 1}`} fit="contain" sizes="(min-width:768px) 170px, 25vw" />
           </button>
         ))}
       </div>

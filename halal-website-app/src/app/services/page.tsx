@@ -45,7 +45,10 @@ function ServiceCard({ service }: { service: HalalService }) {
 
       {/* One photo (the first of the service's images) */}
       {/* A real photo keeps its own wide shape, so none of the pictures in it are cut off. */}
-      <div className={`overflow-hidden rounded-md border border-slate-200 ${photo ? "aspect-[3834/1084] w-full self-center" : "h-[260px]"}`}>
+      <div
+        className={`overflow-hidden rounded-md border border-slate-200 ${photo ? "w-full self-center" : "h-[260px]"}`}
+        style={photo ? { aspectRatio: service.photoRatio } : undefined}
+      >
         {photo ? (
           <PhotoDialog src={photo} alt={service.name} sizes="(min-width:768px) 1200px, 200vw" />
         ) : (

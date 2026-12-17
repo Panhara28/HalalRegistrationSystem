@@ -39,7 +39,7 @@ export function ProductCarousel({ products }: { products: Product[] }) {
         </CarouselContent>
       </Carousel>
 
-      <div className="mt-6 flex items-center gap-4">
+      <div className={`mt-6 items-center gap-4 ${products.length > 5 ? "flex" : "flex lg:hidden"}`}>
         <button
           type="button"
           onClick={() => api?.scrollPrev()}

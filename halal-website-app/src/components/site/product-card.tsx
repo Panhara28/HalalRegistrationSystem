@@ -37,6 +37,7 @@ export function ProductCard({ product, className }: { product: Product; classNam
           src={product.images[0]}
           alt={product.nameKm}
           sizes="(min-width:1024px) 220px, 45vw"
+          fit="contain"
           imgClassName="transition group-hover:scale-105"
         />
       </Link>
