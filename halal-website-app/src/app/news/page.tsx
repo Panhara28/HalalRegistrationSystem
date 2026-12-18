@@ -12,14 +12,12 @@ import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "ព័ត៌មាន និងព្រឹត្តិការណ៍" };
 
-// The article ("id" in news.json) shown as the large card.
-const FEATURED_ID = 2;
 const card = "rounded-2xl border border-slate-200 bg-white shadow-[0_1px_6px_rgba(0,0,0,.06)]";
 
 export default function NewsPage() {
-  // The chosen article is the large card (the newest one if it is gone);
+  // The article marked "featured" in news.json is the large card (else the newest);
   // all the others scroll beside it, newest first.
-  const featured = news.find((a) => a.id === FEATURED_ID) ?? news[0];
+  const featured = news.find((a) => a.featured) ?? news[0];
   const side = news.filter((a) => a !== featured);
 
   return (

@@ -50,10 +50,10 @@ export const aboutPageEn = {
 
 export const lawsPageEn = {
   standard: {
-    title: "What is the Halal product technical standard?",
-    body: "The Cambodia Halal product technical standard is the set of technical norms and requirements, combined with the principles of Islamic law (Shariah), that are set and supervised by the Ministry of Commerce and the Cambodia Halal Product Supervisory Committee (CHSC) to ensure that a product or service can receive the Cambodia Halal Product Technical Standard Certificate and the right to use the Cambodia Halal logo.",
+    title: "What is the Cambodia Halal Product Technical Standard?",
+    body: "The Cambodia Halal Product Technical Standard is a set of standards and technical requirements that combines product quality and safety principles with the principles of Islamic law (Shariah Law). Obtaining the Cambodia Halal Product Technical Standard Certificate and permission to use the Cambodia Halal logo requires an on-site inspection and evaluation of the applicant's premises by the Halal Product Technical Team, and approval from the Cambodian Halal Steering Committee (CHSC).",
     diagramTitle: "Halal product technical standard",
-    pillars: ["Quality and safety", "Islamic principles"],
+    pillars: ["Quality and Safety Principles", "Islamic Law Principles"],
   },
 };
 

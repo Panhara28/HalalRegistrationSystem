@@ -7,28 +7,25 @@ import { L } from "@/components/site/lang-text";
 import { useLang } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 
-/** Puts a trailing quantity (e.g. "៤០ក្រាម") on its own line under the product name. */
-function NameWithQuantity({ product }: { product: Product }) {
-  const { lang } = useLang();
-  const name = lang === "en" ? product.nameEn : product.nameKm;
+/** Splits a trailing quantity (e.g. "៤០ក្រាម") off the product name, so it gets its own line. */
+function splitName(name: string) {
   const m = name.match(/^(.*\S)\s+([០-៩0-9]\S*)$/);
-  if (!m) return <>{name}</>;
-  return (
-    <>
-      {m[1]}
-      <br />
-      {m[2]}
-    </>
-  );
+  return m ? { title: m[1], quantity: m[2] } : { title: name, quantity: "" };
 }
 
-/** Product tile: image, name, code, and the "ព័ត៌មានលម្អិត" tab on the bottom edge. */
+/**
+ * Product tile: image, name, quantity, code, and the "ព័ត៌មានលម្អិត" tab on the bottom edge.
+ * Name, quantity and code each have a fixed height, so every card is the same size.
+ */
 export function ProductCard({ product, className }: { product: Product; className?: string }) {
   const href = `/products/${product.id}`;
+  const { lang } = useLang();
+  const name = lang === "en" ? product.nameEn : product.nameKm;
+  const { title, quantity } = splitName(name);
   return (
     <article
       className={cn(
-        "group relative flex flex-col rounded-xl border border-slate-200 bg-white p-3 pb-12 shadow-[0_1px_6px_rgba(0,0,0,.06)] transition hover:border-brand/50 hover:shadow-md",
+        "group flex h-full flex-col rounded-xl border border-slate-200 bg-white px-3 pt-3 shadow-[0_1px_6px_rgba(0,0,0,.06)] transition hover:border-brand/50 hover:shadow-md",
         className,
       )}
     >
@@ -41,15 +38,16 @@ export function ProductCard({ product, className }: { product: Product; classNam
           imgClassName="transition group-hover:scale-105"
         />
       </Link>
-      <h3 className="mt-2 text-lg leading-7 font-semibold text-brand">
-        <Link href={href}>
-          <NameWithQuantity product={product} />
+      <h3 className="mt-2 h-[5.25rem] text-lg leading-7 font-semibold text-brand" title={name}>
+        <Link href={href} className="line-clamp-3 [overflow-wrap:anywhere]">
+          {title}
         </Link>
       </h3>
-      <p className="text-base text-slate-600"><L km="កូដ៖" en="Code:" /> {product.code}</p>
+      <p className="h-7 truncate text-lg leading-7 font-semibold text-brand">{quantity}</p>
+      <p className="h-6 truncate text-base text-slate-600"><L km="កូដ៖" en="Code:" /> {product.code}</p>
       <Link
         href={href}
-        className="absolute bottom-0 left-1/2 -translate-x-1/2 rounded-t-md bg-brand px-6 py-1.5 text-base font-semibold whitespace-nowrap text-white hover:bg-brand-dark"
+        className="mt-auto mb-0 self-center rounded-t-md bg-brand px-4 py-1.5 text-base font-semibold whitespace-nowrap text-white hover:bg-brand-dark sm:px-6"
       >
         <L km="ព័ត៌មានលម្អិត" en="Details" />
       </Link>

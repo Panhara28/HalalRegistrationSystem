@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { PageContainer, PageTitle, TabHeading } from "@/components/site/page-parts";
+import { PageContainer, PageTitle } from "@/components/site/page-parts";
 import { Pagination } from "@/components/site/pagination";
 import { ProductGrid, ProductGridFallback } from "@/components/site/product-card";
 import { ProductCarousel } from "@/components/site/product-carousel";
@@ -8,7 +8,7 @@ import Link from "next/link";
 import { SearchBox, SearchBoxFromParams } from "@/components/site/search-box";
 import { L } from "@/components/site/lang-text";
 import { categoryLabelsEn, companiesEn } from "@/lib/data/en";
-import { categoryLabels, companies, popularProducts, products, type ProductCategory } from "@/lib/data/catalog";
+import { categoryLabels, companies, products, type ProductCategory } from "@/lib/data/catalog";
 import { matches, paginate, readParam, type SearchParams } from "@/lib/paginate";
 
 export const metadata: Metadata = { title: "ផលិតផលហាឡាល" };
@@ -30,15 +30,8 @@ async function ProductSections({ searchParams }: { searchParams: SearchParams })
 
   return (
     <>
-      {!q && !categoryLabel && page === 1 && (
-        <section className="flex flex-col gap-6">
-          <TabHeading><L km="ផលិតផលពេញនិយម" en="Popular products" /></TabHeading>
-          <ProductGrid products={popularProducts().slice(0, 5)} />
-        </section>
-      )}
-
       <section className="flex flex-col gap-8 pt-4">
-        <TabHeading>{categoryLabel ? <L km={categoryLabel} en={categoryLabelsEn[category as ProductCategory]} /> : <L km="ផលិតផលទាំងអស់" en="All products" />}</TabHeading>
+        <h2 className="border-b-2 border-slate-200 pb-2 text-2xl font-semibold text-brand">{categoryLabel ? <L km={categoryLabel} en={categoryLabelsEn[category as ProductCategory]} /> : <L km="ផលិតផលទាំងអស់" en="All products" />}</h2>
         {pageRows.length === 0 && <ProductGrid products={[]} />}
         {pageRows.map(({ company, items }) => (
           <div key={company.slug} className="flex flex-col gap-3">

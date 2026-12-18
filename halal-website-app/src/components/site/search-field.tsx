@@ -4,12 +4,12 @@ import { Search } from "lucide-react";
 import { usePick } from "@/components/site/lang-text";
 import { cn } from "@/lib/utils";
 
-/** Plain GET form: submits `?q=` to the current page, so it works without JavaScript. */
-export function SearchField({ defaultValue, className }: { defaultValue?: string; className?: string }) {
+/** Plain GET form: submits `?q=` to `action` (default: the current page), so it works without JavaScript. */
+export function SearchField({ defaultValue, className, action }: { defaultValue?: string; className?: string; action?: string }) {
   const pick = usePick();
   const label = pick("ស្វែងរក", "Search");
   return (
-    <form role="search" className={cn("relative w-full max-w-[300px]", className)}>
+    <form action={action} role="search" className={cn("relative w-full max-w-[300px]", className)}>
       <label htmlFor="site-search" className="sr-only">
         {label}
       </label>

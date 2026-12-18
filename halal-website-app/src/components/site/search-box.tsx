@@ -1,7 +1,7 @@
 import { SearchField } from "@/components/site/search-field";
 
-export function SearchBox({ defaultValue, className }: { defaultValue?: string; className?: string }) {
-  return <SearchField defaultValue={defaultValue} className={className} />;
+export function SearchBox({ defaultValue, className, action }: { defaultValue?: string; className?: string; action?: string }) {
+  return <SearchField defaultValue={defaultValue} className={className} action={action} />;
 }
 
 /** SearchBox pre-filled from `?q=`; render inside <Suspense> (it reads request data). */

@@ -40,7 +40,7 @@ Read `AGENTS.md` first: this Next.js version has breaking changes, so check
 
 ## Decisions to keep
 
-- **News:** `news.json` is the single source. The big card on `/news` is `FEATURED_ID` (article 2); the
+- **News:** `news.json` is the single source. The big card on `/news` is the article with `"featured": true` (else the newest); the
   other nine are a scrollable list, newest first. Article pages start the text with "(province)៖".
   Photos go in `public/images/news/<slug>/` and are listed in the article's `images` field
   (first photo = `image`).

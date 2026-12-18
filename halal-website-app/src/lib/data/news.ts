@@ -15,6 +15,8 @@ export type NewsArticle = {
   /** More photos for the article page, shown under the main one. */
   images?: string[];
   titleNeedsReview: boolean;
+  /** The large card on the news page. */
+  featured?: boolean;
 };
 
 /** Newest first. */

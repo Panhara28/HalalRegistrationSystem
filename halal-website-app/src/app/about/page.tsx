@@ -111,13 +111,13 @@ export default function AboutPage() {
             <L km={lawsPage.standard.diagramTitle} en={lawsPageEn.standard.diagramTitle} />
           </p>
           <div className="h-6 w-0.5 bg-brand" />
-          <div className="h-0.5 w-[calc(50%+1rem+2px)] bg-brand" />
-          <div className="grid w-full grid-cols-2 gap-8">
+          <div className="h-0.5 w-[calc(50%+0.375rem+2px)] bg-brand sm:w-[calc(50%+1rem+2px)]" />
+          <div className="grid w-full grid-cols-2 gap-3 sm:gap-8">
             {lawsPage.standard.pillars.map((p, pi) => (
-              <div key={p.title} className="flex flex-col items-center">
+              <div key={p.title} className="flex h-full flex-col items-center">
                 <div className="h-5 w-0.5 bg-brand" />
-                <div className="flex w-full flex-col items-center gap-3 rounded-xl border-2 border-brand/70 bg-white p-4">
-                  <span className="text-center font-moul text-lg text-brand md:text-xl"><L km={p.title} en={lawsPageEn.standard.pillars[pi]} /></span>
+                <div className="flex w-full flex-1 flex-col items-center justify-between gap-3 rounded-xl border-2 border-brand/70 bg-white px-1 py-4 sm:px-4">
+                  <span className="text-center font-moul text-[11.5px] leading-6 text-brand sm:text-lg sm:leading-9"><L km={p.title} en={lawsPageEn.standard.pillars[pi]} /></span>
                   <div className="aspect-square w-28 md:w-36">
                     <ImageSlot src={p.image} alt={p.title} fit="contain" sizes="144px" />
                   </div>

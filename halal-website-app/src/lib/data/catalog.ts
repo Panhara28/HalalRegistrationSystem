@@ -18,8 +18,6 @@ export type Company = {
   about: string;
   logo: string | null;
   banner: string | null;
-  /** Placeholder company with sample products; left out of "Popular products". */
-  sample?: boolean;
 };
 
 export type ProductCategory = "food" | "meat" | "spices";
@@ -126,7 +124,6 @@ export const companies: Company[] = [
     about: "",
     logo: "/images/company-logo.png",
     banner: "/images/company-banner.jpg",
-    sample: true,
   },
 ];
 
@@ -303,9 +300,3 @@ export const halalServices: HalalService[] = [
 export const getCompany = (slug: string) => companies.find((c) => c.slug === slug);
 export const getProduct = (id: string) => products.find((p) => p.id === id);
 export const companyProducts = (slug: string) => products.filter((p) => p.companySlug === slug);
-/** "Popular products": one random product from each company, in company order. Call it per request. */
-export const popularProducts = () =>
-  companies.filter((c) => !c.sample).flatMap((c) => {
-    const own = companyProducts(c.slug);
-    return own.length ? [own[Math.floor(Math.random() * own.length)]] : [];
-  });
