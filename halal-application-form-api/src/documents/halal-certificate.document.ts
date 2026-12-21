@@ -353,22 +353,19 @@ function certificatePage(c: HalalCertificate) {
     // The signatures and seals go in the gap above these; pinned to the same
     // place at the foot of the page however long the addresses above run.
     Row(
+      // The left half stays empty: register no. and both dates sit in the right column.
+      Column().flex(1),
       Column(
         Text(
           Span("លេខចុះបញ្ជី / Register No: ").font(SIEMREAP).size(7),
-          c.registerNo ? Span(c.registerNo).font(TIMES).size(8) : leader(105, 7),
+          c.registerNo ? Span(c.registerNo).font(TIMES).size(8) : leader(85, 7),
         )
           .color(BLACK)
           .lineHeight(1.5),
-        small(Span("មានសុពលភាពដល់ ៖ "), ...khmerDateSpans(c.expiringDate, 7)),
-        smallEn("Expiring Date: ", englishDateText(c.expiringDate), 160),
-      )
-        .flex(1)
-        .gap(3),
-      Column(
-        Text(" ").size(7).lineHeight(1.5),
         small(Span("ថ្ងៃចេញវិញ្ញាបនបត្រ ៖ "), ...khmerDateSpans(c.issuingDate, 7)),
         smallEn("Issuing Date: ", englishDateText(c.issuingDate), 160),
+        small(Span("មានសុពលភាពដល់ ៖ "), ...khmerDateSpans(c.expiringDate, 7)),
+        smallEn("Expiring Date: ", englishDateText(c.expiringDate), 160),
       )
         .flex(1)
         .gap(3),
