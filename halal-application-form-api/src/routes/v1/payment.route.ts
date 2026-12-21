@@ -27,6 +27,20 @@ const routes: Route[] = [
     handler: BankPaymentController.status,
   },
   {
+    path: "/payments/:id/receipt",
+    method: "get",
+    authentication: true,
+    applicant_only: true,
+    handler: BankPaymentController.receipt,
+  },
+  {
+    path: "/requests/:id/receipts",
+    method: "get",
+    authentication: true,
+    applicant_only: true,
+    handler: BankPaymentController.receipts,
+  },
+  {
     // Called by ACLEDA: the "Merchant Callback URL" given to them.
     path: "/payments/acleda/callback",
     method: "post",

@@ -6,7 +6,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useLocale } from "next-intl";
-import { CheckCircle2, Clock, Loader2, XCircle } from "lucide-react";
+import { CheckCircle2, Clock, FileText, Loader2, XCircle } from "lucide-react";
 import {
   BANK_ICONS,
   PAYMENT_METHODS,
@@ -139,18 +139,30 @@ export default function PaymentResult({ id }: { id: string }) {
           ))}
         </dl>
       )}
-      <Link
-        href={payment ? `/${locale}/applications/${payment.request}` : `/${locale}/applications`}
-        className="mt-6 inline-block rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-blue-700"
-      >
-        {payment
-          ? km
-            ? "ត្រឡប់ទៅសំណើ"
-            : "Back to the request"
-          : km
-            ? "ត្រឡប់ទៅបញ្ជីសំណើ"
-            : "Back to my requests"}
-      </Link>
+      <div className="mt-6 flex flex-wrap items-stretch justify-center gap-2">
+        {payment?.status === "PAID" && !payment.needs_review && (
+          <Link
+            href={`/${locale}/payments/${payment._id}/receipt`}
+            target="_blank"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-blue-600 px-5 py-2.5 text-sm font-medium text-blue-600 hover:bg-blue-50"
+          >
+            <FileText className="h-4 w-4" />
+            {km ? "បង្កាន់ដៃ" : "Receipt"}
+          </Link>
+        )}
+        <Link
+          href={payment ? `/${locale}/applications/${payment.request}` : `/${locale}/applications`}
+          className="inline-block rounded-lg bg-blue-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-blue-700"
+        >
+          {payment
+            ? km
+              ? "ត្រឡប់ទៅសំណើ"
+              : "Back to the request"
+            : km
+              ? "ត្រឡប់ទៅបញ្ជីសំណើ"
+              : "Back to my requests"}
+        </Link>
+      </div>
     </div>
   );
 }

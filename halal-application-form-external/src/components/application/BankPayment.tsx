@@ -55,6 +55,30 @@ export const fetchPaymentConfig = async (): Promise<PaymentConfig> =>
 export const fetchPaymentStatus = async (paymentId: string) =>
   (await apiFetch<PaymentStatus>(`/v1/payments/${paymentId}/status`)).data ?? null;
 
+// The Public Service Fee Note of a payment, and a request's list of them.
+export type Receipt = {
+  no: string;
+  entity_kh: string;
+  entity_en: string;
+  requested_by: string;
+  lines: { description: string; quantity: number; unit_fee: number }[];
+  single_id: string;
+  bank: BankCode;
+  amount: number;
+  paid_at: string;
+};
+export const fetchReceipt = async (paymentId: string) =>
+  (await apiFetch<Receipt>(`/v1/payments/${paymentId}/receipt`)).data ?? null;
+export type PaidFee = {
+  _id: string;
+  fee: "APPLICATION" | "RE_AUDIT" | "CERTIFICATE";
+  amount: number;
+  currency: string;
+  paid_at: string;
+};
+export const fetchPaidFees = async (requestId: string) =>
+  (await apiFetch<PaidFee[]>(`/v1/requests/${requestId}/receipts`)).data ?? [];
+
 function bankForm({ action, fields }: StartedPayment, attributes: Record<string, string> = {}) {
   document.getElementById("aba_merchant_request")?.remove();
   const form = document.createElement("form");

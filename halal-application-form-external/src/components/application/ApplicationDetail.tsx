@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import {
@@ -60,8 +61,10 @@ import { statusBadgeLabel } from "@/lib/request-status";
 import { showErrorToast, showSuccessToast } from "@/lib/toast";
 import WingPayment from "@/components/application/WingPayment";
 import BankPayment, {
+  fetchPaidFees,
   fetchPaymentConfig,
   type BankOption,
+  type PaidFee,
 } from "@/components/application/BankPayment";
 import OldDataDialog from "@/components/application/OldDataDialog";
 import AgreementDialog from "@/components/application/halal-cert/AgreementDialog";
@@ -140,6 +143,12 @@ function formatDateTime(iso: string): string {
 // KHR (the current certification fee's currency) reads as "60,000៛"; any
 // other currency (e.g. a pre-rename record still in USD) falls back to
 // "amount CODE".
+const PAID_FEE_LABELS: Record<PaidFee["fee"], { en: string; km: string }> = {
+  APPLICATION: { en: "Application fee", km: "កម្រៃសេវាពាក្យស្នើសុំ" },
+  RE_AUDIT: { en: "Re-audit fee", km: "កម្រៃសេវាសវនកម្មឡើងវិញ" },
+  CERTIFICATE: { en: "Certificate fee", km: "កម្រៃសេវាវិញ្ញាបនបត្រ" },
+};
+
 function formatPaymentAmount(amount?: number | null, currency?: string | null): string {
   if (amount == null) return "-";
   if (currency === "KHR") return `${amount.toLocaleString()}៛`;
@@ -405,6 +414,14 @@ export default function ApplicationDetail({
       .then(({ gateway, banks }) => setBanks(gateway === "BANK" ? banks : []))
       .catch((e: Error) => showErrorToast(e.message));
   }, [awaitingPayment]);
+
+  // The fees paid through a bank so far, each with its receipt.
+  const [paidFees, setPaidFees] = useState<PaidFee[]>([]);
+  useEffect(() => {
+    fetchPaidFees(id)
+      .then(setPaidFees)
+      .catch(() => setPaidFees([]));
+  }, [id, refreshToken]);
 
   // The pending renewal/amendment's requested data, opened from its history row.
   const [requestedOpen, setRequestedOpen] = useState(false);
@@ -1163,6 +1180,36 @@ export default function ApplicationDetail({
               </div>
             </dl>
           </div>
+          {paidFees.length > 0 && (
+            <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+              <h2 className="text-sm font-semibold text-slate-900">
+                {locale === "km" ? "បង្កាន់ដៃបង់ប្រាក់" : "Payment receipts"}
+              </h2>
+              <ul className="mt-3 space-y-2.5 text-sm">
+                {paidFees.map((paid) => (
+                  <li key={paid._id} className="flex items-center justify-between gap-2">
+                    <span>
+                      <span className="block text-slate-700">
+                        {PAID_FEE_LABELS[paid.fee][locale === "km" ? "km" : "en"]}
+                      </span>
+                      <span className="block text-xs text-slate-500">
+                        {formatPaymentAmount(paid.amount, paid.currency)} ·{" "}
+                        {formatDateTime(paid.paid_at)}
+                      </span>
+                    </span>
+                    <Link
+                      href={`/${locale}/payments/${paid._id}/receipt`}
+                      target="_blank"
+                      className="inline-flex flex-shrink-0 items-center gap-1 font-medium text-blue-600 hover:underline"
+                    >
+                      <FileText className="h-4 w-4" />
+                      {locale === "km" ? "បើក" : "Open"}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </div>
 
         <div className="min-w-0 rounded-xl border border-slate-200 bg-white shadow-sm">

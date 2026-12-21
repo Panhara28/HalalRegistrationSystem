@@ -15,6 +15,7 @@ import { APP_STATUS, ROLES } from "../../utils/constants";
 import { pageOf } from "../../utils/paging";
 import { bankOptions, isBank, paymentGateway, providers } from "../../utils/payments";
 import { BANK_TIMEOUT_MS } from "../../utils/payments/provider";
+import { issueReceipt } from "../../utils/payments/receipt";
 import { notifyUser } from "../notifications/user-notification.controller";
 import { dueFeeOf, settleDueFee } from "../requests/request.controller";
 
@@ -62,8 +63,12 @@ async function apply(payment: PaymentDocument) {
   const moved =
     (await settleDueFee(request, { payment: { id: _id, fee, amount, currency, bank } })) ??
     (await RequestModel.exists({ _id: request, settled_payments: _id }));
-  if (moved) await PaymentModel.updateOne({ _id }, { $set: { applied_at: new Date() } });
-  else await flagForReview(payment, "NOT_DUE");
+  if (!moved) return flagForReview(payment, "NOT_DUE");
+  await PaymentModel.updateOne({ _id }, { $set: { applied_at: new Date() } });
+  // The payment stands without it: opening the receipt tries again.
+  await issueReceipt(_id).catch((error: Error) =>
+    console.error(`[payments] ${payment.txid} receipt:`, error.message),
+  );
 }
 
 // Asks the bank about an attempt and records the answer. Throws when the bank
@@ -318,6 +323,46 @@ export const status = async (req: Request, res: Response) => {
       bank_reference: payment.bank_reference,
       paid_at: payment.paid_at,
       needs_review: !!payment.review_reason,
+    });
+  } catch (error) {
+    return CommonUtil.serverError(res, error);
+  }
+};
+
+// The receipts of a request, newest first.
+export const receipts = async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+    if (!mongoose.isValidObjectId(id)) return CommonUtil.fail(res, -1, "Invalid request id");
+    const payments = await PaymentModel.find({
+      request: id,
+      applicant: req.applicant!._id,
+      status: "PAID",
+      applied_at: { $ne: null },
+    })
+      .select("fee amount currency paid_at")
+      .sort({ paid_at: -1 })
+      .lean();
+    return CommonUtil.success(res, "Success", payments);
+  } catch (error) {
+    return CommonUtil.serverError(res, error);
+  }
+};
+
+export const receipt = async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+    if (!mongoose.isValidObjectId(id)) return CommonUtil.fail(res, -1, "Invalid payment id");
+    const payment = await PaymentModel.findOne({ _id: id, applicant: req.applicant!._id });
+    const issued = payment && (await issueReceipt(payment._id));
+    if (!issued) return CommonUtil.fail(res, 0, "There is no receipt for this payment.");
+    return CommonUtil.success(res, "Success", {
+      ...issued,
+      request: payment.request,
+      single_id: payment.single_id,
+      bank: payment.bank,
+      amount: payment.amount,
+      paid_at: payment.paid_at,
     });
   } catch (error) {
     return CommonUtil.serverError(res, error);

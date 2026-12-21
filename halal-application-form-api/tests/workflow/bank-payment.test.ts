@@ -11,6 +11,7 @@ import UserNotificationModel from "../../src/models/user-notification.model";
 import { APP_STATUS, PAYMENT_DEADLINE_MS, PAYMENT_STATUS, ROLES } from "../../src/utils/constants";
 import { abaHash } from "../../src/utils/payments/aba";
 import { acledaHash } from "../../src/utils/payments/acleda";
+import { receiptLines } from "../../src/utils/payments/receipt";
 import { useDatabase } from "../helpers/db";
 import {
   bearer,
@@ -432,6 +433,76 @@ describe("confirming a payment", () => {
     abaDetails = true;
     await letCheck();
     expect(await statusOf(payment_id)).toMatchObject({ status: "PAID" });
+  });
+
+  describe("receipt", () => {
+    const receiptOf = async (id: unknown, token = applicant.token) =>
+      (await request(app).get(`/v1/payments/${id}/receipt`).set(bearer(token))).body;
+    const pay = async (overrides: Record<string, unknown> = {}) => {
+      const record = await due({
+        name_kh: "ក្រុមហ៊ុន",
+        name_en: "Test Co",
+        company_size: "SMALL_BUSINESS",
+        reference: { ad_full_name: "Sok Dara" },
+        ...overrides,
+      });
+      const { payment_id } = (await start(record._id, "ABA")).body.data;
+      paid = { amount: Number(record.payment_amount) };
+      await statusOf(payment_id);
+      return { record, payment_id };
+    };
+    const linesOf = (body: { data: { lines: { quantity: number; unit_fee: number }[] } }) =>
+      body.data.lines.map(({ quantity, unit_fee }) => [quantity, unit_fee]);
+
+    it("is issued once, with what was paid for, and never changes", async () => {
+      const { record, payment_id } = await pay({ payment_amount: 1_060_000 });
+      const first = await receiptOf(payment_id);
+      expect(first.data).toMatchObject({
+        no: expect.stringMatching(/^HAL-RCP-\d{4}-0001$/),
+        single_id: record.single_id,
+        entity_kh: "ក្រុមហ៊ុន",
+        entity_en: "Test Co",
+        requested_by: "Sok Dara",
+        bank: "ABA",
+        amount: 1_060_000,
+      });
+      expect(linesOf(first)).toEqual([
+        [1, 60_000],
+        [1, 1_000_000],
+      ]);
+
+      await record.updateOne({ $set: { name_en: "Renamed", company_size: "LARGE_BUSINESS" } });
+      expect((await receiptOf(payment_id)).data).toEqual(first.data);
+      const list = await request(app)
+        .get(`/v1/requests/${record._id}/receipts`)
+        .set(bearer(applicant.token));
+      expect(list.body.data).toMatchObject([{ _id: payment_id, amount: 1_060_000 }]);
+
+      const second = await pay({ payment_amount: 1_060_000 });
+      expect((await receiptOf(second.payment_id)).data.no).toMatch(/-0002$/);
+    });
+
+    it("is only for the applicant, and only once paid", async () => {
+      const { payment_id } = await pay({ payment_amount: 1_060_000 });
+      const other = await createApplicant();
+      expect((await receiptOf(payment_id, other.token)).status).toBe(0);
+
+      const record = await due();
+      const open = (await start(record._id, "ACLEDA")).body.data;
+      expect((await receiptOf(open.payment_id)).status).toBe(0);
+    });
+
+    it.each([
+      ["APPLICATION", "RENEW_HALAL_CERT", "MEDIUM_BUSINESS", 1_560_000, [60_000, 1_500_000]],
+      ["RE_AUDIT", "NEW_HALAL_CERT", "LARGE_BUSINESS", 1_000_000, [1_000_000]],
+      ["CERTIFICATE", "NEW_HALAL_CERT", "SMALL_BUSINESS", 350_000, [100_000, 50_000]],
+      ["APPLICATION", "NEW_HALAL_CERT", "SMALL_BUSINESS", 999, [999]],
+      ["APPLICATION", "NEW_HALAL_CERT", null, 1_060_000, [1_060_000]],
+    ] as const)("lists the %s fee of a %s, %s: %i", (fee, request_type, size, amount, fees) => {
+      const lines = receiptLines({ fee, request_type, amount }, size);
+      expect(lines.map((line) => line.unit_fee)).toEqual(fees);
+      expect(lines.reduce((sum, l) => sum + l.quantity * l.unit_fee, 0)).toBe(amount);
+    });
   });
 
   it("flags the second payment when both banks were paid", async () => {

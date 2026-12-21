@@ -20,6 +20,20 @@ export const REVIEW_REASONS = [
   "NOT_DUE",
 ] as const;
 
+export interface ReceiptLine {
+  description: string;
+  quantity: number;
+  unit_fee: number;
+}
+// The Public Service Fee Note as it was issued (utils/payments/receipt.ts).
+export interface IReceipt {
+  no: string;
+  entity_kh: string;
+  entity_en: string;
+  requested_by: string;
+  lines: ReceiptLine[];
+}
+
 export interface IPayment {
   request: Types.ObjectId;
   applicant: Types.ObjectId;
@@ -49,6 +63,7 @@ export interface IPayment {
   paid_at?: Date | null;
   // When the paid fee moved the request on.
   applied_at?: Date | null;
+  receipt?: IReceipt | null;
   review_reason?: (typeof REVIEW_REASONS)[number] | null;
   raw_session?: unknown;
   raw_callback?: unknown;
@@ -82,6 +97,26 @@ const schema = new Schema<IPayment>(
     payer_bank: { type: String, default: null },
     paid_at: { type: Date, default: null },
     applied_at: { type: Date, default: null },
+    receipt: {
+      type: new Schema<IReceipt>(
+        {
+          no: { type: String, required: true },
+          entity_kh: { type: String, default: "" },
+          entity_en: { type: String, default: "" },
+          requested_by: { type: String, default: "" },
+          lines: [
+            {
+              _id: false,
+              description: { type: String, required: true },
+              quantity: { type: Number, required: true },
+              unit_fee: { type: Number, required: true },
+            },
+          ],
+        },
+        { _id: false },
+      ),
+      default: null,
+    },
     review_reason: { type: String, enum: [...REVIEW_REASONS, null], default: null },
     raw_session: { type: Schema.Types.Mixed, select: false },
     raw_callback: { type: Schema.Types.Mixed, select: false },
@@ -96,5 +131,9 @@ schema.index(
 );
 schema.index({ request: 1, createdAt: -1 });
 schema.index({ status: 1, check_until: 1 });
+schema.index(
+  { "receipt.no": 1 },
+  { unique: true, partialFilterExpression: { "receipt.no": { $type: "string" } } },
+);
 
 export default model<IPayment>("payments", schema, "payments");

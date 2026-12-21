@@ -53,10 +53,17 @@ PENDING -> PAID       the bank confirmed our number, amount and currency
   - `MISMATCH`: amount, currency or number differs from ours. Never counted as paid.
   - `NOT_DUE`: really paid, but no fee was due, e.g. paid with both banks. Refund it.
 
+## Receipts
+
+A payment that moved its request on gets a Public Service Fee Note, numbered
+`HAL-RCP-<year>-0001` and up (`utils/payments/receipt.ts`). What it says is saved on the
+payment and never changes. Payments held for review have none.
+
 ## Endpoints
 
 | Endpoint | Who |
 |---|---|
+| `GET /v1/payments/:id/receipt`, `GET /v1/requests/:id/receipts` | Applicant: their receipts |
 | `GET /v1/payments/config` | Applicant: which banks are available |
 | `POST /v1/requests/:id/payments` | Applicant: start or reopen a payment |
 | `GET /v1/payments/:id/status` | Applicant: result, checked with the bank |
