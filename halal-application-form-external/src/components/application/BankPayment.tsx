@@ -33,31 +33,21 @@ type StartedPayment = {
 const ABA_SCRIPT = "https://checkout.payway.com.kh/plugins/checkout2-0.js?hide-close=2";
 const ABA_LOAD_TIMEOUT_MS = 10_000;
 
-export const BANK_NAMES: Record<BankCode, { en: string; km: string }> = {
+// How each way to pay is named, in the list and on the result page. ABA asks for
+// "ABA KHQR" in both: the payer's own bank can be any KHQR bank, and we aren't told.
+export const PAYMENT_METHODS: Record<BankCode, { en: string; km: string }> = {
   ACLEDA: { en: "ACLEDA Bank", km: "ធនាគារ អេស៊ីលីដា" },
-  ABA: { en: "ABA Bank", km: "ធនាគារ ABA" },
+  ABA: { en: "ABA KHQR", km: "ABA KHQR" },
 };
-// How each option is named in the list. ABA asks for "ABA KHQR".
-const OPTION_LABELS: Record<
-  BankCode,
-  { en: string; km: string; hint: { en: string; km: string } }
-> = {
-  ACLEDA: {
-    ...BANK_NAMES.ACLEDA,
-    hint: { en: "Pay on ACLEDA's page", km: "ទូទាត់នៅលើទំព័ររបស់អេស៊ីលីដា" },
-  },
+const METHOD_HINTS: Record<BankCode, { en: string; km: string }> = {
+  ACLEDA: { en: "Pay on ACLEDA's page", km: "ទូទាត់នៅលើទំព័ររបស់អេស៊ីលីដា" },
   ABA: {
-    en: "ABA KHQR",
-    km: "ABA KHQR",
-    hint: {
-      en: "Scan to pay with any banking app",
-      km: "ស្កេនដើម្បីទូទាត់ជាមួយកម្មវិធីធនាគារណាមួយ",
-    },
+    en: "Scan to pay with any banking app",
+    km: "ស្កេនដើម្បីទូទាត់ជាមួយកម្មវិធីធនាគារណាមួយ",
   },
 };
-// ABA's own icon (checkout.payway.com.kh/images/khqr.svg), as its integration
-// guideline asks. ACLEDA's is a stand-in until we have its official logo.
-const BANK_ICONS: Partial<Record<BankCode, string>> = { ABA: "/images/aba-khqr.svg" };
+// ABA's own square logo, sent by its team for this. ACLEDA's is a stand-in until we have its official logo.
+export const BANK_ICONS: Partial<Record<BankCode, string>> = { ABA: "/images/aba-khqr.png" };
 
 export const fetchPaymentConfig = async (): Promise<PaymentConfig> =>
   (await apiFetch<PaymentConfig>("/v1/payments/config")).data ?? { gateway: "BANK", banks: [] };
@@ -175,26 +165,22 @@ export default function BankPayment({
           }`}
         >
           {BANK_ICONS[code] ? (
-            // eslint-disable-next-line @next/next/no-img-element -- a small static SVG
-            <img src={BANK_ICONS[code]} alt="" className="h-9 w-14 flex-shrink-0 object-contain" />
+            // eslint-disable-next-line @next/next/no-img-element -- a small static image
+            <img src={BANK_ICONS[code]} alt="" className="h-10 w-10 flex-shrink-0" />
           ) : (
             <span
               aria-hidden
-              className="flex h-8 w-14 flex-shrink-0 items-center justify-center rounded bg-[#143C6D] text-[11px] font-bold text-[#F5C044]"
+              className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg bg-[#143C6D] text-[8px] font-bold text-[#F5C044]"
             >
               {code}
             </span>
           )}
           <span className="min-w-0 flex-1">
             <span className="block text-sm font-semibold text-slate-900">
-              {OPTION_LABELS[code][lang]}
+              {PAYMENT_METHODS[code][lang]}
             </span>
             <span className="block text-xs text-slate-500">
-              {ready
-                ? OPTION_LABELS[code].hint[lang]
-                : km
-                  ? "មិនទាន់ដំណើរការ"
-                  : "Not available yet"}
+              {ready ? METHOD_HINTS[code][lang] : km ? "មិនទាន់ដំណើរការ" : "Not available yet"}
             </span>
           </span>
           {ready &&

@@ -60,7 +60,7 @@ const PURCHASE_HASH_ORDER = [
 // UTC, YYYYMMDDHHmmss.
 const requestTime = () => new Date().toISOString().replace(/\D/g, "").slice(0, 14);
 
-// check-transaction and close-transaction take the same body.
+// Checking, closing and the details of a transaction all take the same body.
 async function askAba(path: string, payment: PaymentDocument) {
   const { baseUrl, merchantId } = config();
   const time = requestTime();
@@ -108,6 +108,8 @@ export const aba: BankProvider = {
       continue_success_url: resultPageUrl(payment),
       currency: payment.currency,
       lifetime: String(this.lifetimeMinutes()),
+      // Straight to our result page once paid, without ABA's own success screen.
+      skip_success_page: "1",
     };
     return {
       action: `${baseUrl}${API}/purchase`,
@@ -131,17 +133,31 @@ export const aba: BankProvider = {
       return { state: "FAILED", raw };
     }
     if (data.payment_status !== "APPROVED") return { state: "PENDING", raw };
+    // payment_currency is the payer's account: a Riel fee can be paid from a Dollar
+    // one. Only the details say which currency we charged. They are limited to 10
+    // requests a minute, so they are asked for only then.
+    let answer = raw;
+    let paid = data;
+    if (data.payment_currency !== payment.currency) {
+      answer = await askAba("/transaction-detail", payment);
+      const details = (answer as AbaStatus).data;
+      // Not there yet: checked again later.
+      if (details?.payment_status !== "APPROVED" || !details.original_currency) {
+        throw new Error("no details of the approved transaction");
+      }
+      paid = details;
+    }
     return {
       state: "PAID",
       // Asked for by this number; the answer doesn't always repeat it.
       txid: payment.txid,
-      amount: Number(data.original_amount ?? data.total_amount),
-      currency: String(data.original_currency ?? data.payment_currency ?? ""),
-      reference: String(data.apv ?? ""),
-      method: data.payment_type,
-      payerAccount: data.payer_account,
-      payerBank: data.bank_name,
-      raw,
+      amount: Number(paid.original_amount),
+      currency: paid.original_currency ?? payment.currency,
+      reference: String(paid.apv ?? ""),
+      method: paid.payment_type,
+      payerAccount: paid.payer_account,
+      payerBank: paid.bank_name,
+      raw: answer,
     };
   },
 

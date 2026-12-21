@@ -125,5 +125,6 @@ ABA:
 
 1. KHR was enabled on the sandbox profile on 2026-12-21. The production profile needs it
    too; without it a purchase fails with code 12, "Payment currency is not allowed."
-2. A pending payment's answer from check-transaction is confirmed in the sandbox; a paid
-   one's `payment_currency` and `apv` aren't yet.
+2. `payment_amount` and `payment_currency` are what left the payer's account, e.g. 37.50
+   USD for a 150,000 KHR fee. When that currency isn't the fee's, `transaction-detail`
+   gives `original_amount` and `original_currency`, which are compared with the fee.

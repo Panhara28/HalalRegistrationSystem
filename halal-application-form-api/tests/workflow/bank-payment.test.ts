@@ -33,6 +33,9 @@ let applicant: Awaited<ReturnType<typeof createApplicant>>;
 let sent: { url: string; body: Sent }[];
 let sessions: number;
 // What the bank says about the payment: null is "not paid".
+// The currency of the account an ABA payer paid from, when it isn't the fee's.
+let payerCurrency: string | null;
+let abaDetails: boolean;
 let paid: Reported | null;
 let down: boolean;
 
@@ -43,6 +46,8 @@ beforeEach(async () => {
   sessions = 0;
   paid = null;
   down = false;
+  payerCurrency = null;
+  abaDetails = true;
   vi.spyOn(console, "error").mockImplementation(() => {});
   vi.stubEnv("ACLEDA_MERCHANT_ID", "merchant=");
   vi.stubEnv("ACLEDA_LOGIN_ID", "login");
@@ -93,8 +98,24 @@ beforeEach(async () => {
         data: {
           payment_status: "APPROVED",
           original_amount: paid.amount ?? FEE,
-          payment_currency: paid.currency ?? "KHR",
+          payment_currency: payerCurrency ?? paid.currency ?? "KHR",
           apv: "123456",
+        },
+      });
+    }
+    if (url.endsWith("/transaction-detail")) {
+      if (!abaDetails) return Response.json({ status: { code: "00" } });
+      return Response.json({
+        status: { code: "00" },
+        data: {
+          payment_status: "APPROVED",
+          original_amount: paid?.amount ?? FEE,
+          original_currency: paid?.currency ?? "KHR",
+          payment_amount: 37.5,
+          payment_currency: payerCurrency ?? paid?.currency ?? "KHR",
+          apv: "123456",
+          payer_account: "*002",
+          bank_name: "ABA Bank",
         },
       });
     }
@@ -186,6 +207,7 @@ describe("starting a payment", () => {
     // Without payment_gate=0 PayWay answers with JSON, not its checkout page.
     expect(fields).toMatchObject({
       payment_gate: "0",
+      skip_success_page: "1",
       view_type: "popup",
       payment_option: "abapay_khqr",
       cancel_url: `https://halal.example/km/applications/${record._id}`,
@@ -207,6 +229,7 @@ describe("starting a payment", () => {
         fields.continue_success_url,
         "KHR",
         "15",
+        "1",
       ]),
     );
   });
@@ -369,6 +392,47 @@ describe("confirming a payment", () => {
       expect(alert?.type).toBe("PAYMENT_REVIEW");
     },
   );
+
+  it("accepts a Riel fee paid through ABA from a Dollar account", async () => {
+    const record = await due();
+    const { payment_id } = (await start(record._id, "ABA")).body.data;
+    paid = {};
+    payerCurrency = "USD";
+
+    expect(await statusOf(payment_id)).toMatchObject({ status: "PAID", needs_review: false });
+    expect(await PaymentModel.findById(payment_id)).toMatchObject({
+      amount: FEE,
+      currency: "KHR",
+      payer_account: "*002",
+    });
+    expect((await reload(record._id)).payment_status).toBe(PAYMENT_STATUS.PAID);
+  });
+
+  it.each([{ amount: 100 }, { currency: "USD" }])(
+    "flags an ABA payment from a Dollar account that differs from the fee: %o",
+    async (difference) => {
+      const record = await due();
+      const { payment_id } = (await start(record._id, "ABA")).body.data;
+      paid = difference;
+      payerCurrency = "USD";
+
+      expect(await statusOf(payment_id)).toMatchObject({ status: "FAILED", needs_review: true });
+      expect((await reload(record._id)).status).toBe(APP_STATUS.AWAITING_PAYMENT);
+    },
+  );
+
+  it("waits while ABA has no details of a payment in another currency", async () => {
+    const record = await due();
+    const { payment_id } = (await start(record._id, "ABA")).body.data;
+    paid = {};
+    payerCurrency = "USD";
+    abaDetails = false;
+    expect(await statusOf(payment_id)).toMatchObject({ status: "PENDING", needs_review: false });
+
+    abaDetails = true;
+    await letCheck();
+    expect(await statusOf(payment_id)).toMatchObject({ status: "PAID" });
+  });
 
   it("flags the second payment when both banks were paid", async () => {
     const record = await due();

@@ -8,7 +8,8 @@ import Link from "next/link";
 import { useLocale } from "next-intl";
 import { CheckCircle2, Clock, Loader2, XCircle } from "lucide-react";
 import {
-  BANK_NAMES,
+  BANK_ICONS,
+  PAYMENT_METHODS,
   fetchPaymentStatus,
   type PaymentStatus,
 } from "@/components/application/BankPayment";
@@ -112,8 +113,14 @@ export default function PaymentResult({ id }: { id: string }) {
           {[
             [km ? "លេខសំណើ" : "Request", payment.single_id],
             [
-              km ? "ធនាគារ" : "Bank",
-              km ? BANK_NAMES[payment.bank].km : BANK_NAMES[payment.bank].en,
+              km ? "វិធីទូទាត់" : "Payment method",
+              <span key="method" className="flex items-center gap-2">
+                {BANK_ICONS[payment.bank] && (
+                  // eslint-disable-next-line @next/next/no-img-element -- a small static image
+                  <img src={BANK_ICONS[payment.bank]} alt="" className="h-7 w-7" />
+                )}
+                {km ? PAYMENT_METHODS[payment.bank].km : PAYMENT_METHODS[payment.bank].en}
+              </span>,
             ],
             [
               km ? "ចំនួនទឹកប្រាក់" : "Amount",
@@ -125,7 +132,7 @@ export default function PaymentResult({ id }: { id: string }) {
               ? [[km ? "លេខយោងធនាគារ" : "Bank reference", payment.bank_reference]]
               : []),
           ].map(([label, value]) => (
-            <div key={label} className="flex justify-between gap-3">
+            <div key={String(label)} className="flex items-center justify-between gap-3">
               <dt className="text-slate-500">{label}</dt>
               <dd className="font-medium text-slate-900">{value}</dd>
             </div>
