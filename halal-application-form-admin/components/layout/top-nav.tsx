@@ -82,12 +82,15 @@ export default function TopNav() {
   const isAdminUser = user?.role === "admin";
   const userDeptIsIntake = (user?.department as any)?.is_intake === true;
   // Admin & the intake department watch the un-routed REQUEST queue; every
-  // reviewer watches their department's in-progress REVIEWING records.
+  // reviewer watches their department's in-progress REVIEWING records. A Halal
+  // Expert watches the ones at their stage: the API shows them no others.
   const notifyQuery = isAdminUser
     ? "/admin/requests?status=REQUEST&limit=8"
     : userDeptIsIntake
       ? "/admin/requests?status=REQUEST,REVIEWING&limit=8"
-      : "/admin/requests?status=REVIEWING&limit=8";
+      : user?.role === "halal_expert"
+        ? "/admin/requests?status=EXPERT_REVIEW&limit=8"
+        : "/admin/requests?status=REVIEWING&limit=8";
   const [pendingRequests, setPendingRequests] = useState<PendingRow[]>([]);
   const [pendingTotal, setPendingTotal] = useState(0);
   useEffect(() => {

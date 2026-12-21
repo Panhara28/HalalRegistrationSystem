@@ -18,7 +18,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, getStoredUser } from "@/lib/api";
 import { useLocale } from "@/components/locale-provider";
 import {
   RecordsByStatus,
@@ -314,9 +314,11 @@ export default function Dashboard() {
         // Scoped to "Request" status only — this widget is meant to surface
         // what still needs action, so it naturally drops an item once it's
         // moved on (Reviewing/Approved/Rejected/Returned). The full history
-        // for every status stays on /requests and /applications.
+        // for every status stays on /requests and /applications. A Halal
+        // Expert's work starts at Expert Review instead.
+        const status = getStoredUser()?.role === "halal_expert" ? "EXPERT_REVIEW" : "REQUEST";
         const recent = await apiFetch<any>(
-          `/admin/requests?status=REQUEST&order=newest&page=1&limit=${RECENT_REQUESTS}`,
+          `/admin/requests?status=${status}&order=newest&page=1&limit=${RECENT_REQUESTS}`,
         );
         if (!isMounted) return;
         const list = Array.isArray(recent.data?.requests) ? recent.data.requests : [];
