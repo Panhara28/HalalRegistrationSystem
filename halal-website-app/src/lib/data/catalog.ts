@@ -113,17 +113,17 @@ export const companies: Company[] = [
     logo: "/images/company-logo.png",
     banner: "/images/company-banner.jpg",
   },
-  // Placeholder row: the 30 sample products, until the client sends the real company and photos.
+  // Address, phone and certificate are placeholders until the client sends them.
   {
-    slug: "sample-company",
-    name: "ក្រុមហ៊ុន គំរូ",
+    slug: "kofi",
+    name: "ក្រុមហ៊ុន ខូហ្វី ខូ អិលធីឌី",
     address: "",
     fullAddress: "",
     phone: "000 000 000",
     certificateNo: "000000000000000000000000000000000000000",
     about: "",
-    logo: "/images/company-logo.png",
-    banner: "/images/company-banner.jpg",
+    logo: null,
+    banner: null,
   },
 ];
 
@@ -246,33 +246,31 @@ const selaProducts: Product[] = selaNames.map((t, i) => ({
   images: [`${sp}/${t.file}.webp`],
 }));
 
-const black = "/images/product-black-grinder.jpg";
-const white = "/images/product-white-grinder.jpg";
-const promo = "/images/product-promo.jpg";
+const kf = "/images/products/kofi";
 
-// Sample products (the design's promo image on every card; the grinder photos are the detail-page thumbnails).
-const sampleTemplates: Pick<Product, "nameKm" | "nameEn" | "category" | "images">[] = [
-  { nameKm: "ម្រេចកំពតម៉ដ្ឋ ៤០ក្រាម", nameEn: "Kampot Black Peppercorn with Grinder 40g", category: "spices", images: [promo, black, white] },
-  { nameKm: "ម្រេចសកំពត ៤០ក្រាម", nameEn: "Kampot White Peppercorn with Grinder 40g", category: "spices", images: [promo, black, white] },
-  { nameKm: "ម្រេចក្រហមកំពត ៥០ក្រាម", nameEn: "Kampot Red Pepper 50g", category: "spices", images: [promo, black, white] },
-  { nameKm: "ម្រេចខ្មៅកំពត ១០០ក្រាម", nameEn: "Kampot Black Pepper 100g", category: "spices", images: [promo, black, white] },
-  { nameKm: "ម្រេចម៉ដ្ឋ ១០០ក្រាម", nameEn: "Ground Black Pepper 100g", category: "spices", images: [promo, black, white] },
-  { nameKm: "ម្រេចជ្រក់ ២០០ក្រាម", nameEn: "Pickled Green Pepper 200g", category: "food", images: [promo, black, white] },
+// Packshots from the client. Khmer names are copied from the pack where clear (fructose syrup,
+// coffee, Bou Sra); the others use the English pack name until the client gives the Khmer wording.
+const kofiNames = [
+  { km: "KOFI High Premium Matcha Green Tea 100g", en: "KOFI High Premium Matcha Green Tea 100g", file: "matcha-green-tea-100g" },
+  { km: "KOFI Shake 'n Ice Iced Coffee Sweetened Milk (Reduced Sugar)", en: "KOFI Shake 'n Ice Iced Coffee Sweetened Milk (Reduced Sugar)", file: "shake-n-ice-iced-coffee" },
+  { km: "ទឹកស្ករ ១.៥លីត្រ", en: "KOFI Fructose Syrup 1.5L", file: "fructose-syrup-1500ml" },
+  { km: "កាហ្វេឆ្ងាញ់ កាហ្វេទឹកដោះគោ ៥០កញ្ចប់", en: "KOFI Milk Coffee 3in1 (50 x 20g)", file: "coffee-3in1-50x20g" },
+  { km: "ប៊ូស្រា គ្រាប់កាហ្វេ ២៥០ក្រាម", en: "KOFI Bou Sra Coffee Bean 250g", file: "bousra-coffee-bean-250g" },
 ];
 
-const sampleProducts: Product[] = Array.from({ length: 30 }, (_, i) => {
-  const n = String(i + 1).padStart(2, "0");
-  return {
-    id: `sm-${n}`,
-    ...sampleTemplates[i % sampleTemplates.length],
-    code: `SM-00${n}`,
-    certificateNo: "000 000 000",
-    certificateValidity: "000 000 000",
-    companySlug: "sample-company",
-  };
-});
+const kofiProducts: Product[] = kofiNames.map((t, i) => ({
+  id: `kf-0${i + 1}`,
+  nameKm: t.km,
+  nameEn: t.en,
+  code: `KF-00${i + 1}`,
+  certificateNo: "000 000 000",
+  category: "food",
+  certificateValidity: "000 000 000",
+  companySlug: "kofi",
+  images: [`${kf}/${t.file}.webp`],
+}));
 
-export const products: Product[] = [...oneMoreProducts, ...misotaProducts, ...confirelProducts, ...lyLyProducts, ...selaProducts, ...sampleProducts];
+export const products: Product[] = [...oneMoreProducts, ...misotaProducts, ...confirelProducts, ...lyLyProducts, ...selaProducts, ...kofiProducts];
 
 const mapSearch = (query: string) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
 const airport = { location: "អាកាសយានដ្ឋានអន្តរជាតិតេជោ", phone: "015 488 867", mapUrl: mapSearch("Techo International Airport") };
