@@ -53,7 +53,10 @@ app.use(
   authIpLimiter,
 );
 app.use("/v1/auth/login", applicantLoginLimiter);
-app.use(["/v1/auth/admin-login", "/v1/auth/verify-otp", "/v1/forgot-password"], authAccountLimiter);
+app.use(
+  ["/v1/auth/admin-login", "/v1/auth/verify-otp", "/v1/auth/resend-otp", "/v1/forgot-password"],
+  authAccountLimiter,
+);
 app.use(["/v1/payments/acleda/callback", "/v1/payments/aba/callback"], paymentCallbackLimiter);
 
 applyRoutes("/v1", v1Routes, app);

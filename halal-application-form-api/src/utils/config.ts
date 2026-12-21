@@ -6,8 +6,8 @@ const MIN_SECRET_LENGTH = 32;
 
 export const isProduction = process.env.NODE_ENV === "production";
 
-// Registration OTPs and password-reset tokens are echoed back in the HTTP
-// response while no mailer exists (see register.controller.ts). That is an
+// Password-reset tokens, and registration OTPs while SMS isn't set up, are echoed
+// back in the HTTP response (forgot-password and register controllers). That is an
 // account-takeover hole on any reachable server, so it is opt-in only.
 export const authDebugCodesEnabled = process.env.AUTH_DEBUG_CODES === "true";
 

@@ -15,3 +15,5 @@ process.env.WING_CLIENT_SECRET = "";
 // Same for the banks: a test that pays through one sets its own.
 process.env.ACLEDA_SECRET_KEY = "";
 process.env.ABA_API_KEY = "";
+// And the SMS service: tests that register set a key and replace fetch.
+process.env.NOMSA_API_KEY = "";

@@ -6,7 +6,7 @@ import CommonUtil from "../../utils/common";
 import { authDebugCodesEnabled } from "../../utils/config";
 import { passwordProblem } from "../../utils/password";
 
-// Same situation as register.controller.ts's OTP: no mailer wired up yet,
+// No mailer wired up yet,
 // so the reset token is handed back directly in the response
 // (`reset_token_debug`) instead of emailed, and the frontend surfaces it
 // like the OTP screen does. Returned only when AUTH_DEBUG_CODES=true

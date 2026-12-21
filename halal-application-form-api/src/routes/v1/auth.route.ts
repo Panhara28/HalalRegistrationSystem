@@ -24,6 +24,11 @@ const routes: Route[] = [
     handler: RegisterController.verifyOtp,
   },
   {
+    path: "/auth/resend-otp",
+    method: "post",
+    handler: RegisterController.resendOtp,
+  },
+  {
     path: "/auth/login",
     method: "post",
     validators: applicantLoginValidateRules,

@@ -14,6 +14,10 @@ import { showSuccessToast } from "@/lib/toast";
 
 const PASSWORD_PATTERN = /^(?=.*[A-Z])(?=.*[a-z])(?=.*[0-9])(?=.*[!@#$%^&*])(?=.{8,})/;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// A Cambodian mobile number, or another country's with its + code. The API has
+// the last word (normalizePhone).
+const isPhone = (value: string) =>
+  /^((\+?855|0)0?[16789]\d{7,8}|\+(?!855)[1-9]\d{7,14})$/.test(value.replace(/[\s().-]/g, ""));
 
 // ─── Character filter helpers (ported from Angular component) ─────────────────
 
@@ -126,7 +130,8 @@ function fakeRegisterValues(): FormData {
     first_name_kh: "ដារា",
     last_name_en: "Sok",
     first_name_en: "Dara",
-    phone_number: `012${suffix}${suffix % 1000}`.slice(0, 9),
+    // Yours to fill in: the code is texted to it, and a made-up one may be somebody's.
+    phone_number: "",
     gender: Math.random() < 0.5 ? "M" : "F",
     username: `dara.sok${suffix}`,
     email: `dara.sok${suffix}@example.com`,
@@ -179,6 +184,7 @@ export function RegisterForm() {
     if (!data.last_name_en.trim()) errors.last_name_en = `${t("lastNameEn")} ${t("required")}`;
     if (!data.first_name_en.trim()) errors.first_name_en = `${t("firstNameEn")} ${t("required")}`;
     if (!data.phone_number.trim()) errors.phone_number = `${t("phone")} ${t("required")}`;
+    else if (!isPhone(data.phone_number)) errors.phone_number = t("phoneInvalid");
     if (!data.gender) errors.gender = `${t("gender")} ${t("required")}`;
     if (!data.username.trim()) errors.username = `${t("username")} ${t("required")}`;
     if (!data.email.trim()) errors.email = `${t("email")} ${t("required")}`;
@@ -209,10 +215,8 @@ export function RegisterForm() {
       // Real API's applicant.model.ts fields: email, password, first/last
       // name kh/en, personal_code, mobile_phone (form's phone_number maps
       // to mobile_phone — gender/username/c_password aren't stored there).
-      // No mailer exists yet — the API stores a 6-digit OTP and echoes it
-      // back as `otp_debug` in place of actually emailing it (see
-      // register.controller.ts). The account can't sign in until that
-      // code is confirmed on the OTP screen.
+      // The API texts a 6-digit code to that phone; the account can't sign in
+      // until it is confirmed on the OTP screen.
       const result = (await apiFetch("/v1/auth/register", {
         method: "POST",
         auth: false,
@@ -226,17 +230,15 @@ export function RegisterForm() {
           last_name_en: form.last_name_en,
           mobile_phone: form.phone_number,
         }),
-      })) as { email?: string; otp_debug?: string };
+      })) as { email?: string; phone_hint?: string; otp_debug?: string };
       showSuccessToast(t("successToast"));
-      // No mailer yet: stash the echoed dev code in sessionStorage so the
-      // OTP screen can display it for testing — never in the URL (it would
-      // leak via history/referrer/logs) and never pre-filled.
-      if (result.otp_debug) {
-        try {
-          sessionStorage.setItem("otp_debug_code", result.otp_debug);
-        } catch {
-          /* private mode — the OTP screen just won't show the hint */
-        }
+      // For the OTP screen: the end of the phone number and, while SMS isn't set
+      // up, the code itself. Not in the URL, which history and logs keep.
+      try {
+        sessionStorage.setItem("otp_phone_hint", result.phone_hint ?? "");
+        if (result.otp_debug) sessionStorage.setItem("otp_debug_code", result.otp_debug);
+      } catch {
+        /* private mode — the OTP screen just won't show them */
       }
       const params = new URLSearchParams({ email: result.email || form.email });
       window.location.href = `/${locale}/auth/otp?${params.toString()}`;
@@ -351,12 +353,15 @@ export function RegisterForm() {
             id="phone_number"
             type="tel"
             className={`mt-1 ${inputCls("phone_number")}`}
-            placeholder="+855"
+            autoComplete="tel"
+            placeholder="012 345 678"
             value={form.phone_number}
             onChange={(e) => setField("phone_number", e.target.value)}
             onBlur={() => touchField("phone_number")}
           />
-          {errMsg("phone_number")}
+          {errMsg("phone_number") ?? (
+            <p className="mt-1 text-xs text-slate-500">{t("phoneHint")}</p>
+          )}
         </div>
 
         {/* Row 4: Gender (1/6) + Username (2/6) + Email (3/6) */}

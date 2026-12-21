@@ -26,7 +26,13 @@ export const login = async (req: Request, res: Response) => {
       return CommonUtil.fail(res, 0, "Invalid email or password", null, 401);
     }
     if (applicant.is_verified === false) {
-      return CommonUtil.fail(res, -1, "Please verify your email before signing in.", null, 403);
+      return CommonUtil.fail(
+        res,
+        -1,
+        "This account is not verified yet. Please register again to get a new code.",
+        null,
+        403,
+      );
     }
 
     const token = signAccessToken(String(applicant._id), "applicant");

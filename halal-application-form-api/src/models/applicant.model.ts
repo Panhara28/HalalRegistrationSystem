@@ -17,12 +17,11 @@ export interface IApplicant {
   documents?: Array<object> | [];
   id: number;
   is_verified: boolean;
-  // Plaintext for now — no email delivery or hashing wired up yet (see
-  // register.controller.ts). Hash this and move to a short-lived
-  // collection/cache once a real mailer exists.
+  // The code texted to mobile_phone (register.controller.ts). Plaintext, valid
+  // for 10 minutes.
   otp_code: string | null;
   otp_expires_at: Date | null;
-  // Same "no mailer yet" situation as otp_code above — see
+  // No mailer yet — see
   // forgot-password.controller.ts.
   reset_password_token: string | null;
   reset_password_expires_at: Date | null;

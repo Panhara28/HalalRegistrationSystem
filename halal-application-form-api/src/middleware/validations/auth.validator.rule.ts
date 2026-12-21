@@ -1,5 +1,6 @@
 import { body } from "express-validator";
 import { passwordProblem } from "../../utils/password";
+import { normalizePhone } from "../../utils/sms";
 
 export const registerValidateRules = [
   body("email").isEmail().withMessage("Valid email is required"),
@@ -10,6 +11,9 @@ export const registerValidateRules = [
   }),
   body("first_name_en").notEmpty().withMessage("first_name_en is required"),
   body("last_name_en").notEmpty().withMessage("last_name_en is required"),
+  body("mobile_phone")
+    .custom((value) => !!normalizePhone(value))
+    .withMessage("Enter a valid phone number, e.g. 012 345 678"),
   body("username")
     .optional({ values: "falsy" })
     .isString()

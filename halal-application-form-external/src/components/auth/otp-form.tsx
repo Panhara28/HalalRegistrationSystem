@@ -9,21 +9,22 @@ import { Label } from "@/components/ui/label";
 import { apiFetch, saveAuthSession, type ApiEnvelope } from "@/lib/api";
 import { showSuccessToast } from "@/lib/toast";
 
+const RESEND_AFTER_SECONDS = 60;
+
 export function OtpForm() {
   const t = useTranslations("auth.otp");
   const locale = useLocale();
   const searchParams = useSearchParams();
 
   const email = searchParams.get("email") || "";
-  // No mailer exists yet — register.controller.ts echoes the generated code
-  // back as `otp_debug` instead of emailing it, and the register form stashes
-  // it in sessionStorage so it can be shown here for testing. It is never put
-  // in the URL and never pre-filled into the input. Remove this once real
-  // email delivery is wired up.
+  // Left by the register form. The code itself only comes back while the API has
+  // no SMS key, for local testing.
   const [debugOtp, setDebugOtp] = useState<string | null>(null);
+  const [phoneHint, setPhoneHint] = useState("");
 
   useEffect(() => {
     try {
+      setPhoneHint(sessionStorage.getItem("otp_phone_hint") ?? "");
       const stashed = sessionStorage.getItem("otp_debug_code");
       if (stashed) {
         setDebugOtp(stashed);
@@ -38,6 +39,38 @@ export function OtpForm() {
   const [error, setError] = useState<string | null>(null);
   const [serverError, setServerError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+
+  // The API sends one code a minute; the register form just asked for one.
+  const [resendIn, setResendIn] = useState(RESEND_AFTER_SECONDS);
+  const [isResending, setIsResending] = useState(false);
+  useEffect(() => {
+    if (resendIn <= 0) return;
+    const timer = setTimeout(() => setResendIn(resendIn - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [resendIn]);
+
+  const handleResend = async () => {
+    setServerError(null);
+    setIsResending(true);
+    try {
+      const result = (await apiFetch("/v1/auth/resend-otp", {
+        method: "POST",
+        auth: false,
+        body: JSON.stringify({ email }),
+      })) as { phone_hint?: string; otp_debug?: string };
+      setPhoneHint(result.phone_hint ?? "");
+      setDebugOtp(result.otp_debug ?? null);
+      setCode("");
+      setResendIn(RESEND_AFTER_SECONDS);
+      showSuccessToast(t("resent"));
+    } catch (err) {
+      setServerError(
+        err instanceof Error ? err.message : "Something went wrong. Please try again.",
+      );
+    } finally {
+      setIsResending(false);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -79,7 +112,9 @@ export function OtpForm() {
     <div className="w-full max-w-md">
       <div className="text-center mb-6">
         <h2 className="text-2xl font-bold text-slate-900">{t("title")}</h2>
-        <p className="text-slate-500 text-sm mt-1">{t("subtitle", { email })}</p>
+        <p className="text-slate-500 text-sm mt-1">
+          {phoneHint ? t("subtitle", { digits: phoneHint }) : t("subtitleNoPhone")}
+        </p>
       </div>
 
       {debugOtp && (
@@ -117,6 +152,17 @@ export function OtpForm() {
       </form>
 
       <div className="mt-5 text-center text-sm text-slate-500">
+        <button
+          type="button"
+          onClick={handleResend}
+          disabled={resendIn > 0 || isResending || !email}
+          className="font-medium text-blue-600 hover:underline disabled:text-slate-400 disabled:no-underline"
+        >
+          {resendIn > 0 ? t("resendIn", { seconds: resendIn }) : t("resend")}
+        </button>
+      </div>
+
+      <div className="mt-3 text-center text-sm text-slate-500">
         <Link
           href={`/${locale}/auth/register`}
           className="text-slate-900 font-medium hover:underline"

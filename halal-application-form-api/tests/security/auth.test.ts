@@ -1,14 +1,39 @@
 import bcrypt from "bcrypt";
 import crypto from "crypto";
 import request from "supertest";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import app from "../../src/app";
 import ApplicantModel from "../../src/models/applicant.model";
+import SmsSendModel from "../../src/models/sms-send.model";
 import { ROLES } from "../../src/utils/constants";
+import { normalizePhone } from "../../src/utils/sms";
 import { useDatabase } from "../helpers/db";
 import { PASSWORD, bearer, createApplicant, createUser } from "../helpers/factories";
 
 useDatabase();
+
+// The SMS service, replaced: what it was sent, and whether it works.
+let texts: { url: string; key: string | null; recipient: string; body: string; label: string }[];
+let smsDown: boolean;
+beforeEach(() => {
+  texts = [];
+  smsDown = false;
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  vi.stubEnv("NOMSA_API_KEY", "nomsa-key");
+  vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+    if (smsDown) return Response.json({ code: "internal" }, { status: 500 });
+    texts.push({
+      url,
+      key: new Headers(init.headers).get("authorization"),
+      ...JSON.parse(String(init.body)),
+    });
+    return Response.json({}, { status: 201 });
+  });
+});
+const lastCode = () => texts[texts.length - 1].body.slice(0, 6);
+// As if the last SMS was sent over a minute ago.
+const wait = () =>
+  SmsSendModel.collection.updateMany({}, { $set: { createdAt: new Date(Date.now() - 61_000) } });
 
 const post = (path: string, body: unknown) =>
   request(app)
@@ -20,6 +45,7 @@ const registration = (overrides: Record<string, unknown> = {}) => ({
   password: "Strong-Pass1!",
   first_name_en: "New",
   last_name_en: "Applicant",
+  mobile_phone: "012 345 678",
   ...overrides,
 });
 
@@ -51,6 +77,92 @@ describe("registration", () => {
 
     expect(res.status).toBe(403);
     expect(res.body).not.toHaveProperty("token");
+  });
+});
+
+describe("registration code by SMS", () => {
+  const verify = (otp: string) => post("/v1/auth/verify-otp", { email: "new@test.local", otp });
+  const resend = () => post("/v1/auth/resend-otp", { email: "new@test.local" });
+
+  it("texts the code, which signs the applicant in", async () => {
+    const res = await post("/v1/auth/register", registration());
+
+    expect(res.body).toMatchObject({ status: 1, phone_hint: "678" });
+    expect(texts).toEqual([
+      {
+        url: "https://api.nomsa.gov.kh/v1/transactional/sms/send",
+        key: "Bearer nomsa-key",
+        recipient: "+85512345678",
+        label: "nomsa-moc",
+        body: expect.stringMatching(/^\d{6} is your Halal Registration code/),
+      },
+    ]);
+    expect(JSON.stringify(res.body)).not.toContain(lastCode());
+    expect((await verify(lastCode())).body).toMatchObject({
+      status: 1,
+      token: expect.any(String),
+    });
+  });
+
+  it("creates no account when the SMS can't be sent", async () => {
+    smsDown = true;
+    expect((await post("/v1/auth/register", registration())).body.status).toBe(-1);
+    expect(await ApplicantModel.countDocuments()).toBe(0);
+  });
+
+  it("refuses to register without SMS or debug codes", async () => {
+    vi.stubEnv("NOMSA_API_KEY", "");
+    expect((await post("/v1/auth/register", registration())).body.status).toBe(-1);
+    expect(await ApplicantModel.countDocuments()).toBe(0);
+  });
+
+  it("sends a new code after a minute, and only the new one works", async () => {
+    await post("/v1/auth/register", registration());
+    const first = lastCode();
+    expect((await resend()).body.status).toBe(-1);
+    expect(texts).toHaveLength(1);
+
+    await wait();
+    expect((await resend()).body.status).toBe(1);
+    expect(texts).toHaveLength(2);
+    if (lastCode() !== first) expect((await verify(first)).body.status).not.toBe(1);
+    expect((await verify(lastCode())).body.status).toBe(1);
+    expect((await resend()).body.status).not.toBe(1);
+  });
+
+  it("limits the messages to one phone, whatever the account", async () => {
+    for (let n = 0; n < 12; n++) {
+      await post("/v1/auth/register", registration({ email: `a${n}@test.local` }));
+      await wait();
+    }
+    expect(texts).toHaveLength(10);
+  });
+
+  it("lets an unverified account register again with another phone", async () => {
+    await post("/v1/auth/register", registration({ username: "sokdara" }));
+    const again = registration({ username: "sokdara", mobile_phone: "098765432" });
+    expect((await post("/v1/auth/register", again)).body.status).toBe(1);
+    expect(texts[1].recipient).toBe("+85598765432");
+    expect(await ApplicantModel.countDocuments()).toBe(1);
+
+    await verify(lastCode());
+    const other = registration({ mobile_phone: "011222333", password: "Other-Pass1!" });
+    expect((await post("/v1/auth/register", other)).body.status).toBe(0);
+    expect(texts).toHaveLength(2);
+  });
+
+  it.each([
+    ["012345678", "+85512345678"],
+    ["097 123 4567", "+855971234567"],
+    ["85512345678", "+85512345678"],
+    ["+855 (0)12-345-678", "+85512345678"],
+    ["+6591234567", "+6591234567"],
+    ["023 123 456", null],
+    ["12345", null],
+    ["", null],
+    [undefined, null],
+  ])("reads the phone number %s as %s", (value, expected) => {
+    expect(normalizePhone(value)).toBe(expected);
   });
 });
 
