@@ -109,6 +109,7 @@ export const faqPageEn = {
 export const companiesEn: Record<string, { name: string; about: string }> = {
   "one-more": { name: "ONE MORE MANUFACTURING CO., LTD.", about: "" },
   "misota-food": { name: "Misota Food Co., Ltd.", about: "" },
+  kofi: { name: "KOFI Co., LTD.", about: "" },
   confirel: { name: "CONFIREL CO., LTD.", about: "" },
   "ly-ly-food": { name: "LY LY FOOD INDUSTRY CO., LTD.", about: "" },
   "sela-pepper": {
