@@ -21,7 +21,6 @@ import {
   History,
   Package,
   Pencil,
-  QrCode,
   RotateCcw,
   Send,
   Tags,
@@ -59,8 +58,11 @@ import {
 import ProductChangesView from "@/components/application/halal-cert/ProductChangesView";
 import { statusBadgeLabel } from "@/lib/request-status";
 import { showErrorToast, showSuccessToast } from "@/lib/toast";
-import { PaymentQr } from "@/components/application/PaymentQr";
 import WingPayment from "@/components/application/WingPayment";
+import BankPayment, {
+  fetchPaymentConfig,
+  type BankOption,
+} from "@/components/application/BankPayment";
 import OldDataDialog from "@/components/application/OldDataDialog";
 import AgreementDialog from "@/components/application/halal-cert/AgreementDialog";
 import ProductImage from "@/components/application/ProductImage";
@@ -393,20 +395,16 @@ export default function ApplicationDetail({
   })();
   const [activeTab, setActiveTab] = useState<"info" | "history" | "changes">("info");
 
-  // Stands in for a real payment gateway callback until one is integrated —
-  // see confirmPayment() in request.controller.ts.
-  const handleMarkAsPaid = async () => {
-    setPaying(true);
-    try {
-      await apiFetch(`/v1/requests/${id}/confirm-payment`, { method: "POST" });
-      showSuccessToast(locale === "km" ? "ការទូទាត់បានជោគជ័យ!" : "Payment confirmed!");
-      setRefreshToken((p) => p + 1);
-    } catch (err) {
-      showErrorToast(err instanceof Error ? err.message : "Unable to confirm payment.");
-    } finally {
-      setPaying(false);
-    }
-  };
+  // The banks a due fee can be paid with. Null until known; empty when Wing
+  // collects the fees instead.
+  const [banks, setBanks] = useState<BankOption[] | null>(null);
+  const awaitingPayment = request?.status === "AWAITING_PAYMENT";
+  useEffect(() => {
+    if (!awaitingPayment) return;
+    fetchPaymentConfig()
+      .then(({ gateway, banks }) => setBanks(gateway === "BANK" ? banks : []))
+      .catch((e: Error) => showErrorToast(e.message));
+  }, [awaitingPayment]);
 
   // The pending renewal/amendment's requested data, opened from its history row.
   const [requestedOpen, setRequestedOpen] = useState(false);
@@ -589,6 +587,7 @@ export default function ApplicationDetail({
 
   // A new application's fee that only Wing can confirm.
   const wingDue =
+    banks?.length === 0 &&
     request.status === "AWAITING_PAYMENT" &&
     request.payment_gateway === "WING" &&
     request.request_type === "NEW_HALAL_CERT" &&
@@ -1098,19 +1097,9 @@ export default function ApplicationDetail({
               onPaid={() => setRefreshToken((p) => p + 1)}
             />
           )}
-          {request.status === "AWAITING_PAYMENT" && !wingDue && (
+          {request.status === "AWAITING_PAYMENT" && banks && !wingDue && (
             <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 shadow-sm">
               <div className="flex flex-col items-center gap-3 sm:flex-row sm:items-start">
-                {request.payment_amount != null ? (
-                  <PaymentQr className="w-44" />
-                ) : (
-                  <div className="flex h-28 w-28 flex-shrink-0 flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed border-amber-300 bg-white">
-                    <QrCode className="h-14 w-14 text-amber-400" />
-                    <span className="text-[10px] text-amber-400">
-                      {locale === "km" ? "QR ទូទាត់" : "Payment QR"}
-                    </span>
-                  </div>
-                )}
                 <div className="flex-1 text-center sm:text-left">
                   <p className="text-sm font-semibold text-amber-800">
                     {locale === "km" ? "ថ្លៃសេវាវិញ្ញាបនបត្រ" : "Certification fee"}
@@ -1127,28 +1116,14 @@ export default function ApplicationDetail({
                         : `${certificateFeeDue.product_count} product${certificateFeeDue.product_count === 1 ? "" : "s"} × ${formatPaymentAmount(certificateFeeDue.unit_khr, "KHR")}`}
                     </p>
                   )}
-                  <p className="mt-1.5 text-xs text-amber-700">
-                    {locale === "km"
-                      ? `សូមស្កេន QR កូដខាងលើ ដើម្បីទូទាត់ថ្លៃសេវា (ID: ${request.single_id})។ វិញ្ញាបនបត្ររបស់អ្នកនឹងចេញភ្លាមៗបន្ទាប់ពីក្រសួងបញ្ជាក់ការទូទាត់។`
-                      : `Scan the QR code above to pay the certification fee (Ref: ${request.single_id}). Your certificate will be issued once the Ministry confirms payment.`}
-                  </p>
-                  {/* Stands in for a real payment gateway until one is
-                      integrated — lets the applicant confirm payment directly
-                      instead of waiting on admin to mark it paid. */}
-                  <button
-                    type="button"
-                    onClick={() => void handleMarkAsPaid()}
-                    disabled={paying}
-                    className="mt-3 inline-flex items-center gap-1.5 rounded-lg bg-amber-600 px-4 py-2 text-xs font-medium text-white hover:bg-amber-700 disabled:opacity-60 disabled:cursor-default transition-colors"
-                  >
-                    {paying
-                      ? locale === "km"
-                        ? "កំពុងដំណើរការ..."
-                        : "Processing..."
-                      : locale === "km"
-                        ? "ខ្ញុំបានទូទាត់ហើយ"
-                        : "Mark as Paid"}
-                  </button>
+                  <div className="mt-3">
+                    <BankPayment
+                      requestId={id}
+                      banks={banks}
+                      locale={locale}
+                      onPaid={() => setRefreshToken((p) => p + 1)}
+                    />
+                  </div>
                   {request.certificate_snapshot &&
                     !certificateFeeDue &&
                     request.request_types !== "RE_AUDIT_REQUEST" && (
@@ -2035,7 +2010,6 @@ export default function ApplicationDetail({
         certificateNo={request.cert_id}
         onClose={() => setAgreementOpen(false)}
       />
-
 
       {previewModal && (
         <div

@@ -74,8 +74,11 @@ import ProductChangesEditor, {
 } from "@/components/application/halal-cert/ProductChangesEditor";
 import AgreementDialog from "@/components/application/halal-cert/AgreementDialog";
 import { ReferenceSections } from "@/components/application/OldDataDialog";
-import { PaymentQr } from "@/components/application/PaymentQr";
 import { startWingPayment } from "@/components/application/WingPayment";
+import BankPayment, {
+  fetchPaymentConfig,
+  type BankOption,
+} from "@/components/application/BankPayment";
 
 type FoodCategoryOption = FoodCategoryRef & { business_types?: string[] };
 
@@ -320,10 +323,10 @@ export default function HalalCertForm({
   // setting it later at Approve. Not used for renewal/amendment.
   const [companySize, setCompanySize] = useState<CompanySize | "">("");
   const [companySizeTouched, setCompanySizeTouched] = useState(false);
-  // Payment dialog shown after the rest of the form validates — the
-  // applicant scans the demo KHQR and confirms, which is when the draft is
-  // actually submitted (see handleConfirmPayment).
+  // Shown once the request is submitted and waiting for its fee: the applicant
+  // picks a bank and pays there.
   const [payDialogOpen, setPayDialogOpen] = useState(false);
+  const [banks, setBanks] = useState<BankOption[]>([]);
   const [payingRequestId, setPayingRequestId] = useState<string | null>(null);
   // Renewal: the fee the API set on submit.
   const [renewalFee, setRenewalFee] = useState<number | null>(null);
@@ -1261,45 +1264,31 @@ export default function HalalCertForm({
       if (!requestId) throw new Error("Draft request was not created.");
       setDraftRequestId(requestId);
 
-      // New halal cert with Wing set up: submit (the API holds it until Wing
-      // confirms), then go to Wing's payment page.
-      const gateway = needsPayment
-        ? ((await apiFetch("/v1/payments/config")) as ApiEnvelope<{ gateway: string | null }>).data
-            ?.gateway
-        : null;
-      if (gateway === "WING") {
-        await apiFetch(`/v1/requests/${requestId}/submit`, {
-          method: "POST",
-          body: JSON.stringify({ company_size: companySize }),
-        });
-        clearAutosave();
-        try {
-          if (await startWingPayment(requestId, locale)) return;
-        } catch {
-          // The application is saved: its page has the Pay button to retry.
-        }
-        window.location.href = `/${locale}/applications/${requestId}`;
-        return;
-      }
-
-      // Without Wing: the demo KHQR dialog — see handleConfirmPayment, which
-      // does the actual submit() call once the applicant confirms they've paid.
-      if (needsPayment) {
-        setPayingRequestId(requestId);
-        setPayDialogOpen(true);
-        return;
-      }
-
+      // The API holds a new application or a renewal until its fee is paid.
       const submitted = await apiFetch<{ _id: string; payment_amount?: number }>(
         `/v1/requests/${requestId}/submit`,
-        { method: "POST" },
+        {
+          method: "POST",
+          ...(needsPayment ? { body: JSON.stringify({ company_size: companySize }) } : {}),
+        },
       );
-      // A renewal is paid first: pop the QR up right away.
       const fee = (submitted as ApiEnvelope<{ payment_amount?: number }>).data?.payment_amount;
-      if (fee && fee > 0) {
-        setRenewalFee(fee);
-        setPayingRequestId(requestId);
-        setPayDialogOpen(true);
+      if (needsPayment || (fee && fee > 0)) {
+        clearAutosave();
+        try {
+          const config = await fetchPaymentConfig();
+          if (config.gateway === "BANK") {
+            if (!needsPayment) setRenewalFee(fee!);
+            setBanks(config.banks);
+            setPayingRequestId(requestId);
+            setPayDialogOpen(true);
+            return;
+          }
+          if (needsPayment && (await startWingPayment(requestId, locale))) return;
+        } catch {
+          // The request is saved: its page has the Pay button to retry.
+        }
+        window.location.href = `/${locale}/applications/${requestId}`;
         return;
       }
       sessionStorage.setItem(
@@ -1315,49 +1304,11 @@ export default function HalalCertForm({
     }
   };
 
-  // Renewal fee paid from the dialog: confirm it, then open the request.
-  const handleConfirmRenewalPayment = async () => {
-    if (!payingRequestId) return;
-    setIsSubmitting(true);
-    try {
-      await apiFetch(`/v1/requests/${payingRequestId}/confirm-payment`, { method: "POST" });
-      sessionStorage.setItem(
-        "app_toast",
-        locale === "km" ? "សំណើត្រូវបានដាក់ស្នើដោយជោគជ័យ!" : "Request submitted successfully!",
-      );
-      clearAutosave();
-      window.location.href = `/${locale}/applications/${payingRequestId}`;
-    } catch (err) {
-      showErrorToast(err instanceof Error ? err.message : "Unable to confirm payment.");
-      setIsSubmitting(false);
-    }
-  };
-
-  const handleConfirmPayment = async () => {
-    if (renewalFee) return handleConfirmRenewalPayment();
-    if (!payingRequestId || !companySize) return;
-    setIsSubmitting(true);
-    try {
-      await apiFetch(`/v1/requests/${payingRequestId}/submit`, {
-        method: "POST",
-        body: JSON.stringify({ company_size: companySize }),
-      });
-      sessionStorage.setItem(
-        "app_toast",
-        locale === "km" ? "សំណើត្រូវបានដាក់ស្នើដោយជោគជ័យ!" : "Request submitted successfully!",
-      );
-      clearAutosave();
-      window.location.href = `/${locale}/applications/${payingRequestId}`;
-    } catch (err) {
-      showErrorToast(err instanceof Error ? err.message : "Unable to submit request.");
-      setIsSubmitting(false);
-    }
-  };
-
   // The amount in the payment dialog: the renewal fee, else the chosen tier.
-  const payAmount =
-    renewalFee ??
-    (companySize ? newApplicationTotalKhr(companySize) : 0);
+  const payAmount = renewalFee ?? (companySize ? newApplicationTotalKhr(companySize) : 0);
+  const openPayingRequest = () => {
+    window.location.href = `/${locale}/applications/${payingRequestId}`;
+  };
   // A renewal is already submitted (waiting for payment), so closing the
   // dialog opens the request, where the QR is shown again.
   const closePayDialog = async () => {
@@ -1371,7 +1322,10 @@ export default function HalalCertForm({
         // The request page shows its real state either way.
       }
       clearAutosave();
-      window.location.href = `/${locale}/applications/${payingRequestId}`;
+      openPayingRequest();
+    } else if (payingRequestId) {
+      // Already submitted: its page has the payment to finish later.
+      openPayingRequest();
     }
   };
 
@@ -2720,7 +2674,9 @@ export default function HalalCertForm({
                           <span className="flex-shrink-0 font-medium">
                             {locale === "km" ? `${khmerDigits(i + 1)}-` : `${i + 1}.`}
                           </span>
-                          <span>{t(key, { fee: REQUEST_SERVICE_FEE_KHR.toLocaleString("en-US") })}</span>
+                          <span>
+                            {t(key, { fee: REQUEST_SERVICE_FEE_KHR.toLocaleString("en-US") })}
+                          </span>
                         </p>
                       ))}
                     </div>
@@ -2835,38 +2791,38 @@ export default function HalalCertForm({
             </p>
           )}
           <div className="flex items-center justify-end gap-3 bg-white rounded-xl border border-slate-200 shadow-sm px-5 py-4">
-              <button
-                type="button"
-                onClick={() => void handleSaveDraft()}
-                disabled={draftSaving}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-blue-300 bg-white px-5 py-2 text-sm font-medium text-blue-700 hover:bg-blue-50 disabled:opacity-60 disabled:cursor-default transition-colors"
-              >
-                <Save className="h-4 w-4" />
-                {draftSaving
+            <button
+              type="button"
+              onClick={() => void handleSaveDraft()}
+              disabled={draftSaving}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-blue-300 bg-white px-5 py-2 text-sm font-medium text-blue-700 hover:bg-blue-50 disabled:opacity-60 disabled:cursor-default transition-colors"
+            >
+              <Save className="h-4 w-4" />
+              {draftSaving
+                ? locale === "km"
+                  ? "កំពុងរក្សាទុក..."
+                  : "Saving..."
+                : locale === "km"
+                  ? "រក្សាទុកសេចក្តីព្រាង"
+                  : "Save Draft"}
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleSubmit()}
+              disabled={isSubmitting}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-5 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
+            >
+              <Send className="h-4 w-4" />
+              {isSubmitting
+                ? locale === "km"
+                  ? "កំពុងដាក់ស្នើ..."
+                  : "Submitting…"
+                : isResubmit
                   ? locale === "km"
-                    ? "កំពុងរក្សាទុក..."
-                    : "Saving..."
-                  : locale === "km"
-                    ? "រក្សាទុកសេចក្តីព្រាង"
-                    : "Save Draft"}
-              </button>
-              <button
-                type="button"
-                onClick={() => void handleSubmit()}
-                disabled={isSubmitting}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-5 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
-              >
-                <Send className="h-4 w-4" />
-                {isSubmitting
-                  ? locale === "km"
-                    ? "កំពុងដាក់ស្នើ..."
-                    : "Submitting…"
-                  : isResubmit
-                    ? locale === "km"
-                      ? "ដាក់ស្នើឡើងវិញ"
-                      : "Resubmit"
-                    : t("submit")}
-              </button>
+                    ? "ដាក់ស្នើឡើងវិញ"
+                    : "Resubmit"
+                  : t("submit")}
+            </button>
           </div>
         </form>
       )}
@@ -2964,7 +2920,6 @@ export default function HalalCertForm({
                 : t("payTitle")}
             </h2>
             <div className="mt-4 flex flex-col items-center gap-3">
-              <PaymentQr />
               <p className="text-2xl font-bold text-slate-900">{payAmount.toLocaleString()}៛</p>
               {renewalFee && (
                 <p className="text-xs text-slate-600">
@@ -2975,6 +2930,14 @@ export default function HalalCertForm({
               {!renewalFee && companySize && (
                 <p className="text-center text-xs text-slate-500">{t("paidNonRefundable")}</p>
               )}
+              {payingRequestId && (
+                <BankPayment
+                  requestId={payingRequestId}
+                  banks={banks}
+                  locale={locale}
+                  onPaid={openPayingRequest}
+                />
+              )}
             </div>
             <div className="mt-5 flex items-center justify-end gap-2">
               <button
@@ -2984,20 +2947,6 @@ export default function HalalCertForm({
                 className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-60"
               >
                 {locale === "km" ? "បោះបង់" : "Cancel"}
-              </button>
-              <button
-                type="button"
-                onClick={() => void handleConfirmPayment()}
-                disabled={isSubmitting}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-amber-600 px-4 py-2 text-sm font-medium text-white hover:bg-amber-700 disabled:opacity-60"
-              >
-                {isSubmitting
-                  ? locale === "km"
-                    ? "កំពុងដំណើរការ..."
-                    : "Processing..."
-                  : locale === "km"
-                    ? "ខ្ញុំបានទូទាត់ហើយ"
-                    : "I've Paid"}
               </button>
             </div>
           </div>

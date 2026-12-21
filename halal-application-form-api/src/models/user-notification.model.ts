@@ -14,6 +14,8 @@ export const USER_NOTIFICATION_TYPES = [
   // Applicant proposed new products on an approved certificate — waiting
   // on admin to Accept (see acceptAddItems).
   "ADD_ITEM_REQUESTED",
+  // The bank took money that doesn't match a fee due (see payment.model.ts).
+  "PAYMENT_REVIEW",
 ] as const;
 export type UserNotificationType = (typeof USER_NOTIFICATION_TYPES)[number];
 

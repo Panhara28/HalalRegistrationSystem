@@ -1,0 +1,478 @@
+import { createHmac } from "crypto";
+import request from "supertest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import app from "../../src/app";
+import { reconcileBankPayments } from "../../src/controllers/payments/bank-payment.controller";
+import { runAutoRejectUnpaidJob } from "../../src/jobs/auto-reject-unpaid";
+import PaymentModel from "../../src/models/payment.model";
+import RequestModel from "../../src/models/request.model";
+import RequestTrackingModel from "../../src/models/request-tracking.model";
+import UserNotificationModel from "../../src/models/user-notification.model";
+import { APP_STATUS, PAYMENT_DEADLINE_MS, PAYMENT_STATUS, ROLES } from "../../src/utils/constants";
+import { abaHash } from "../../src/utils/payments/aba";
+import { acledaHash } from "../../src/utils/payments/acleda";
+import { useDatabase } from "../helpers/db";
+import {
+  bearer,
+  createApplicant,
+  createRequest,
+  createUser,
+  seedDefaultRoles,
+} from "../helpers/factories";
+
+useDatabase();
+
+// The banks' servers are replaced here; everything on our side is real.
+const FEE = 1060000;
+const MINUTE = 60 * 1000;
+
+type Sent = Record<string, unknown> & { xpayTransaction?: Record<string, string> };
+type Reported = { amount?: number; currency?: string; txid?: string };
+
+let applicant: Awaited<ReturnType<typeof createApplicant>>;
+let sent: { url: string; body: Sent }[];
+let sessions: number;
+// What the bank says about the payment: null is "not paid".
+let paid: Reported | null;
+let down: boolean;
+
+beforeEach(async () => {
+  await seedDefaultRoles();
+  applicant = await createApplicant();
+  sent = [];
+  sessions = 0;
+  paid = null;
+  down = false;
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  vi.stubEnv("ACLEDA_MERCHANT_ID", "merchant=");
+  vi.stubEnv("ACLEDA_LOGIN_ID", "login");
+  vi.stubEnv("ACLEDA_PASSWORD", "password");
+  vi.stubEnv("ACLEDA_SECRET_KEY", "secret");
+  vi.stubEnv("ABA_MERCHANT_ID", "aba-merchant");
+  vi.stubEnv("ABA_API_KEY", "aba-key");
+  vi.stubEnv("PAYMENT_RETURN_BASE_URL", "https://halal.example");
+  vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+    if (down) throw new Error("timeout");
+    const body = JSON.parse(String(init.body)) as Sent;
+    sent.push({ url, body });
+    if (url.endsWith("/openSessionV2")) {
+      sessions++;
+      return Response.json({
+        result: {
+          code: 0,
+          errorDetails: "SUCCESS",
+          sessionid: `session-${sessions}`,
+          xTran: { paymentTokenid: `token-${sessions}` },
+        },
+      });
+    }
+    if (url.endsWith("/getTxnStatus")) {
+      if (!paid) return Response.json({ result: { code: 1, errorDetails: "NOT FOUND" } });
+      const payment = await PaymentModel.findOne({ payment_token: body.paymentTokenid });
+      return Response.json({
+        result: {
+          code: 0,
+          errorDetails: "SUCCESS",
+          coreRefNum: "FT123",
+          payerAccountNo: "855******041",
+          bankName: "Acleda Bank Plc.",
+          paymentMethod: "khqr",
+          xTran: {
+            txid: paid.txid ?? payment!.txid,
+            purchaseAmount: paid.amount ?? FEE,
+            purchaseCurrency: paid.currency ?? "KHR",
+          },
+        },
+      });
+    }
+    if (url.endsWith("/check-transaction-2")) {
+      if (!paid)
+        return Response.json({ status: { code: "00" }, data: { payment_status: "PENDING" } });
+      return Response.json({
+        status: { code: "00" },
+        data: {
+          payment_status: "APPROVED",
+          original_amount: paid.amount ?? FEE,
+          payment_currency: paid.currency ?? "KHR",
+          apv: "123456",
+        },
+      });
+    }
+    return Response.json({ status: { code: "00" } });
+  });
+});
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+const due = (overrides: Record<string, unknown> = {}) =>
+  createRequest({
+    applicant: applicant.applicant._id,
+    status: APP_STATUS.AWAITING_PAYMENT,
+    payment_gateway: "BANK",
+    payment_status: PAYMENT_STATUS.UNPAID,
+    payment_amount: FEE,
+    payment_currency: "KHR",
+    ...overrides,
+  });
+const post = (path: string, body: object = {}, token = applicant.token) =>
+  request(app).post(path).set(bearer(token)).send(body);
+const start = (id: unknown, bank = "ACLEDA") => post(`/v1/requests/${id}/payments`, { bank });
+const statusOf = async (id: unknown) =>
+  (await request(app).get(`/v1/payments/${id}/status`).set(bearer(applicant.token))).body.data;
+// Status checks are spaced out; let the next one through.
+const letCheck = () => PaymentModel.updateMany({}, { $set: { last_checked_at: null } });
+const reload = async (id: unknown) => (await RequestModel.findById(id).lean())!;
+const calls = (path: string) => sent.filter((call) => call.url.endsWith(path));
+
+describe("hashes", () => {
+  it("makes ACLEDA's uppercase hex HMAC-SHA512 of the joined fields", () => {
+    const hash = acledaHash("4CCF4B77E2E001");
+    expect(hash).toMatch(/^[0-9A-F]{128}$/);
+    expect(hash).toBe(
+      createHmac("sha512", "secret")
+        .update("merchant=loginpassword4CCF4B77E2E001")
+        .digest("hex")
+        .toUpperCase(),
+    );
+  });
+});
+
+describe("starting a payment", () => {
+  it("opens an ACLEDA session for the fee on record and returns its payment page", async () => {
+    const record = await due();
+    const res = await post(`/v1/requests/${record._id}/payments`, {
+      bank: "ACLEDA",
+      locale: "en",
+      amount: 1,
+      fee: "CERTIFICATE",
+    });
+
+    const order = calls("/openSessionV2")[0]!.body;
+    const txid = order.xpayTransaction!.txid!;
+    expect(txid).toMatch(/^[0-9A-Z]{16}$/);
+    expect(order.hash).toBe(acledaHash(txid));
+    expect(order.xpayTransaction).toMatchObject({
+      purchaseAmount: String(FEE),
+      purchaseCurrency: "KHR",
+      expiryTime: "5",
+    });
+    expect(order.xpayTransaction!.purchaseDesc!.length).toBeLessThanOrEqual(16);
+
+    const { payment_id, action, fields } = res.body.data;
+    expect(action).toMatch(/\/MOCHALALREGISTRATION\/paymentPage\.jsp$/);
+    expect(fields).toMatchObject({
+      merchantID: "merchant=",
+      sessionid: "session-1",
+      paymenttokenid: "token-1",
+      amount: String(FEE),
+      currencytype: "KHR",
+      transactionID: txid,
+      successUrlToReturn: `https://halal.example/en/payments/${payment_id}`,
+    });
+    expect(JSON.stringify(res.body)).not.toMatch(/password|secret/);
+    expect((await PaymentModel.findById(payment_id))!.fee).toBe("APPLICATION");
+  });
+
+  it("returns the form for ABA's checkout window, signed in PayWay's field order", async () => {
+    const record = await due();
+    const { payment_id, action, fields } = (await start(record._id, "ABA")).body.data;
+
+    expect(action).toBe(
+      "https://checkout-sandbox.payway.com.kh/api/payment-gateway/v1/payments/purchase",
+    );
+    // Without payment_gate=0 PayWay answers with JSON, not its checkout page.
+    expect(fields).toMatchObject({
+      payment_gate: "0",
+      view_type: "popup",
+      payment_option: "abapay_khqr",
+      cancel_url: `https://halal.example/km/applications/${record._id}`,
+      continue_success_url: `https://halal.example/km/payments/${payment_id}`,
+    });
+    expect(Buffer.from(fields.return_url, "base64").toString()).toBe(
+      "https://halal.example/v1/payments/aba/callback",
+    );
+    expect(fields.hash).toBe(
+      abaHash([
+        fields.req_time,
+        "aba-merchant",
+        fields.tran_id,
+        String(FEE),
+        "purchase",
+        "abapay_khqr",
+        fields.return_url,
+        fields.cancel_url,
+        fields.continue_success_url,
+        "KHR",
+        "15",
+      ]),
+    );
+  });
+
+  it("opens ABA's window on a new number each time, closing the one before", async () => {
+    const record = await due();
+    const first = (await start(record._id, "ABA")).body.data;
+    const second = (await start(record._id, "ABA")).body.data;
+    expect(second.fields.tran_id).not.toBe(first.fields.tran_id);
+    expect(calls("/close-transaction")[0]!.body.tran_id).toBe(first.fields.tran_id);
+  });
+
+  it("refuses other applicants, unknown banks and requests with nothing due", async () => {
+    const record = await due();
+    const other = await createApplicant();
+
+    const foreign = await post(`/v1/requests/${record._id}/payments`, { bank: "ABA" }, other.token);
+    expect(foreign.body.status).toBe(0);
+    expect((await start(record._id, "WING")).body.status).toBe(-1);
+    const approved = await due({ status: APP_STATUS.APPROVED });
+    expect((await start(approved._id)).body.status).toBe(0);
+    expect(await PaymentModel.countDocuments()).toBe(0);
+  });
+
+  it("goes back to an open ACLEDA session, and opens a new one once it expired", async () => {
+    const record = await due();
+    const first = (await start(record._id)).body.data;
+    expect((await start(record._id)).body.data.payment_id).toBe(first.payment_id);
+    expect(sessions).toBe(1);
+
+    await PaymentModel.updateMany({}, { $set: { expires_at: new Date(Date.now() - 1000) } });
+    const second = (await start(record._id)).body.data;
+    expect(second.payment_id).not.toBe(first.payment_id);
+    expect(second.fields.transactionID).not.toBe(first.fields.transactionID);
+    expect((await PaymentModel.findById(first.payment_id))!.status).toBe("EXPIRED");
+  });
+
+  it("opens one payment when the button is pressed twice", async () => {
+    const record = await due();
+    await PaymentModel.init();
+    await Promise.all([start(record._id), start(record._id), start(record._id)]);
+    expect(sessions).toBe(1);
+    expect(await PaymentModel.countDocuments({ status: "PENDING" })).toBe(1);
+  });
+
+  it("closes the ABA payment when the applicant switches to ACLEDA", async () => {
+    const record = await due();
+    const first = (await start(record._id, "ABA")).body.data;
+    await start(record._id, "ACLEDA");
+    expect(calls("/close-transaction")[0]!.body.tran_id).toBe(first.fields.tran_id);
+    expect((await PaymentModel.findById(first.payment_id))!.status).toBe("CANCELLED");
+  });
+
+  it("leaves the request as it was when the bank is down", async () => {
+    const record = await due();
+    down = true;
+    expect((await start(record._id)).body.status).toBe(-1);
+    expect((await reload(record._id)).status).toBe(APP_STATUS.AWAITING_PAYMENT);
+    down = false;
+    expect((await start(record._id)).body.status).toBe(1);
+  });
+});
+
+describe("confirming a payment", () => {
+  it.each(["ACLEDA", "ABA"])("moves the request on once %s says it is paid", async (bank) => {
+    const record = await due();
+    const { payment_id } = (await start(record._id, bank)).body.data;
+
+    expect((await statusOf(payment_id)).status).toBe("PENDING");
+    expect((await reload(record._id)).status).toBe(APP_STATUS.AWAITING_PAYMENT);
+    paid = {};
+    await letCheck();
+    expect(await statusOf(payment_id)).toMatchObject({ status: "PAID", needs_review: false });
+
+    expect(await reload(record._id)).toMatchObject({
+      status: APP_STATUS.REQUEST,
+      payment_status: PAYMENT_STATUS.PAID,
+    });
+  });
+
+  it.each(["NEW_HALAL_CERT", "RENEW_HALAL_CERT"])("covers the three fees of %s", async (type) => {
+    paid = {};
+    const base = {
+      request_type: type,
+      ...(type === "NEW_HALAL_CERT"
+        ? {}
+        : { certificate_snapshot: { status: "APPROVED" }, payment_gateway: null }),
+    };
+    const pay = async (overrides: Record<string, unknown>) => {
+      const record = await due({ ...base, ...overrides });
+      paid = null;
+      const { payment_id } = (await start(record._id)).body.data;
+      paid = {};
+      await letCheck();
+      await statusOf(payment_id);
+      const { fee, applied_at } = (await PaymentModel.findById(payment_id))!;
+      expect(applied_at).toBeTruthy();
+      return [fee, (await reload(record._id)).status];
+    };
+
+    expect(await pay({})).toEqual(["APPLICATION", APP_STATUS.REQUEST]);
+    expect(await pay({ request_types: "RE_AUDIT_REQUEST" })).toEqual([
+      "RE_AUDIT",
+      APP_STATUS.EXPERT_REVIEW,
+    ]);
+    const certificate = { certificate_khr: 1, product_count: 1, unit_khr: 1, amount: FEE };
+    expect(await pay({ certificate_fee: { ...certificate, paid_at: null } })).toEqual([
+      "CERTIFICATE",
+      APP_STATUS.APPROVED,
+    ]);
+  });
+
+  it("counts repeated callbacks and status checks once", async () => {
+    const record = await due();
+    const { payment_id, fields } = (await start(record._id)).body.data;
+    paid = {};
+    const callback = () =>
+      request(app).post("/v1/payments/acleda/callback").send({
+        _paymenttokenid: fields.paymenttokenid,
+        _transactionid: fields.transactionID,
+        _resultCode: 0,
+        _paymentresult: "SUCCESS",
+        _amount: FEE,
+      });
+    const answers = await Promise.all([callback(), callback(), callback(), statusOf(payment_id)]);
+    expect(answers[0].status).toBe(200);
+
+    await vi.waitFor(async () =>
+      expect((await PaymentModel.findById(payment_id))!.applied_at).toBeTruthy(),
+    );
+    await callback();
+    const entries = await RequestTrackingModel.find({ ref_id: record._id });
+    expect(entries.map((entry) => entry.status)).toEqual(["CONFIRM_PAYMENT"]);
+    expect((await PaymentModel.findById(payment_id))!.review_reason).toBeNull();
+  });
+
+  it("doesn't trust a callback the bank doesn't confirm", async () => {
+    const record = await due();
+    const { payment_id, fields } = (await start(record._id, "ABA")).body.data;
+    await request(app)
+      .post("/v1/payments/aba/callback")
+      .send({ tran_id: fields.tran_id, status: "0", payment_amount: FEE });
+
+    await vi.waitFor(() => expect(calls("/check-transaction-2")).toHaveLength(1));
+    expect((await PaymentModel.findById(payment_id))!.status).toBe("PENDING");
+    expect((await reload(record._id)).status).toBe(APP_STATUS.AWAITING_PAYMENT);
+  });
+
+  it.each([{ amount: 100 }, { currency: "USD" }, { txid: "SOMEONEELSES0000" }])(
+    "flags a payment that differs from the fee: %o",
+    async (difference) => {
+      const { user } = await createUser(ROLES.ADMIN);
+      const record = await due();
+      const { payment_id } = (await start(record._id)).body.data;
+      paid = difference;
+
+      expect(await statusOf(payment_id)).toMatchObject({ status: "FAILED", needs_review: true });
+      expect((await reload(record._id)).status).toBe(APP_STATUS.AWAITING_PAYMENT);
+      const alert = await UserNotificationModel.findOne({ user: user._id }).lean();
+      expect(alert?.type).toBe("PAYMENT_REVIEW");
+    },
+  );
+
+  it("flags the second payment when both banks were paid", async () => {
+    const record = await due();
+    const first = (await start(record._id, "ACLEDA")).body.data;
+    const second = (await start(record._id, "ABA")).body.data;
+    paid = {};
+    await statusOf(second.payment_id);
+    await letCheck();
+    await statusOf(first.payment_id);
+
+    expect((await PaymentModel.findById(second.payment_id))!.applied_at).toBeTruthy();
+    const extra = (await PaymentModel.findById(first.payment_id))!;
+    expect(extra).toMatchObject({ status: "PAID", review_reason: "NOT_DUE", applied_at: null });
+  });
+
+  it("can't be confirmed by the applicant, for any fee", async () => {
+    for (const overrides of [{}, { request_types: "RE_AUDIT_REQUEST" }]) {
+      const record = await due(overrides);
+      expect((await post(`/v1/requests/${record._id}/confirm-payment`)).status).toBe(404);
+      expect((await reload(record._id)).status).toBe(APP_STATUS.AWAITING_PAYMENT);
+    }
+  });
+});
+
+describe("reconcile", () => {
+  const age = (minutes: number) =>
+    PaymentModel.collection.updateMany(
+      {},
+      { $set: { createdAt: new Date(Date.now() - minutes * MINUTE) } },
+    );
+
+  it("finds a payment whose callback never came, even after it expired", async () => {
+    const record = await due();
+    const { payment_id } = (await start(record._id)).body.data;
+    await age(10);
+    await PaymentModel.updateMany({}, { $set: { expires_at: new Date(Date.now() - MINUTE) } });
+    await reconcileBankPayments();
+    expect((await PaymentModel.findById(payment_id))!.status).toBe("EXPIRED");
+
+    paid = {};
+    await reconcileBankPayments();
+    expect((await PaymentModel.findById(payment_id))!.status).toBe("PAID");
+    expect((await reload(record._id)).status).toBe(APP_STATUS.REQUEST);
+  });
+
+  it("finishes a paid attempt that was interrupted before the request moved", async () => {
+    const record = await due();
+    const { payment_id } = (await start(record._id)).body.data;
+    await age(2);
+    await PaymentModel.updateOne({ _id: payment_id }, { $set: { status: "PAID" } });
+    await reconcileBankPayments();
+    expect((await reload(record._id)).status).toBe(APP_STATUS.REQUEST);
+  });
+
+  it("keeps the auto-reject job off a request that is being paid", async () => {
+    const record = await due({
+      awaiting_payment_at: new Date(Date.now() - PAYMENT_DEADLINE_MS - MINUTE),
+    });
+    await start(record._id);
+    expect(await runAutoRejectUnpaidJob()).toBe(0);
+    await PaymentModel.updateMany({}, { $set: { status: "EXPIRED" } });
+    expect(await runAutoRejectUnpaidJob()).toBe(1);
+  });
+});
+
+describe("cancelling a renewal", () => {
+  const renewal = () =>
+    due({
+      request_type: "RENEW_HALAL_CERT",
+      certificate_snapshot: { status: "APPROVED" },
+      payment_gateway: null,
+    });
+  const cancel = (id: unknown) => post(`/v1/requests/${id}/cancel-payment`);
+
+  it("waits while an ACLEDA page can still take the money", async () => {
+    const record = await renewal();
+    await start(record._id);
+    expect((await cancel(record._id)).body.status).toBe(-1);
+    await PaymentModel.updateMany({}, { $set: { expires_at: new Date(Date.now() - 1000) } });
+    expect((await cancel(record._id)).body.status).toBe(1);
+    expect((await reload(record._id)).status).toBe(APP_STATUS.DRAFT);
+  });
+
+  it("closes an ABA payment first", async () => {
+    const record = await renewal();
+    await start(record._id, "ABA");
+    expect((await cancel(record._id)).body.status).toBe(1);
+    expect(calls("/close-transaction")).toHaveLength(1);
+  });
+});
+
+describe("finance's list", () => {
+  it("is for admins, with filters, and leaves the bank's tokens out", async () => {
+    const { token } = await createUser(ROLES.ADMIN);
+    const record = await due();
+    await start(record._id);
+    const list = (query: string, as = token) =>
+      request(app).get(`/v1/admin/payments${query}`).set(bearer(as));
+
+    const all = await list("");
+    expect(all.body.data.total).toBe(1);
+    expect(JSON.stringify(all.body)).not.toMatch(/token-1|session-1/);
+    expect((await list("?bank=ABA")).body.data.total).toBe(0);
+    expect((await list(`?request=${record.single_id}&status=PENDING`)).body.data.total).toBe(1);
+    expect((await list("", applicant.token)).status).not.toBe(200);
+  });
+});

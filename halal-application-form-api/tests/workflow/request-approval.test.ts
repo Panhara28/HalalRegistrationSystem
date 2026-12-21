@@ -16,6 +16,7 @@ import {
 import { useDatabase } from "../helpers/db";
 import {
   bearer,
+  payDueFee,
   createApplicant,
   createDepartment,
   createRequest,
@@ -28,8 +29,8 @@ useDatabase();
 
 // POST /v1/admin/request-tracking/:action — the review workflow:
 //   REQUEST/REVIEWING --APPROVE--> AWAITING_PAYMENT
-// Payment is confirmed by the applicant (POST /v1/requests/:id/confirm-payment),
-// never by staff.
+// Payment is confirmed by the bank (bank-payment.test.ts), never by staff or the
+// applicant.
 const act = (token: string, action: string, body: Record<string, unknown>) =>
   request(app).post(`/v1/admin/request-tracking/${action}`).set(bearer(token)).send(body);
 
@@ -146,22 +147,20 @@ describe("request approval workflow", () => {
       expect(saved.payment_status).not.toBe(PAYMENT_STATUS.PAID);
     });
 
-    it("lets the owning applicant confirm, but not another applicant", async () => {
+    it("cannot be done by the applicant", async () => {
       const owner = await createApplicant();
-      const stranger = await createApplicant();
       const record = await createRequest({
         applicant: owner.applicant._id,
         status: APP_STATUS.AWAITING_PAYMENT,
         awaiting_payment_at: new Date(),
       });
-      const confirm = (token: string) =>
-        request(app).post(`/v1/requests/${record._id}/confirm-payment`).set(bearer(token));
 
-      expect((await confirm(stranger.token)).body.status).not.toBe(1);
+      const res = await request(app)
+        .post(`/v1/requests/${record._id}/confirm-payment`)
+        .set(bearer(owner.token));
+
+      expect(res.status).toBe(404);
       expect(await statusOf(record._id)).toBe(APP_STATUS.AWAITING_PAYMENT);
-
-      expect((await confirm(owner.token)).body.status).toBe(1);
-      expect(await statusOf(record._id)).toBe(APP_STATUS.APPROVED);
     });
   });
 
@@ -447,10 +446,7 @@ describe("request approval workflow", () => {
         expect(waiting.payment_status).toBe(PAYMENT_STATUS.UNPAID);
         expect(waiting.awaiting_payment_at).toBeTruthy();
 
-        const paid = await request(app)
-          .post(`/v1/requests/${sized._id}/confirm-payment`)
-          .set(bearer(owner.token));
-        expect(paid.body.status).toBe(1);
+        expect(await payDueFee(sized._id)).toBe(true);
         const back = (await RequestModel.findById(sized._id))!;
         expect(back.status).toBe(APP_STATUS.EXPERT_REVIEW);
         expect(String(back.user)).toBe(String(expert.user._id));

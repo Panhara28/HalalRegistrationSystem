@@ -46,20 +46,46 @@ export const authIpLimiter = rateLimit({
   handler: tooManyRequests,
 });
 
-// Per account (the email in the body), regardless of IP — this is what stops
-// password and OTP guessing against one account from many addresses.
-export const authAccountLimiter = rateLimit({
-  windowMs: AUTH_WINDOW_MS,
-  limit: intFromEnv("AUTH_RATE_LIMIT_PER_ACCOUNT", 10),
+// Per account, regardless of IP — this is what stops password and OTP guessing
+// against one account from many addresses. `accountOf` must pick the same body
+// field the endpoint looks the account up by: keyed on any other field, a
+// caller could change that field on every attempt and never be limited.
+const accountLimiter = (accountOf: (body: Record<string, unknown>) => unknown) =>
+  rateLimit({
+    windowMs: AUTH_WINDOW_MS,
+    limit: intFromEnv("AUTH_RATE_LIMIT_PER_ACCOUNT", 10),
+    standardHeaders: "draft-7",
+    legacyHeaders: false,
+    keyGenerator: (req: Request) => {
+      const account = accountOf(req.body ?? {});
+      if (typeof account === "string") {
+        // The login lookup ignores case, character width and invisible
+        // characters, so spellings that reach one account share one count.
+        const key = account
+          .normalize("NFKC")
+          .replace(/[\p{Cc}\p{Cf}]/gu, "")
+          .trim()
+          .toLowerCase();
+        if (key) return `account:${key}`;
+      }
+      return ipKeyGenerator(req.ip ?? "");
+    },
+    handler: tooManyRequests,
+  });
+
+// Staff login, OTP check and forgot-password find the account by email.
+export const authAccountLimiter = accountLimiter((body) => body.email);
+
+// Applicant login prefers the username (session.controller.ts#login).
+export const applicantLoginLimiter = accountLimiter((body) => body.username ?? body.email);
+
+// The banks' payment callbacks: public, and each one makes us ask the bank. A
+// refused callback loses nothing, the reconcile job asks again.
+export const paymentCallbackLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  limit: 120,
   standardHeaders: "draft-7",
   legacyHeaders: false,
-  keyGenerator: (req: Request) => {
-    const email = req.body?.email;
-    if (typeof email === "string" && email.trim()) {
-      return `account:${email.trim().toLowerCase()}`;
-    }
-    return ipKeyGenerator(req.ip ?? "");
-  },
   handler: tooManyRequests,
 });
 

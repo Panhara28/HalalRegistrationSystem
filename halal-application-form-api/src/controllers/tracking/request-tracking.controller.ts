@@ -428,7 +428,7 @@ export const create = async (req: Request, res: Response) => {
           break;
         }
         // Reviewer's decision is made, but the certificate isn't
-        // issued until the applicant pays the fee — see confirmPayment
+        // issued until the applicant pays the fee — see settleDueFee
         // in request.controller.ts; staff can't mark a request as paid.
         // awaiting_payment_at starts the auto-reject deadline (see
         // jobs/auto-reject-unpaid.ts). Fee = base + the company-size tier
@@ -449,7 +449,7 @@ export const create = async (req: Request, res: Response) => {
       case TRACKING_STATUS.RE_AUDIT:
         // The applicant must pay the re-audit fee (by company size) within
         // 3 days: the record waits in AWAITING_PAYMENT, then returns to the
-        // same expert once paid (see confirmPayment in request.controller.ts)
+        // same expert once paid (see settleDueFee in request.controller.ts)
         // or is auto-rejected (jobs/auto-reject-unpaid.ts).
         fromStatus = { $in: [APP_STATUS.EXPERT_REVIEW, APP_STATUS.DRAFT_AUDIT] };
         update = {
@@ -546,7 +546,7 @@ export const create = async (req: Request, res: Response) => {
     // back to its previous approved state. Both are kept in its history.
     // Settled once a record sitting in EXPERT_REVIEW is APPROVED or rejected.
     // While the certificate fee is due, the applicant's payment settles it
-    // instead (request.controller.ts#confirmPayment).
+    // instead (request.controller.ts#settleDueFee).
     if (
       (isExpertPass && !awaitsCertificateFee) ||
       status === TRACKING_STATUS.REJECT ||

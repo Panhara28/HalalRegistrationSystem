@@ -12,8 +12,7 @@ import {
   createApplicant,
   createRequest,
   createUser,
-  seedDefaultRoles,
-} from "../helpers/factories";
+  seedDefaultRoles, payDueFee } from "../helpers/factories";
 
 useDatabase();
 
@@ -67,8 +66,6 @@ describe("certificate fee", () => {
       .send({ ref_id: id, description: "Passed.", attachments: [String(file._id)] });
     expect(res.body.status).toBe(1);
   };
-  const pay = (id: unknown) =>
-    request(app).post(`/v1/requests/${id}/confirm-payment`).set(bearer(applicant.token));
   const reload = async (id: unknown) => (await RequestModel.findById(id).lean())!;
 
   it("charges the certificate fee plus 50,000 KHR per product once approved", async () => {
@@ -96,7 +93,7 @@ describe("certificate fee", () => {
     const record = await atExpert(2);
     await approve(record._id);
 
-    expect((await pay(record._id)).body.status).toBe(1);
+    expect(await payDueFee(record._id)).toBe(true);
 
     const paid = await reload(record._id);
     expect(paid.status).toBe(APP_STATUS.APPROVED);
@@ -108,14 +105,14 @@ describe("certificate fee", () => {
     const last = await RequestTrackingModel.findOne({ ref_id: record._id }).sort({ _id: -1 });
     expect(last?.status).toBe("CERTIFICATE_PAYMENT");
 
-    expect((await pay(record._id)).body.status).not.toBe(1);
+    expect(await payDueFee(record._id)).toBe(false);
   });
 
   it("charges it after a re-audit too, without sending it back to the expert", async () => {
     const record = await atExpert(1, { request_types: "RE_AUDIT_REQUEST" });
     await approve(record._id);
 
-    expect((await pay(record._id)).body.status).toBe(1);
+    expect(await payDueFee(record._id)).toBe(true);
 
     expect((await reload(record._id)).status).toBe(APP_STATUS.APPROVED);
   });

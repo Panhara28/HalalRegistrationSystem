@@ -12,6 +12,8 @@ import {
   sanitizeInput,
   authIpLimiter,
   authAccountLimiter,
+  applicantLoginLimiter,
+  paymentCallbackLimiter,
 } from "./middleware/security";
 
 const app = express();
@@ -50,10 +52,9 @@ app.use(
   ["/v1/auth", "/v1/forgot-password", "/v1/reset-forgot-password", "/v1/refresh-token"],
   authIpLimiter,
 );
-app.use(
-  ["/v1/auth/login", "/v1/auth/admin-login", "/v1/auth/verify-otp", "/v1/forgot-password"],
-  authAccountLimiter,
-);
+app.use("/v1/auth/login", applicantLoginLimiter);
+app.use(["/v1/auth/admin-login", "/v1/auth/verify-otp", "/v1/forgot-password"], authAccountLimiter);
+app.use(["/v1/payments/acleda/callback", "/v1/payments/aba/callback"], paymentCallbackLimiter);
 
 applyRoutes("/v1", v1Routes, app);
 

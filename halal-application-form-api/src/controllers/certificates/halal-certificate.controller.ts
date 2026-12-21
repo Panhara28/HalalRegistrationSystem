@@ -319,7 +319,7 @@ function canSeeApproval(
 // APPROVED — straight to PENDING_OKNHA, no applicant review step. Called
 // from wherever a request's status flips to APPROVED (request-tracking
 // controller's APPROVE/EXPERT_APPROVE, and request.controller's
-// confirmPayment). A no-op if there's nothing to certify yet (no products)
+// settleDueFee). A no-op if there's nothing to certify yet (no products)
 // or it's already been started.
 export async function startCertificateApproval(requestId: mongoose.Types.ObjectId | string) {
   try {

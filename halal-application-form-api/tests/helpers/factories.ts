@@ -5,6 +5,7 @@ import DepartmentModel from "../../src/models/department.model";
 import RequestModel from "../../src/models/request.model";
 import RoleModel from "../../src/models/role.model";
 import UserModel from "../../src/models/user.model";
+import { settleDueFee } from "../../src/controllers/requests/request.controller";
 import { signAccessToken } from "../../src/controllers/auth/token.util";
 import { APP_STATUS, ROLES } from "../../src/utils/constants";
 
@@ -87,5 +88,9 @@ export async function createRequest(overrides: Record<string, unknown> = {}) {
     ...overrides,
   });
 }
+
+// Pays the fee a request waits for, as a bank's confirmation does. False when
+// nothing is due.
+export const payDueFee = async (id: unknown) => !!(await settleDueFee(id as Types.ObjectId));
 
 export const bearer = (token: string) => ({ Authorization: `Bearer ${token}` });

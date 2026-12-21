@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import AppSidebar from "./AppSidebar";
 import AppTopNav from "./AppTopNav";
+import { WeAccept } from "./WeAccept";
 
 type MenuState = "full" | "collapsed" | "hidden";
 
@@ -41,7 +42,10 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           <AppTopNav />
         </header>
         {/* Page content */}
-        <main className="p-6">{children}</main>
+        <main className="min-h-[calc(100vh-7.5rem)] p-6">{children}</main>
+        <footer className="flex h-14 items-center justify-end border-t border-slate-200 bg-white px-6">
+          <WeAccept />
+        </footer>
       </div>
     </div>
   );

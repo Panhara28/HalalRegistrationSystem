@@ -1,4 +1,5 @@
 import RequestModel from "../models/request.model";
+import PaymentModel from "../models/payment.model";
 import RequestTrackingModel from "../models/request-tracking.model";
 import { settleCertificateChange } from "../utils/halal-cert";
 import {
@@ -13,7 +14,7 @@ import {
 
 // A request left AWAITING_PAYMENT for PAYMENT_DEADLINE_MS without the fee
 // being confirmed (by admin or applicant — see request-tracking.controller.ts
-// and request.controller.ts#confirmPayment) is auto-rejected. Runs on a
+// and request.controller.ts#settleDueFee) is auto-rejected. Runs on a
 // timer rather than a real cron scheduler since this app has no other job
 // infrastructure yet. Both the deadline and check interval are
 // env-overridable (see utils/constants.ts) so UAT can verify this without
@@ -37,13 +38,17 @@ export async function runAutoRejectUnpaidJob(): Promise<number> {
     ],
   }).select("_id request_types amendment_status");
 
+  let rejected = 0;
   for (const request of expired) {
+    // Being paid right now, or the bank couldn't be asked yet: next run.
+    if (await PaymentModel.exists({ request: request._id, status: "PENDING" })) continue;
     const updated = await RequestModel.findOneAndUpdate(
       { _id: request._id, status: APP_STATUS.AWAITING_PAYMENT },
       { $set: { status: APP_STATUS.REJECTED, awaiting_payment_at: null } },
       { new: true },
     );
     if (!updated) continue; // raced with a manual action — skip
+    rejected++;
     // An unpaid renewal/amendment goes back to the approved certificate.
     await settleCertificateChange(updated._id, "REJECTED");
 
@@ -60,12 +65,12 @@ export async function runAutoRejectUnpaidJob(): Promise<number> {
     });
   }
 
-  if (expired.length > 0) {
+  if (rejected > 0) {
     console.log(
-      `[auto-reject-unpaid] Rejected ${expired.length} request(s) past the ${PAYMENT_DEADLINE_MS}ms payment deadline.`,
+      `[auto-reject-unpaid] Rejected ${rejected} request(s) past the ${PAYMENT_DEADLINE_MS}ms payment deadline.`,
     );
   }
-  return expired.length;
+  return rejected;
 }
 
 export function startAutoRejectUnpaidScheduler(): void {

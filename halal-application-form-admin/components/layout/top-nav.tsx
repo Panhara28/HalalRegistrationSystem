@@ -132,7 +132,8 @@ export default function TopNav() {
       | "CERTIFICATE_APPROVAL_REQUESTED"
       | "REQUEST_SUBMITTED"
       | "CERTIFICATE_RETURNED_BY_APPLICANT"
-      | "ADD_ITEM_REQUESTED";
+      | "ADD_ITEM_REQUESTED"
+      | "PAYMENT_REVIEW";
     request: string;
     data: {
       single_id?: string;
@@ -143,6 +144,8 @@ export default function TopNav() {
       name_en?: string;
       count?: number;
       resubmitted?: boolean;
+      bank?: string;
+      txid?: string;
     };
     read_at?: string | null;
     createdAt: string;
@@ -192,6 +195,12 @@ export default function TopNav() {
       return {
         title: "Applicant returned a certificate",
         body: `The applicant of ${n.data.single_id ?? "a request"} sent the certificate back${n.data.reason ? `: "${n.data.reason}"` : "."}`,
+      };
+    }
+    if (n.type === "PAYMENT_REVIEW") {
+      return {
+        title: "A bank payment needs checking",
+        body: `${n.data.bank} payment ${n.data.txid} for ${n.data.single_id}: ${n.data.reason === "NOT_DUE" ? "paid, but no fee was due (possibly paid twice)" : "what the bank reports doesn't match the fee"}.`,
       };
     }
     if (n.type === "ADD_ITEM_REQUESTED") {

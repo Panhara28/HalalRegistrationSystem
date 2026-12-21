@@ -36,13 +36,6 @@ const routes: Route[] = [
     handler: RequestController.requestAddItems,
   },
   {
-    path: "/requests/:id/confirm-payment",
-    method: "post",
-    authentication: true,
-    applicant_only: true,
-    handler: RequestController.confirmPayment,
-  },
-  {
     path: "/requests",
     method: "get",
     authentication: true,

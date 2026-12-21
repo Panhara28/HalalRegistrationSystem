@@ -8,6 +8,7 @@ import { APP_STATUS, CERT_APPROVAL_STATUS, ROLES } from "../../src/utils/constan
 import { useDatabase } from "../helpers/db";
 import {
   bearer,
+  payDueFee,
   createApplicant,
   createRequest,
   createUser,
@@ -73,10 +74,7 @@ describe("certificate approval", () => {
     expect(passed.body.status).toBe(1);
     // Nobody signs before the certificate fee is paid.
     expect(await pendingIds(oknha.token)).toEqual([]);
-    const paid = await request(app)
-      .post(`/v1/requests/${record._id}/confirm-payment`)
-      .set(bearer(applicant.token));
-    expect(paid.body.status).toBe(1);
+    expect(await payDueFee(record._id)).toBe(true);
     expect((await RequestModel.findById(record._id).lean())!.status).toBe(APP_STATUS.APPROVED);
     expect((await approvalOf(record._id)).status).toBe(CERT_APPROVAL_STATUS.PENDING_OKNHA);
     expect(await pendingIds(oknha.token)).toEqual([String(record._id)]);

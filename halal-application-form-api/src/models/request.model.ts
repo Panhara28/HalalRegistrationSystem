@@ -113,12 +113,14 @@ export interface IRequest {
   payment_currency?: string | null;
   payment_status?: string | null;
   paid_at?: Date | null;
-  // Set when the new application's fee is collected through Wing: the order
-  // numbers sent to them, and the transaction that paid.
+  // "BANK" or "WING" when the new application's fee waits for their confirmation.
+  // For Wing: the order numbers sent to them, and the transaction that paid.
   payment_gateway?: string | null;
   wing_order_refs?: string[];
   wing_started_at?: Date | null;
   wing_transaction_id?: string | null;
+  // The bank payments (payments collection) that already moved this request on.
+  settled_payments?: Types.ObjectId[];
   // What the certificate's NEW application cost. Written once, when it is paid,
   // and never touched by later payments (Re-Audit, amendment, renewal) - those
   // overwrite payment_amount, which only holds the amount currently due. Renewal
@@ -319,6 +321,7 @@ const schema = new Schema(
     wing_order_refs: { type: [String], default: undefined, index: true },
     wing_started_at: { type: Date, default: null },
     wing_transaction_id: { type: String, default: null },
+    settled_payments: { type: [Schema.Types.ObjectId], default: undefined },
     certification_fee_khr: { type: Number, default: null },
     awaiting_payment_at: { type: Date, default: null },
     request_types: {

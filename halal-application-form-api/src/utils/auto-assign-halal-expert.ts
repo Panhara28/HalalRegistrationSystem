@@ -7,7 +7,7 @@ import { APP_STATUS, ROLES, TRACKING_STATUS } from "./constants";
 // Called right after a request moves into EXPERT_REVIEW (payment
 // confirmed), from both payment-confirmation paths (admin-driven
 // CONFIRM_PAYMENT in request-tracking.controller.ts, and the applicant's own
-// confirmPayment in request.controller.ts) so the record doesn't just sit
+// settleDueFee in request.controller.ts) so the record doesn't just sit
 // unassigned until an admin remembers to hand it off. Picks whichever active
 // Halal Expert currently has the fewest open EXPERT_REVIEW records, so load
 // spreads out instead of always landing on the same person. Logs it as an

@@ -7,6 +7,7 @@ import { APP_STATUS, CERT_APPROVAL_STATUS, PAYMENT_STATUS, ROLES } from "../../s
 import { useDatabase } from "../helpers/db";
 import {
   bearer,
+  payDueFee,
   createApplicant,
   createDepartment,
   createRequest,
@@ -124,10 +125,7 @@ describe("renewal: pay first", () => {
     // Not reviewable until paid.
     expect((await act(admin.token, "APPROVE", {})).body.status).toBe(-1);
 
-    const paid = await request(app)
-      .post(`/v1/requests/${certificate._id}/confirm-payment`)
-      .set(bearer(applicant.token));
-    expect(paid.body.status).toBe(1);
+    expect(await payDueFee(certificate._id)).toBe(true);
     const queued = await reload();
     expect(queued.status).toBe(APP_STATUS.REQUEST);
     expect(queued.payment_status).toBe(PAYMENT_STATUS.PAID);
@@ -163,10 +161,7 @@ describe("renewal: pay first", () => {
       100000 + 50000 * feeDue.certificate_fee!.product_count,
     );
     expect(feeDue.certificate_approval ?? null).toBeNull();
-    const feePaid = await request(app)
-      .post(`/v1/requests/${certificate._id}/confirm-payment`)
-      .set(bearer(applicant.token));
-    expect(feePaid.body.status).toBe(1);
+    expect(await payDueFee(certificate._id)).toBe(true);
 
     // Then the Oknha Expert signs it again before the Cabinet.
     const approved = await reload();

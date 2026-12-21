@@ -26,7 +26,9 @@ import {
 } from "../../utils/constants";
 import { getValueForNextSequence, pad } from "../../utils/utils";
 import { containsText, nameSearchClauses } from "../../utils/search";
-import { wingEnabled } from "../../utils/wing";
+import { paymentGateway } from "../../utils/payments";
+import { PaymentFee } from "../../models/payment.model";
+import { releasePayments } from "../payments/bank-payment.controller";
 import { startCertificateApproval } from "../certificates/halal-certificate.controller";
 import {
   ADDRESS_KEYS,
@@ -119,6 +121,7 @@ export const saveDraft = async (req: Request, res: Response) => {
       wing_order_refs: _wingOrderRefs,
       wing_started_at: _wingStartedAt,
       wing_transaction_id: _wingTransactionId,
+      settled_payments: _settledPayments,
       certification_fee_khr: _certificationFee,
       certificate_fee: _certificateFee,
       awaiting_payment_at: _awaitingPaymentAt,
@@ -333,9 +336,8 @@ export const submit = async (req: Request, res: Response) => {
     }
 
     // A new halal certificate application pays its certification fee up front,
-    // at first submission. With Wing set up it waits in AWAITING_PAYMENT until
-    // Wing confirms (wing-payment.controller.ts); without it, the demo KHQR
-    // dialog has already been shown by the external app. Only on the first submission
+    // at first submission: it waits in AWAITING_PAYMENT until the bank (or Wing)
+    // confirms, see controllers/payments. Only on the first submission
     // (DRAFT, not a RETURNED resubmission, which already paid): admin's
     // Approve action no longer collects a company size or fee for this
     // type (see request-tracking.controller.ts).
@@ -359,20 +361,15 @@ export const submit = async (req: Request, res: Response) => {
       // Kept for good: renewals and amendments are priced from it.
       halalUpdate.certification_fee_khr = certificationFee;
       halalUpdate.payment_currency = "KHR";
-      if (wingEnabled()) {
-        halalUpdate.payment_gateway = "WING";
-        halalUpdate.payment_status = PAYMENT_STATUS.UNPAID;
-        halalUpdate.awaiting_payment_at = new Date();
-      } else {
-        halalUpdate.payment_status = PAYMENT_STATUS.PAID;
-        halalUpdate.paid_at = new Date();
-      }
+      halalUpdate.payment_gateway = paymentGateway();
+      halalUpdate.payment_status = PAYMENT_STATUS.UNPAID;
+      halalUpdate.awaiting_payment_at = new Date();
     }
-    const wingDue = halalUpdate.payment_gateway === "WING";
+    const gatewayDue = !!halalUpdate.payment_gateway;
 
     const isResubmit = existing.status === APP_STATUS.RETURNED;
     // A renewal is paid first, before the reviewer sees it: the first submission
-    // waits in AWAITING_PAYMENT, and confirmPayment then puts it in the review
+    // waits in AWAITING_PAYMENT, and settleDueFee then puts it in the review
     // queue. An amendment pays nothing.
     const isRenewal = existing.request_type === HALAL_REQUEST_TYPES.RENEWAL;
     const payFirst = !isResubmit && isRenewal && !!existing.certificate_snapshot;
@@ -391,7 +388,7 @@ export const submit = async (req: Request, res: Response) => {
       ...halalUpdate,
       status: isResubmit
         ? APP_STATUS.REVIEWING
-        : payFirst || wingDue
+        : payFirst || gatewayDue
           ? APP_STATUS.AWAITING_PAYMENT
           : APP_STATUS.REQUEST,
     };
@@ -439,13 +436,13 @@ export const submit = async (req: Request, res: Response) => {
     // pop a notification for every active admin.
     // (An amendment that must be paid first notifies them once it is paid.)
     // A resubmission after RETURNED also alerts them (flagged resubmitted).
-    if (!payFirst && !wingDue) await notifyAdminsOfSubmission(request, isResubmit);
+    if (!payFirst && !gatewayDue) await notifyAdminsOfSubmission(request, isResubmit);
 
     // A section F amendment comes back with its fee so the app can pop up the QR.
     return CommonUtil.success(res, "Success", {
       _id: request._id,
       ...(payFirst ? { payment_amount: amendmentFee } : {}),
-      ...(wingDue ? { payment_gateway: "WING" } : {}),
+      ...(gatewayDue ? { payment_gateway: halalUpdate.payment_gateway } : {}),
     });
   } catch (error) {
     return CommonUtil.serverError(res, error);
@@ -635,125 +632,148 @@ export async function notifyAdminsOfSubmission(request: {
   );
 }
 
-// Applicant-side "I've paid" — stands in for a real payment gateway
-// callback/webhook until one is integrated. Moves AWAITING_PAYMENT straight
-// to APPROVED, same as the admin side's own CONFIRM_PAYMENT action
-// (request-tracking controller), which still exists for finance/admin to
-// confirm manually.
-export const confirmPayment = async (req: Request, res: Response) => {
-  try {
-    const applicantId = req.applicant!._id;
-    const { id } = req.params;
-    if (!mongoose.isValidObjectId(id)) return CommonUtil.fail(res, -1, "Invalid request id");
+type FeeRecord = Pick<
+  RequestDocument,
+  "request_type" | "certificate_snapshot" | "certificate_fee" | "request_types" | "payment_gateway"
+>;
 
-    const pending = await RequestModel.findOne({
-      _id: id,
-      applicant: applicantId,
-      status: APP_STATUS.AWAITING_PAYMENT,
-    })
-      .select(
-        "request_type certificate_snapshot request_types amendment_status certificate_fee payment_gateway",
-      )
-      .lean();
-    // A fee collected through Wing is only confirmed by Wing, never by the
-    // applicant saying they paid.
-    if (
-      pending?.payment_gateway === "WING" &&
-      pending.request_type === HALAL_REQUEST_TYPES.NEW &&
-      !pending.certificate_snapshot &&
-      !pending.certificate_fee &&
-      pending.request_types !== REQUEST_KINDS.RE_AUDIT_REQUEST
-    ) {
-      return CommonUtil.fail(res, -1, "This fee is paid through Wing.");
-    }
-    // The certificate fee is the last step: paying it approves the record and
-    // sends the certificate to the Oknha Expert and Cabinet.
-    if (pending?.certificate_fee && !pending.certificate_fee.paid_at) {
-      const paidAt = new Date();
-      const paid = await RequestModel.findOneAndUpdate(
-        {
-          _id: id,
-          applicant: applicantId,
-          status: APP_STATUS.AWAITING_PAYMENT,
-          "certificate_fee.paid_at": null,
-        },
-        {
-          $set: {
-            status: APP_STATUS.APPROVED,
-            approvedAt: paidAt,
-            // paid_at stays the date of the fee paid at submission.
-            payment_status: PAYMENT_STATUS.PAID,
-            "certificate_fee.paid_at": paidAt,
-          },
-        },
-        { new: true },
-      );
-      if (!paid) return CommonUtil.fail(res, 0, "Request not found or not awaiting payment.");
-      await RequestTrackingModel.create({
-        ref_id: paid._id,
-        status: TRACKING_STATUS.CERTIFICATE_PAYMENT,
-        description: `Certificate fee paid by applicant (products: ${pending.certificate_fee.product_count})`,
-      });
-      await settleCertificateChange(paid._id as mongoose.Types.ObjectId, "APPROVED");
-      await startCertificateApproval(paid._id as mongoose.Types.ObjectId);
-      return CommonUtil.success(res, "Success", { _id: paid._id });
-    }
-    // A paid re-audit fee sends the record back to the Halal Expert who asked.
-    const isReAudit = pending?.request_types === REQUEST_KINDS.RE_AUDIT_REQUEST;
-    const toExpert = isReAudit;
-    // A renewal paid at submission goes to the reviewer. (Amendments are free;
-    // the amendment checks here only settle records left from the old fees.)
-    const toReview =
-      !isReAudit &&
-      (pending?.request_type === HALAL_REQUEST_TYPES.AMENDMENT ||
-        pending?.request_type === HALAL_REQUEST_TYPES.RENEWAL) &&
-      !!pending.certificate_snapshot;
-    // A paid Re-Onsite Audit puts the amendment back on its on-site audit.
-    const backToAudit = toExpert && pending?.amendment_status === AMENDMENT_STATUS.RE_ONSITE_AUDIT;
-    const request = await RequestModel.findOneAndUpdate(
-      { _id: id, applicant: applicantId, status: APP_STATUS.AWAITING_PAYMENT },
+// Which fee a request in AWAITING_PAYMENT is waiting for.
+export function dueFeeOf(request: FeeRecord): PaymentFee {
+  if (request.certificate_fee && !request.certificate_fee.paid_at) return "CERTIFICATE";
+  return request.request_types === REQUEST_KINDS.RE_AUDIT_REQUEST ? "RE_AUDIT" : "APPLICATION";
+}
+
+// A new application's own fee, held until the gateway confirms it.
+const isHeldApplicationFee = (request: FeeRecord) =>
+  !!request.payment_gateway &&
+  request.request_type === HALAL_REQUEST_TYPES.NEW &&
+  !request.certificate_snapshot &&
+  !request.certificate_fee &&
+  dueFeeOf(request) === "APPLICATION";
+
+// Moves a request on once the fee it waits for is paid. Null when that fee isn't
+// due (any more). With `payment`, the fee must also be the one that payment was
+// for, and the same payment never counts twice (settled_payments).
+export async function settleDueFee(
+  id: mongoose.Types.ObjectId | string,
+  options: {
+    payment?: {
+      id: mongoose.Types.ObjectId;
+      fee: PaymentFee;
+      amount: number;
+      currency: string;
+      bank: string;
+    };
+  } = {},
+): Promise<RequestDocument | null> {
+  const { payment } = options;
+  const waiting: FilterQuery<RequestDocument> = {
+    _id: id,
+    status: APP_STATUS.AWAITING_PAYMENT,
+    ...(payment
+      ? {
+          payment_amount: payment.amount,
+          payment_currency: payment.currency,
+          settled_payments: { $ne: payment.id },
+        }
+      : {}),
+  };
+  const due = await RequestModel.findOne(waiting)
+    .select(
+      "request_type certificate_snapshot request_types amendment_status certificate_fee payment_gateway",
+    )
+    .lean();
+  if (!due) return null;
+  const fee = dueFeeOf(due);
+  if (payment && payment.fee !== fee) return null;
+  // Still the same fee when the update runs.
+  waiting.request_types = due.request_types ?? null;
+  const settled = payment ? { $addToSet: { settled_payments: payment.id } } : {};
+  const through = payment ? ` through ${payment.bank}` : "";
+
+  // The certificate fee is the last step: paying it approves the record and
+  // sends the certificate to the Oknha Expert and Cabinet.
+  if (fee === "CERTIFICATE") {
+    const paidAt = new Date();
+    const paid = await RequestModel.findOneAndUpdate(
+      { ...waiting, "certificate_fee.paid_at": null },
       {
         $set: {
-          ...(backToAudit ? { amendment_status: AMENDMENT_STATUS.ONSITE_AUDIT } : {}),
-          ...(toReview
-            ? { status: APP_STATUS.REQUEST }
-            : toExpert
-              ? {
-                  status: APP_STATUS.EXPERT_REVIEW,
-                  expert_review_status: EXPERT_REVIEW_STATUS.PENDING_REVIEW,
-                }
-              : {
-                  status: APP_STATUS.APPROVED,
-                  approvedAt: new Date(),
-                  expert_review_status: null,
-                }),
-          payment_status: "PAID",
-          paid_at: new Date(),
-          awaiting_payment_at: null,
+          status: APP_STATUS.APPROVED,
+          approvedAt: paidAt,
+          // paid_at stays the date of the fee paid at submission.
+          payment_status: PAYMENT_STATUS.PAID,
+          "certificate_fee.paid_at": paidAt,
         },
+        ...settled,
       },
       { new: true },
     );
-    if (!request) return CommonUtil.fail(res, 0, "Request not found or not awaiting payment.");
-
+    if (!paid) return null;
     await RequestTrackingModel.create({
-      ref_id: request._id,
-      status: TRACKING_STATUS.CONFIRM_PAYMENT,
-      description: "Paid by applicant",
+      ref_id: paid._id,
+      status: TRACKING_STATUS.CERTIFICATE_PAYMENT,
+      description: `Certificate fee paid by applicant${through} (products: ${due.certificate_fee!.product_count})`,
     });
-    if (toReview) {
-      await notifyAdminsOfSubmission(request);
-    } else if (!toExpert) {
-      // A renewal becomes the certificate now that it's approved.
-      await settleCertificateChange(request._id as mongoose.Types.ObjectId, "APPROVED");
-      await startCertificateApproval(request._id as mongoose.Types.ObjectId);
-    }
-
-    return CommonUtil.success(res, "Success", { _id: request._id });
-  } catch (error) {
-    return CommonUtil.serverError(res, error);
+    await settleCertificateChange(paid._id as mongoose.Types.ObjectId, "APPROVED");
+    await startCertificateApproval(paid._id as mongoose.Types.ObjectId);
+    return paid;
   }
-};
+
+  // A paid re-audit fee sends the record back to the Halal Expert who asked.
+  const toExpert = fee === "RE_AUDIT";
+  // A new application or a renewal paid at submission goes to the reviewer.
+  // (Amendments are free; the amendment check only settles records left from
+  // the old fees.)
+  const toReview =
+    !toExpert &&
+    (isHeldApplicationFee(due) ||
+      ((due.request_type === HALAL_REQUEST_TYPES.AMENDMENT ||
+        due.request_type === HALAL_REQUEST_TYPES.RENEWAL) &&
+        !!due.certificate_snapshot));
+  // A paid Re-Onsite Audit puts the amendment back on its on-site audit.
+  const backToAudit = toExpert && due.amendment_status === AMENDMENT_STATUS.RE_ONSITE_AUDIT;
+  const request = await RequestModel.findOneAndUpdate(
+    { ...waiting, "certificate_fee.paid_at": due.certificate_fee?.paid_at ?? null },
+    {
+      $set: {
+        ...(backToAudit ? { amendment_status: AMENDMENT_STATUS.ONSITE_AUDIT } : {}),
+        ...(toReview
+          ? { status: APP_STATUS.REQUEST }
+          : toExpert
+            ? {
+                status: APP_STATUS.EXPERT_REVIEW,
+                expert_review_status: EXPERT_REVIEW_STATUS.PENDING_REVIEW,
+              }
+            : {
+                status: APP_STATUS.APPROVED,
+                approvedAt: new Date(),
+                expert_review_status: null,
+              }),
+        payment_status: PAYMENT_STATUS.PAID,
+        paid_at: new Date(),
+        awaiting_payment_at: null,
+      },
+      ...settled,
+    },
+    { new: true },
+  );
+  if (!request) return null;
+
+  await RequestTrackingModel.create({
+    ref_id: request._id,
+    status: TRACKING_STATUS.CONFIRM_PAYMENT,
+    description: `Paid by applicant${through}`,
+  });
+  if (toReview) {
+    await notifyAdminsOfSubmission(request);
+  } else if (!toExpert) {
+    // A renewal becomes the certificate now that it's approved.
+    await settleCertificateChange(request._id as mongoose.Types.ObjectId, "APPROVED");
+    await startCertificateApproval(request._id as mongoose.Types.ObjectId);
+  }
+  return request;
+}
 
 export const getMyRequests = async (req: Request, res: Response) => {
   try {
@@ -1200,6 +1220,17 @@ export const cancelPayment = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
     if (!mongoose.isValidObjectId(id)) return CommonUtil.fail(res, -1, "Invalid request id");
+    // Not while the bank could still take the money for it.
+    const mine = await RequestModel.exists({ _id: id, applicant: req.applicant!._id });
+    const open = mine ? await releasePayments(id) : "FREE";
+    if (open === "PAID") return CommonUtil.fail(res, -1, "This fee has already been paid.");
+    if (open === "BUSY") {
+      return CommonUtil.fail(
+        res,
+        -1,
+        "A bank payment is still open. Finish it, or cancel again in a few minutes.",
+      );
+    }
     const request = await RequestModel.findOneAndUpdate(
       {
         _id: id,

@@ -27,7 +27,7 @@ describe("certification fee", () => {
     applicant = await createApplicant();
   });
 
-  it("saves the fee when a new application is paid and submitted", async () => {
+  it("saves the fee when a new application is submitted, and holds it until paid", async () => {
     const draft = await request(app)
       .post("/v1/requests/draft")
       .set(bearer(applicant.token))
@@ -66,6 +66,9 @@ describe("certification fee", () => {
     expect(submitted.body.status).toBe(1);
 
     const saved = (await RequestModel.findById(id).lean())!;
+    // Even with no bank set up, submitting never counts as paying.
+    expect(saved.status).toBe("AWAITING_PAYMENT");
+    expect(saved.payment_status).toBe("UNPAID");
     // The size fee plus the 60,000 request service fee, which isn't saved
     // as part of the certificate's fee.
     expect(saved.payment_amount).toBe(1560000);

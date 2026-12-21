@@ -12,3 +12,6 @@ delete process.env.FILE_STORAGE;
 // because dotenv would fill a missing value back in.
 process.env.WING_CLIENT_ID = "";
 process.env.WING_CLIENT_SECRET = "";
+// Same for the banks: a test that pays through one sets its own.
+process.env.ACLEDA_SECRET_KEY = "";
+process.env.ABA_API_KEY = "";

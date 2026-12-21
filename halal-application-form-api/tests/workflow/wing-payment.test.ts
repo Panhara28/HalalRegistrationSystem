@@ -132,7 +132,7 @@ describe("new application fee through Wing", () => {
   it("can't be marked paid by the applicant, either way", async () => {
     const record = await due();
 
-    expect((await post(`/v1/requests/${record._id}/confirm-payment`)).body.status).toBe(-1);
+    expect((await post(`/v1/requests/${record._id}/confirm-payment`)).status).toBe(404);
     await post("/v1/requests/draft", {
       _id: String(record._id),
       payment_status: PAYMENT_STATUS.PAID,

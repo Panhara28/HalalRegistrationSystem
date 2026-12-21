@@ -50,9 +50,6 @@ async function settle(id: mongoose.Types.ObjectId | string): Promise<boolean> {
   return false;
 }
 
-export const config = (_req: Request, res: Response) =>
-  CommonUtil.success(res, "Success", { gateway: wingEnabled() ? "WING" : null });
-
 // Starts a payment and returns Wing's payment page for the applicant.
 export const start = async (req: Request, res: Response) => {
   try {
