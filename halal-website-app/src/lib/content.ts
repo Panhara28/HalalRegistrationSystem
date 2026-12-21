@@ -165,8 +165,8 @@ export const contact = {
   address:
     "១៩-៦១ មហាវិថីសហព័ន្ធរុស្ស៊ី ភូមិទ្រុងមាន់ សង្កាត់អូរបែកក្អម ខណ្ឌសែនសុខ រាជធានីភ្នំពេញ ព្រះរាជាណាចក្រកម្ពុជា",
   phone: "(+855) 71 969 3363",
-  phoneNote: "(លេខាធិការដ្ឋាន)",
-  email: "contact@moc.gov.kh",
+  phoneNote: "",
+  email: "cambodiahalal@moc.gov.kh",
   website: "www.moc.gov.kh",
 };
 

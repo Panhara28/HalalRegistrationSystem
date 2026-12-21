@@ -12,29 +12,39 @@ import { useContent } from "@/lib/i18n";
 import { siteImages } from "@/lib/site-images";
 import { cn } from "@/lib/utils";
 
-const AUTOPLAY_MS = 3000;
+const AUTOPLAY_MS = 5000;
 
 export function HeroSlider() {
   const { heroSlides, ui } = useContent();
   const [api, setApi] = useState<CarouselApi>();
   const [current, setCurrent] = useState(0);
+  // The slides stop changing while the mouse is over the slider.
+  const [paused, setPaused] = useState(false);
 
   useEffect(() => {
     if (!api) return;
     const onSelect = () => setCurrent(api.selectedScrollSnap());
     onSelect();
     api.on("select", onSelect);
-    const timer = setInterval(() => api.scrollNext(), AUTOPLAY_MS);
     return () => {
-      clearInterval(timer);
       api.off("select", onSelect);
     };
   }, [api]);
 
+  useEffect(() => {
+    if (!api || paused) return;
+    const timer = setInterval(() => api.scrollNext(), AUTOPLAY_MS);
+    return () => clearInterval(timer);
+  }, [api, paused]);
+
   return (
     <section className="container-wide" aria-roledescription="carousel" aria-label={ui.events}>
       {/* Same side margin as the panels below, with rounded bottom corners. */}
-      <div className="relative overflow-hidden rounded-b-xl">
+      <div
+        className="relative overflow-hidden rounded-b-xl"
+        onMouseEnter={() => setPaused(true)}
+        onMouseLeave={() => setPaused(false)}
+      >
       <Carousel setApi={setApi} opts={{ loop: true }}>
         <CarouselContent className="ml-0">
           {heroSlides.map((_, i) => (

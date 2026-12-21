@@ -15,7 +15,8 @@ function splitName(name: string) {
 
 /**
  * Product tile: image, name, quantity, code, and the "ព័ត៌មានលម្អិត" tab on the bottom edge.
- * Name, quantity and code each have a fixed height, so every card is the same size.
+ * The name is one line (cut with "…" when too long); name, quantity and code each have a fixed
+ * height, so every card is the same size.
  */
 export function ProductCard({ product, className }: { product: Product; className?: string }) {
   const href = `/products/${product.id}`;
@@ -38,8 +39,8 @@ export function ProductCard({ product, className }: { product: Product; classNam
           imgClassName="transition group-hover:scale-105"
         />
       </Link>
-      <h3 className="mt-2 h-[5.25rem] text-lg leading-7 font-semibold text-brand" title={name}>
-        <Link href={href} className="line-clamp-3 [overflow-wrap:anywhere]">
+      <h3 className="mt-2 h-7 text-lg leading-7 font-semibold text-brand" title={name}>
+        <Link href={href} className="block truncate">
           {title}
         </Link>
       </h3>

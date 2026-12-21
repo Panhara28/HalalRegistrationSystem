@@ -51,7 +51,7 @@ export function SiteFooter() {
                 <a href="tel:+855719693363" className="font-semibold hover:underline">
                   {contact.phone}
                 </a>
-                <span>{contact.phoneNote}</span>
+                {contact.phoneNote && <span>{contact.phoneNote}</span>}
               </li>
               <li className="flex items-center gap-3">
                 <Mail className="size-4 shrink-0" aria-hidden />

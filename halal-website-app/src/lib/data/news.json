@@ -211,6 +211,7 @@
     "image": "/images/news/2026-07-31-phnom-penh/1.jpg",
     "images": ["/images/news/2026-07-31-phnom-penh/2.jpg", "/images/news/2026-07-31-phnom-penh/3.jpg", "/images/news/2026-07-31-phnom-penh/4.jpg", "/images/news/2026-07-31-phnom-penh/5.jpg", "/images/news/2026-07-31-phnom-penh/6.jpg", "/images/news/2026-07-31-phnom-penh/7.jpg", "/images/news/2026-07-31-phnom-penh/8.jpg"],
     "featured": true,
+    "imagePosition": "50% 10%",
     "titleNeedsReview": false
   },
   {

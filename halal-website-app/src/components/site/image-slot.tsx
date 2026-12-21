@@ -10,6 +10,7 @@ type ImageSlotProps = {
   imgClassName?: string;
   sizes?: string;
   priority?: boolean;
+  imgStyle?: React.CSSProperties;
   fit?: "cover" | "contain";
 };
 
@@ -24,6 +25,7 @@ export function ImageSlot({
   imgClassName,
   sizes = "100vw",
   priority,
+  imgStyle,
   fit = "cover",
 }: ImageSlotProps) {
   return (
@@ -35,6 +37,7 @@ export function ImageSlot({
           fill
           sizes={sizes}
           priority={priority}
+          style={imgStyle}
           className={cn(
             fit === "cover" ? "object-cover" : "object-contain",
             imgClassName,

@@ -7,7 +7,9 @@ import { ProductCard } from "@/components/site/product-card";
 import type { Product } from "@/lib/data/catalog";
 
 /** "ផលិតផលផ្សេងៗទៀត" strip: 5 cards across, arrows and a progress bar underneath. */
-export function ProductCarousel({ products }: { products: Product[] }) {
+export function ProductCarousel({ products, wide }: { products: Product[]; wide?: boolean }) {
+  // `wide` (full-width strips) shows 6 cards across from 1280px, so the card size stays the same.
+  const perRow = wide ? 6 : 5;
   const [api, setApi] = useState<CarouselApi>();
   const [progress, setProgress] = useState(0);
   const [visible, setVisible] = useState(1);
@@ -32,14 +34,14 @@ export function ProductCarousel({ products }: { products: Product[] }) {
       <Carousel setApi={setApi} opts={{ align: "start", slidesToScroll: 1 }}>
         <CarouselContent className="-ml-6 py-1">
           {products.map((p) => (
-            <CarouselItem key={p.id} className="basis-1/2 pl-6 sm:basis-1/3 lg:basis-1/5">
+            <CarouselItem key={p.id} className={`basis-1/2 pl-6 sm:basis-1/3 ${wide ? "lg:basis-1/5 xl:basis-1/6" : "lg:basis-1/5"}`}>
               <ProductCard product={p} />
             </CarouselItem>
           ))}
         </CarouselContent>
       </Carousel>
 
-      <div className={`mt-6 items-center gap-4 ${products.length > 5 ? "flex" : "flex lg:hidden"}`}>
+      <div className={`mt-6 items-center gap-4 ${products.length > perRow ? "flex" : "flex lg:hidden"}`}>
         <button
           type="button"
           onClick={() => api?.scrollPrev()}

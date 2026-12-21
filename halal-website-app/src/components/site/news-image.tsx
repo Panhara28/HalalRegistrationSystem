@@ -8,16 +8,19 @@ export function NewsImage({
   alt,
   sizes,
   priority,
+  position,
 }: {
   src: string | null;
   alt: string;
   sizes?: string;
   priority?: boolean;
+  /** CSS object-position, to choose which part of the picture stays when it is cropped. */
+  position?: string;
 }) {
   return (
     <div className="aspect-[16/9] w-full overflow-hidden">
       {src ? (
-        <ImageSlot src={src} alt={alt} sizes={sizes} priority={priority} />
+        <ImageSlot src={src} alt={alt} sizes={sizes} priority={priority} imgStyle={position ? { objectPosition: position } : undefined} />
       ) : (
         <div className="flex size-full items-center justify-center bg-gradient-to-br from-brand to-brand-dark">
           <span className="relative aspect-square h-3/5 overflow-hidden rounded-full bg-white">

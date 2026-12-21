@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PageContainer } from "@/components/site/page-parts";
-import { SearchBox } from "@/components/site/search-box";
 
 export const metadata: Metadata = { title: "ផលិតផលហាឡាលកម្ពុជា" };
 
@@ -13,7 +12,7 @@ const tiles = [
 
 export default function ProductsLandingPage() {
   return (
-    <PageContainer className="max-w-none px-6 md:px-12 lg:px-[168px] xl:px-[208px]">
+    <PageContainer className="max-w-none justify-center px-6 md:min-h-[50vh] md:px-12 lg:px-[168px] xl:px-[208px]">
       <div className="mx-auto grid w-full max-w-5xl gap-6 sm:grid-cols-2 md:gap-10">
         {tiles.map(({ href, label, white, blue }) => (
           <Link
@@ -29,11 +28,6 @@ export default function ProductsLandingPage() {
           </Link>
         ))}
       </div>
-
-      <hr className="my-4 border-slate-200" />
-
-      {/* Searching from here opens the full product list. */}
-      <SearchBox action="/products/all" className="mx-auto" />
     </PageContainer>
   );
 }

@@ -28,6 +28,10 @@ function PanelHeader({ title, href, action, Icon = Megaphone }: { title: string;
   );
 }
 
+// The article shown as the big card on /news goes first, then the newest others.
+const featuredNews = news.find((a) => a.featured) ?? news[0];
+const homeNews = [featuredNews, ...news.filter((a) => a !== featuredNews)].slice(0, 3);
+
 export function NewsProductsSection() {
   const { videos, ui } = useContent();
   const { lang } = useLang();
@@ -40,13 +44,13 @@ export function NewsProductsSection() {
       >
         <PanelHeader title={ui.latestNews} href="/news" action={ui.viewAll} />
         <ul className="flex flex-1 flex-col divide-y divide-slate-200 px-3">
-          {news.slice(0, 3).map((a) => {
+          {homeNews.map((a) => {
             const date = newsDate(a.date)[lang];
             const href = `/news/${a.slug}`;
             return (
               <li key={a.slug} className="flex flex-1 flex-col gap-3 py-3 sm:flex-row sm:items-center">
                 <Link href={href} className="block w-full shrink-0 overflow-hidden rounded-sm sm:w-[200px] lg:w-[170px] xl:w-[230px] 2xl:w-[270px]">
-                  <NewsImage src={a.image} alt={a.title.km} sizes="(min-width:1536px) 270px, 230px" />
+                  <NewsImage src={a.image} position={a.imagePosition} alt={a.title.km} sizes="(min-width:1536px) 270px, 230px" />
                 </Link>
                 <div className="flex min-w-0 flex-1 items-center gap-3">
                   <div className="flex w-16 shrink-0 flex-col items-center justify-center rounded-md border border-brand-soft bg-brand-soft py-2 leading-none text-brand shadow-sm sm:w-20">

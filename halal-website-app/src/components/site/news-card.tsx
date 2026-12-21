@@ -10,7 +10,7 @@ export function NewsCard({ article }: { article: NewsArticle }) {
   return (
     <article className="flex min-w-0 flex-col gap-3 py-4">
       <Link href={href} className="block overflow-hidden rounded-md">
-        <NewsImage src={article.image} alt={article.title.km} sizes="(min-width:1024px) 460px, 100vw" />
+        <NewsImage src={article.image} position={article.imagePosition} alt={article.title.km} sizes="(min-width:1024px) 460px, 100vw" />
       </Link>
       <h3 className="text-[20px] leading-9 font-semibold text-brand [overflow-wrap:anywhere]">
         <Link href={href} className="hover:underline">

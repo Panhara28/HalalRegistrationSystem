@@ -6,6 +6,8 @@ import { aboutPageEn, lawsPageEn } from "@/lib/data/en";
 import { aboutPage as c, lawsPage } from "@/lib/data/pages";
 import { cn } from "@/lib/utils";
 
+const PRINCIPLE = "គោលការណ៍";
+
 export const metadata: Metadata = { title: "អំពីយើង" };
 
 type Milestone = (typeof c.timeline)[number];
@@ -117,7 +119,21 @@ export default function AboutPage() {
               <div key={p.title} className="flex h-full flex-col items-center">
                 <div className="h-5 w-0.5 bg-brand" />
                 <div className="flex w-full flex-1 flex-col items-center justify-between gap-3 rounded-xl border-2 border-brand/70 bg-white px-1 py-4 sm:px-4">
-                  <span className="text-center font-moul text-[11.5px] leading-6 text-brand sm:text-lg sm:leading-9"><L km={p.title} en={lawsPageEn.standard.pillars[pi]} /></span>
+                  <span className="text-center font-moul text-[11.5px] leading-6 text-brand sm:text-lg sm:leading-9"><L
+                      km={
+                        // "គោលការណ៍" alone on the first line, the rest on the next.
+                        p.title.startsWith(PRINCIPLE) ? (
+                          <>
+                            {PRINCIPLE}
+                            <br />
+                            {p.title.slice(PRINCIPLE.length).trim()}
+                          </>
+                        ) : (
+                          p.title
+                        )
+                      }
+                      en={lawsPageEn.standard.pillars[pi]}
+                    /></span>
                   <div className="aspect-square w-28 md:w-36">
                     <ImageSlot src={p.image} alt={p.title} fit="contain" sizes="144px" />
                   </div>

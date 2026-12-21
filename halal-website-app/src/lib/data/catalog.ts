@@ -132,23 +132,23 @@ const om = "/images/products/one-more";
 // Real packshots from the client. Khmer names are copied from the pack where readable; the others
 // use the English pack name until the client gives the Khmer wording.
 const oneMoreNames = [
-  { nameKm: "ម្សៅស៊ុបបន្លែ ៤០០ក្រាម", nameEn: "Vegetable Powder 400g", file: "vegetable-powder" },
-  { nameKm: "ទឹកត្រី ៥០០មីលីលីត្រ", nameEn: "Fish Sauce 500ml", file: "fish-sauce" },
-  { nameKm: "Vital Premium Water 350ml", nameEn: "Vital Premium Water 350ml", file: "vital-water" },
-  { nameKm: "Mee Chiet Beef Stew Original 65g", nameEn: "Mee Chiet Beef Stew Original 65g", file: "beef-stew-cup" },
-  { nameKm: "Mee Chiet Stir Fried Salted Egg 80g", nameEn: "Mee Chiet Stir Fried Salted Egg 80g", file: "salted-egg-noodles" },
+  { name: "Mee Chiet Beef Stew Original Cup 65g", file: "beef-stew-cup-65g" },
+  { name: "Mee Chiet Stir Fried Salted Egg 80g", file: "stir-fried-salted-egg-80g" },
+  { name: "Mee Chiet Beef Stew Original 65g", file: "beef-stew-original-65g" },
+  { name: "Mee Chiet Chicken Soup 65g", file: "chicken-soup-65g" },
+  { name: "Mee Chiet Shrimp Sour Soup 65g", file: "shrimp-sour-soup-65g" },
 ];
 
 const oneMoreProducts: Product[] = oneMoreNames.map((t, i) => ({
   id: `om-0${i + 1}`,
-  nameKm: t.nameKm,
-  nameEn: t.nameEn,
+  nameKm: t.name,
+  nameEn: t.name,
   code: `OM-00${i + 1}`,
   certificateNo: "000 000 000",
   category: "food",
   certificateValidity: "000 000 000",
   companySlug: "one-more",
-  images: [`${om}/${t.file}.png`],
+  images: [`${om}/${t.file}.webp`],
 }));
 
 const ms = "/images/products/misota-food";
@@ -294,6 +294,11 @@ export const halalServices: HalalService[] = [
   photoRatio: ratio ?? 3834 / 1084,
   images: [photo ? `/images/services/${photo}.jpg` : null, null, null, null],
 }));
+
+/** Products shown in the homepage "ផលិតផលពេញនិយម" strip, in this order. Change the ids to change the strip. */
+export const popularProductIds = ["om-01", "cf-01", "ll-01", "ms-01", "p-01", "kf-01", "om-02", "cf-03", "ms-04", "kf-05"];
+export const popularProducts = () =>
+  popularProductIds.map((id) => products.find((p) => p.id === id)).filter((p): p is Product => !!p);
 
 export const getCompany = (slug: string) => companies.find((c) => c.slug === slug);
 export const getProduct = (id: string) => products.find((p) => p.id === id);

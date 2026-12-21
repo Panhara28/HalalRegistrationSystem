@@ -36,7 +36,7 @@ export default function NewsPage() {
                 </Link>
               </h1>
               <div className="overflow-hidden rounded-md">
-                <NewsImage src={featured.image} alt={featured.title.km} priority sizes="(min-width:1024px) 760px, 100vw" />
+                <NewsImage src={featured.image} position={featured.imagePosition} alt={featured.title.km} priority sizes="(min-width:1024px) 760px, 100vw" />
               </div>
               {/* The whole article, so nothing is cut off with "…". */}
               <div className="flex flex-col gap-4 text-justify text-[20px] leading-10 text-slate-700 [overflow-wrap:anywhere]">

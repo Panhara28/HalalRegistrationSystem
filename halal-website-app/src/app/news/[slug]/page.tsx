@@ -42,7 +42,7 @@ export default async function NewsArticlePage({ params }: PageProps<"/news/[slug
           <NewsGallery images={[article.image, ...article.images]} title={article.title.km} />
         ) : (
           <div className="mx-auto w-full max-w-4xl overflow-hidden rounded-md">
-            <NewsImage src={article.image} alt={article.title.km} priority sizes="(min-width:1024px) 896px, 100vw" />
+            <NewsImage src={article.image} position={article.imagePosition} alt={article.title.km} priority sizes="(min-width:1024px) 896px, 100vw" />
           </div>
         )}
 

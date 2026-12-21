@@ -154,8 +154,8 @@ export const contact = {
   address:
     "No. 19-61, Russian Federation Blvd, Phum Troung Mean, Sangkat Ou Baek Kam, Khan Sen Sok, Phnom Penh, Kingdom of Cambodia",
   phone: "(+855) 71 969 3363",
-  phoneNote: "(Secretariat)",
-  email: "contact@moc.gov.kh",
+  phoneNote: "",
+  email: "cambodiahalal@moc.gov.kh",
   website: "www.moc.gov.kh",
 };
 
