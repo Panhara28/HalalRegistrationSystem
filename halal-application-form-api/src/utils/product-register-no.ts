@@ -76,6 +76,6 @@ export async function withGeneratedRegisterNos(request: {
   company ??= (await CounterModel.findById(`register-company:${request.single_id}`).lean())
     ? await companyNumber(String(request.single_id))
     : null;
-  const companyRegisterNo = company ? `${pad3(company.seq)}/${company.year}` : null;
+  const companyRegisterNo = company ? pad3(company.seq) : null;
   return { rows, changed, companyRegisterNo };
 }

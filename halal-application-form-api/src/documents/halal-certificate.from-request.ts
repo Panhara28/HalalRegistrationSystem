@@ -1,5 +1,6 @@
 import { HalalCertificate } from "./halal-certificate.document";
 import {
+  HALAL_REQUEST_TYPES,
   REF_KEYS,
   certificateValidityYears,
   flattenBusinessData,
@@ -85,6 +86,23 @@ function dateParts(date: Date | null | undefined) {
   return { day, month, year };
 }
 
+// The company's Register No.: {company no.}{registration count}{renewal count}CHSC.
+// Registration count 1 = the first registration, +1 for every approved
+// renewal. Renewal count is that minus 1, but never below 1 (the policy skips
+// 0): 19911CHSC, then 19921CHSC, 19932CHSC ... 199109CHSC, 1991110CHSC.
+export function companyRegisterNo(
+  companyNo?: string | null,
+  history?: { request_type?: string; outcome?: string }[],
+): string | undefined {
+  if (!companyNo) return undefined;
+  const registrations =
+    1 +
+    (history ?? []).filter(
+      (h) => h.outcome === "APPROVED" && h.request_type === HALAL_REQUEST_TYPES.RENEWAL,
+    ).length;
+  return `${companyNo}${registrations}${Math.max(1, registrations - 1)}CHSC`;
+}
+
 export function certificateFromRequest(
   request: {
     name_kh?: string;
@@ -92,6 +110,7 @@ export function certificateFromRequest(
     reference?: Record<string, unknown>;
     product_register_nos?: { category: string; name: string; register_no: string }[];
     company_register_no?: string | null;
+    change_history?: { request_type?: string; outcome?: string }[];
     certificate_number?: { khmer: string; en: string } | null;
   },
   issuedAt?: Date | null,
@@ -132,7 +151,7 @@ export function certificateFromRequest(
       factoryTelNo: str("proInfo_phone"),
       email: str("ci_email"),
       contactNo: str("ad_phone_number"),
-      registerNo: request.company_register_no || undefined,
+      registerNo: companyRegisterNo(request.company_register_no, request.change_history),
     },
     issuingDate: dateParts(issuedAt),
     expiringDate: dateParts(expiringAt),

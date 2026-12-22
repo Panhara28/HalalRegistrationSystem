@@ -130,6 +130,8 @@ async function previousCertificateOf(request: RequestDocument | null, index: str
         reference: entry.previous_reference,
         product_register_nos: request.product_register_nos,
         company_register_no: request.company_register_no,
+        // Only the renewals approved before this old certificate was replaced.
+        change_history: (request.change_history ?? []).slice(0, Number(index)),
         certificate_number: request.certificate_number,
       },
       entry.previous_issued_at ?? undefined,

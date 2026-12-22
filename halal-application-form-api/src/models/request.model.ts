@@ -46,7 +46,8 @@ export interface IRequest {
   // certificate, entered by an admin in "Pre-check Certificate". Matched
   // to products by category + name.
   product_register_nos?: { category: string; name: string; register_no: string }[];
-  // The company's own register no., "{nth company of the year}/{year}" (003/2019).
+  // The company's number ("003"); the printed Register No. adds the
+  // registration and renewal counts and "CHSC" (see companyRegisterNo).
   company_register_no?: string | null;
   // Certificate sign-off (see CERT_APPROVAL_STATUS); null until the request
   // is APPROVED, at which point it's created automatically straight at
