@@ -129,6 +129,7 @@ async function previousCertificateOf(request: RequestDocument | null, index: str
         name_en: entry.previous_name_en || request.name_en,
         reference: entry.previous_reference,
         product_register_nos: request.product_register_nos,
+        company_register_no: request.company_register_no,
         certificate_number: request.certificate_number,
       },
       entry.previous_issued_at ?? undefined,
@@ -192,7 +193,12 @@ export const certificateProducts = async (req: Request, res: Response) => {
       if (generated.changed) {
         await RequestModel.updateOne(
           { _id: request._id },
-          { $set: { product_register_nos: generated.rows } },
+          {
+            $set: {
+              product_register_nos: generated.rows,
+              company_register_no: generated.companyRegisterNo,
+            },
+          },
         );
         request.product_register_nos = generated.rows;
       }
@@ -346,7 +352,12 @@ export async function startCertificateApproval(requestId: mongoose.Types.ObjectI
     if (generated.changed) {
       await RequestModel.updateOne(
         { _id: requestId },
-        { $set: { product_register_nos: generated.rows } },
+        {
+          $set: {
+            product_register_nos: generated.rows,
+            company_register_no: generated.companyRegisterNo,
+          },
+        },
       );
     }
 

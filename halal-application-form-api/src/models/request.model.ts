@@ -46,6 +46,8 @@ export interface IRequest {
   // certificate, entered by an admin in "Pre-check Certificate". Matched
   // to products by category + name.
   product_register_nos?: { category: string; name: string; register_no: string }[];
+  // The company's own register no., "{nth company of the year}/{year}" (003/2019).
+  company_register_no?: string | null;
   // Certificate sign-off (see CERT_APPROVAL_STATUS); null until the request
   // is APPROVED, at which point it's created automatically straight at
   // PENDING_OKNHA — no applicant review step anymore.
@@ -197,6 +199,7 @@ const schema = new Schema(
       ),
       default: null,
     },
+    company_register_no: { type: String, default: null },
     product_register_nos: {
       type: [
         new Schema(

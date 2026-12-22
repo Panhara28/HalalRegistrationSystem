@@ -91,6 +91,7 @@ export function certificateFromRequest(
     name_en?: string;
     reference?: Record<string, unknown>;
     product_register_nos?: { category: string; name: string; register_no: string }[];
+    company_register_no?: string | null;
     certificate_number?: { khmer: string; en: string } | null;
   },
   issuedAt?: Date | null,
@@ -131,6 +132,7 @@ export function certificateFromRequest(
       factoryTelNo: str("proInfo_phone"),
       email: str("ci_email"),
       contactNo: str("ad_phone_number"),
+      registerNo: request.company_register_no || undefined,
     },
     issuingDate: dateParts(issuedAt),
     expiringDate: dateParts(expiringAt),
