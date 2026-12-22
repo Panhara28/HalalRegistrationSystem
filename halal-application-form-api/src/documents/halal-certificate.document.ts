@@ -275,7 +275,7 @@ function certificatePage(c: HalalCertificate) {
     Column(
       Text(
         Span("លេខៈ"),
-        c.certNumberKhmer ? Span(` ${c.certNumberKhmer} `).font(TIMES) : leader(62, 10),
+        c.certNumberKhmer ? Span(` ${c.certNumberKhmer} `) : leader(62, 10),
         Span(CERT_NUMBER_SUFFIX_KM),
       )
         .font(SIEMREAP)
