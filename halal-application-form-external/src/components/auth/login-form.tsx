@@ -68,8 +68,8 @@ export function LoginForm() {
             <User className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 h-5 w-5" />
             <Input
               id="username"
-              type="email"
-              autoComplete="email"
+              type="text"
+              autoComplete="username"
               required
               className="pl-10"
               placeholder={t("usernamePlaceholder")}
