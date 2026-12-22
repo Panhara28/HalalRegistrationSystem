@@ -1,4 +1,5 @@
 import { HalalCertificate } from "./halal-certificate.document";
+import { certificateQrUrl } from "../utils/certificate-qr";
 import {
   HALAL_REQUEST_TYPES,
   REF_KEYS,
@@ -111,6 +112,8 @@ export function certificateFromRequest(
     product_register_nos?: { category: string; name: string; register_no: string }[];
     company_register_no?: string | null;
     change_history?: { request_type?: string; outcome?: string }[];
+    // With an id the certificate gets a QR code that opens it.
+    _id?: unknown;
     certificate_number?: { khmer: string; en: string } | null;
   },
   issuedAt?: Date | null,
@@ -133,6 +136,7 @@ export function certificateFromRequest(
   }
 
   return {
+    qrUrl: request._id ? certificateQrUrl(request._id) : undefined,
     certNumberKhmer: request.certificate_number?.khmer,
     certNumberEn: request.certificate_number?.en,
     company: {

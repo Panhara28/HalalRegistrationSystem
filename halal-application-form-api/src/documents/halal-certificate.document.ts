@@ -1,5 +1,6 @@
 import fs from "fs";
 import path from "path";
+import QRCode from "qrcode";
 import { Canvas, loadImage } from "skia-canvas";
 import { Column, Font, Row, Span, Table, TableCell, TableRow, Text, sone } from "sone";
 import { CERT_NUMBER_SUFFIX_EN, CERT_NUMBER_SUFFIX_KM } from "../utils/certificate-number";
@@ -70,6 +71,9 @@ export interface HalalCertificate {
   annexNo?: number;
   // The approvers' signature and seal images, drawn once they have approved.
   stamps?: CertificateStamps;
+  // Printed as a QR code at the foot of the certificate page; scanning it
+  // opens this certificate.
+  qrUrl?: string;
   products: Array<{
     no: number;
     brand?: string;
@@ -671,6 +675,10 @@ async function annexPages(c: HalalCertificate) {
 // Where the signers' printed names start on the certificate page: nothing is
 // stamped below this line, so no seal covers a name.
 const NAMES_Y = 664;
+// The certificate page's QR code: bottom-left, level with the register no.
+const QR_SIZE = 62;
+const QR_X = MARGIN_SIDE + 4;
+const QR_Y = MARGIN_TOP + 659;
 // Seal sizes (pt): on the certificate page, and on the annex pages (the
 // Minister's, the President's).
 const CERT_SEAL = 132;
@@ -802,6 +810,11 @@ async function renderPages(
       .width(230)
       .alignItems("center");
   };
+  // The QR code sits in the blank bottom-left of the certificate page, under
+  // the Minister's block, beside the register no. and dates.
+  const qr = c.qrUrl
+    ? await loadImage(await QRCode.toBuffer(c.qrUrl, { margin: 1, width: 300 }))
+    : null;
   const names =
     stamps.cabinet?.nameKh || stamps.cabinet?.nameEn || stamps.oknha?.nameKh || stamps.oknha?.nameEn
       ? await sone(
@@ -852,6 +865,7 @@ async function renderPages(
       sign(cabinetSignature, cabinetSeal, 150, 582, 180, 80, CERT_SEAL);
       sign(oknhaSignature, oknhaSeal, 418, 582, 142, 78, CERT_SEAL_PRESIDENT);
       if (names) ctx.drawCanvas(names, 0, NAMES_Y);
+      if (qr) ctx.drawImage(qr, QR_X, QR_Y, QR_SIZE, QR_SIZE);
     } else {
       // Annex pages: the Minister's seal sits on the last row of the products
       // table — half on that row, half below it — and half over the Brand

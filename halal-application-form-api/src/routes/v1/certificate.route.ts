@@ -1,8 +1,15 @@
 import { Route } from "../../utils/route-applier";
 import * as CertificateController from "../../controllers/certificates/certificate.controller";
+import * as HalalCertificateController from "../../controllers/certificates/halal-certificate.controller";
 
 // Applicant-facing certificate lookups (RENEWAL / AMENDMENT prefill).
 const routes: Route[] = [
+  {
+    // Public: the approved certificate a QR code on it points to (no login).
+    path: "/public/certificates/:id",
+    method: "get",
+    handler: HalalCertificateController.publicCertificatePdf,
+  },
   {
     path: "/certificates",
     method: "get",

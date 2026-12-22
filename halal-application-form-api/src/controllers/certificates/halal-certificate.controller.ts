@@ -40,6 +40,75 @@ export const samplePdf = async (_req: Request, res: Response) => {
   }
 };
 
+const loadRequestLean = (filter: Record<string, unknown>) => RequestModel.findOne(filter).lean();
+
+// The approved certificate's PDF for a request, or why it isn't available.
+async function approvedCertificatePdf(
+  request: NonNullable<Awaited<ReturnType<typeof loadRequestLean>>>,
+  part?: "certificate" | "annex",
+): Promise<{ pdf: Buffer; error?: undefined } | { error: string; pdf?: undefined }> {
+  // While a renewal/amendment is in progress the certificate stays available
+  // as it was (kept in certificate_snapshot) until the change is approved.
+  const snapshot = request.certificate_snapshot as {
+    name_kh?: string;
+    name_en?: string;
+    reference?: Record<string, unknown>;
+    certificate_approval?: typeof request.certificate_approval;
+  } | null;
+  const approvedSnapshot =
+    request.status !== APP_STATUS.APPROVED &&
+    snapshot?.certificate_approval?.status === CERT_APPROVAL_STATUS.APPROVED
+      ? snapshot
+      : null;
+  if (request.status !== APP_STATUS.APPROVED && !approvedSnapshot) {
+    return { error: "Your certificate is available once the request is approved." };
+  }
+  const certApproval = approvedSnapshot
+    ? approvedSnapshot.certificate_approval
+    : request.certificate_approval;
+  if (certApproval?.status !== CERT_APPROVAL_STATUS.APPROVED) {
+    return { error: "Your certificate is still being approved." };
+  }
+  const source = approvedSnapshot
+    ? {
+        ...request,
+        name_kh: approvedSnapshot.name_kh || request.name_kh,
+        name_en: approvedSnapshot.name_en || request.name_en,
+        reference: approvedSnapshot.reference ?? request.reference,
+        certificate_approval: certApproval,
+      }
+    : request;
+
+  // One file: the certificate, Annex 1 and one annex per approved amendment
+  // that added products (Annex 2, 3, ...).
+  // The President's and the Minister's signature and seal, as they approve.
+  const stamps = await certificateStamps(certApproval);
+  const pdf = await buildHalalCertificatePdf(
+    { ...certificateFromRequest(source, certificateIssuedAt(source)), stamps },
+    part,
+    part ? undefined : amendmentAnnexesOf(request),
+  );
+  return { pdf };
+}
+
+// Public: the certificate a QR code on it points to. Anyone with the link (the
+// request's id) can open an approved certificate, inline in the browser.
+export const publicCertificatePdf = async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+    if (!mongoose.isValidObjectId(id)) return res.status(404).send("Certificate not found.");
+    const request = await loadRequestLean({ _id: id });
+    if (!request) return res.status(404).send("Certificate not found.");
+    const built = await approvedCertificatePdf(request);
+    if (built.error !== undefined) return res.status(404).send("Certificate not found.");
+    res.setHeader("Content-Type", "application/pdf");
+    res.setHeader("Content-Disposition", 'inline; filename="halal-certificate.pdf"');
+    return res.send(built.pdf);
+  } catch (error) {
+    return CommonUtil.serverError(res, error);
+  }
+};
+
 // The applicant's own Halal certificate: available once the request is
 // APPROVED and the certificate approved by the Oknha Expert and then the
 // Cabinet.
@@ -47,57 +116,15 @@ export const myCertificatePdf = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
     if (!mongoose.isValidObjectId(id)) return CommonUtil.fail(res, -1, "Invalid request id");
-    const request = await RequestModel.findOne({ _id: id, applicant: req.applicant!._id }).lean();
+    const request = await loadRequestLean({ _id: id, applicant: req.applicant!._id });
     if (!request) return CommonUtil.fail(res, 0, "Request not found");
-
-    // While a renewal/amendment is in progress the certificate stays available
-    // as it was (kept in certificate_snapshot) until the change is approved.
-    const snapshot = request.certificate_snapshot as {
-      name_kh?: string;
-      name_en?: string;
-      reference?: Record<string, unknown>;
-      certificate_approval?: typeof request.certificate_approval;
-    } | null;
-    const approvedSnapshot =
-      request.status !== APP_STATUS.APPROVED &&
-      snapshot?.certificate_approval?.status === CERT_APPROVAL_STATUS.APPROVED
-        ? snapshot
-        : null;
-    if (request.status !== APP_STATUS.APPROVED && !approvedSnapshot) {
-      return CommonUtil.fail(
-        res,
-        -1,
-        "Your certificate is available once the request is approved.",
-      );
-    }
-    const certApproval = approvedSnapshot
-      ? approvedSnapshot.certificate_approval
-      : request.certificate_approval;
-    if (certApproval?.status !== CERT_APPROVAL_STATUS.APPROVED) {
-      return CommonUtil.fail(res, -1, "Your certificate is still being approved.");
-    }
-    const source = approvedSnapshot
-      ? {
-          ...request,
-          name_kh: approvedSnapshot.name_kh || request.name_kh,
-          name_en: approvedSnapshot.name_en || request.name_en,
-          reference: approvedSnapshot.reference ?? request.reference,
-          certificate_approval: certApproval,
-        }
-      : request;
 
     // ?part=certificate / ?part=annex gives one of the files; none, the whole.
     const part =
       req.query.part === "certificate" || req.query.part === "annex" ? req.query.part : undefined;
-    // One file: the certificate, Annex 1 and one annex per approved amendment
-    // that added products (Annex 2, 3, ...).
-    // The President's and the Minister's signature and seal, as they approve.
-    const stamps = await certificateStamps(certApproval);
-    const pdf = await buildHalalCertificatePdf(
-      { ...certificateFromRequest(source, certificateIssuedAt(source)), stamps },
-      part,
-      part ? undefined : amendmentAnnexesOf(request),
-    );
+    const built = await approvedCertificatePdf(request, part);
+    if (built.error !== undefined) return CommonUtil.fail(res, -1, built.error);
+    const pdf = built.pdf;
     // Not "application/pdf", and no Content-Disposition/filename: download
     // managers (IDM, Free Download Manager, etc.) hook on exactly those —
     // either one alone was enough to intercept the response before the
