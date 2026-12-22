@@ -37,7 +37,13 @@ type Notification = {
     | "ADD_ITEM_ACCEPTED"
     | "ADD_ITEM_RETURNED"
     | "ADD_ITEM_REJECTED"
-    | "REQUEST_RETURNED";
+    | "REQUEST_RETURNED"
+    | "CUSTOM";
+  // CUSTOM: set up by the admin; the text comes with the notification.
+  title_en?: string;
+  title_km?: string;
+  message_en?: string;
+  message_km?: string;
   request: string;
   data: {
     single_id?: string;
@@ -92,6 +98,12 @@ export default function NotificationBell() {
 
   const text = (n: Notification) => {
     const ref = n.data.single_id ?? "";
+    if (n.type === "CUSTOM") {
+      return {
+        title: (km ? n.title_km : n.title_en) || n.title_en || "",
+        body: (km ? n.message_km : n.message_en) || n.message_en || "",
+      };
+    }
     if (n.type === "INSPECTION_SCHEDULED") {
       return {
         title: km ? "បានកំណត់កាលវិភាគត្រួតពិនិត្យទីតាំង" : "On-site audit scheduled",

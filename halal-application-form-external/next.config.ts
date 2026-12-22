@@ -25,6 +25,8 @@ const nextConfig: NextConfig = {
   output: "standalone",
   outputFileTracingRoot: path.join(__dirname),
   poweredByHeader: false,
+  // No "N" badge in development; errors still show.
+  devIndicators: false,
   experimental: {
     // Uploads pass through proxy.ts on their way to the API, which accepts up to 20 MB per file.
     proxyClientMaxBodySize: "22mb",
