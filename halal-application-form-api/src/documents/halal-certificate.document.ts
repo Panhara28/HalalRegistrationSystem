@@ -675,10 +675,13 @@ async function annexPages(c: HalalCertificate) {
 // Where the signers' printed names start on the certificate page: nothing is
 // stamped below this line, so no seal covers a name.
 const NAMES_Y = 664;
-// The certificate page's QR code: bottom-left, level with the register no.
-const QR_SIZE = 62;
-const QR_X = MARGIN_SIDE + 4;
-const QR_Y = MARGIN_TOP + 659;
+// The certificate page's QR code: level with the register no.
+const QR_SIZE = 54;
+// Centred in the bottom row's left column (half the content width, less the
+// row's 24pt gap).
+const QR_X = MARGIN_SIDE + (CONTENT_WIDTH - 24) / 4 - QR_SIZE / 2;
+// Clear of the Minister's printed name above it; bottom edge where it was.
+const QR_Y = MARGIN_TOP + 667;
 // Seal sizes (pt): on the certificate page, and on the annex pages (the
 // Minister's, the President's).
 const CERT_SEAL = 132;
