@@ -1,4 +1,5 @@
 import CounterModel from "../models/counter.model";
+import RequestModel from "../models/request.model";
 import { REF_KEYS, flattenBusinessData } from "./halal-cert";
 import { phnomPenhYear } from "./certificate-number";
 import { registerNoFor } from "../documents/halal-certificate.from-request";
@@ -78,4 +79,31 @@ export async function withGeneratedRegisterNos(request: {
     : null;
   const companyRegisterNo = company ? pad3(company.seq) : null;
   return { rows, changed, companyRegisterNo };
+}
+
+// Fills in any missing numbers on a request (saving them) and updates the
+// object in place, so a certificate built from it right after shows them.
+// Used wherever a certificate is built, including ones approved before
+// numbers were generated.
+export async function ensureRegisterNos(request: {
+  _id: unknown;
+  single_id: string;
+  reference?: unknown;
+  product_register_nos?: RegisterNoRow[];
+  company_register_no?: string | null;
+}): Promise<void> {
+  const generated = await withGeneratedRegisterNos(request);
+  const companyChanged = (request.company_register_no ?? null) !== generated.companyRegisterNo;
+  if (!generated.changed && !companyChanged) return;
+  await RequestModel.updateOne(
+    { _id: request._id },
+    {
+      $set: {
+        product_register_nos: generated.rows,
+        company_register_no: generated.companyRegisterNo,
+      },
+    },
+  );
+  request.product_register_nos = generated.rows;
+  request.company_register_no = generated.companyRegisterNo;
 }

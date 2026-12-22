@@ -7,7 +7,7 @@ import {
   registerNoFor,
 } from "../../documents/halal-certificate.from-request";
 import { certificateStamps } from "../../utils/certificate-stamps";
-import { withGeneratedRegisterNos } from "../../utils/product-register-no";
+import { ensureRegisterNos, withGeneratedRegisterNos } from "../../utils/product-register-no";
 import { nextCertificateNumber } from "../../utils/certificate-number";
 import {
   REF_KEYS,
@@ -69,6 +69,7 @@ async function approvedCertificatePdf(
   if (certApproval?.status !== CERT_APPROVAL_STATUS.APPROVED) {
     return { error: "Your certificate is still being approved." };
   }
+  await ensureRegisterNos(request);
   const source = approvedSnapshot
     ? {
         ...request,
@@ -211,27 +212,13 @@ async function loadCertifiableRequest(req: Request) {
 }
 
 // "Pre-check Certificate": the products that will be listed on the
-// certificate, each with its Product Register No. (blank until entered).
+// certificate, each with its Product Register No. (generated if missing).
 export const certificateProducts = async (req: Request, res: Response) => {
   try {
     const loaded = await loadCertifiableRequest(req);
     if ("error" in loaded) return CommonUtil.fail(res, loaded.code ?? -1, loaded.error!);
     const { request } = loaded;
-    if (!request.certificate_approval) {
-      const generated = await withGeneratedRegisterNos(request);
-      if (generated.changed) {
-        await RequestModel.updateOne(
-          { _id: request._id },
-          {
-            $set: {
-              product_register_nos: generated.rows,
-              company_register_no: generated.companyRegisterNo,
-            },
-          },
-        );
-        request.product_register_nos = generated.rows;
-      }
-    }
+    await ensureRegisterNos(request);
     const products = flattenBusinessData(
       (request.reference as Record<string, unknown>)?.[REF_KEYS.businessData],
     ).map((p, i) => ({
@@ -332,6 +319,7 @@ export const adminCertificatePdf = async (req: Request, res: Response) => {
       return CommonUtil.fail(res, -1, "The certificate is available once the request is approved.");
     }
 
+    await ensureRegisterNos(request);
     // The issue date stays blank until the Cabinet has approved.
     const stamps = await certificateStamps(request.certificate_approval);
     const pdf = await buildHalalCertificatePdf({

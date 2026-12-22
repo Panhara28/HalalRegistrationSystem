@@ -135,8 +135,11 @@ export function certificateFromRequest(
     );
   }
 
+  const registerNo = companyRegisterNo(request.company_register_no, request.change_history);
   return {
     qrUrl: request._id ? certificateQrUrl(request._id) : undefined,
+    // The certificate page's Register No.: the company's, as on the annex.
+    registerNo,
     certNumberKhmer: request.certificate_number?.khmer,
     certNumberEn: request.certificate_number?.en,
     company: {
@@ -155,7 +158,7 @@ export function certificateFromRequest(
       factoryTelNo: str("proInfo_phone"),
       email: str("ci_email"),
       contactNo: str("ad_phone_number"),
-      registerNo: companyRegisterNo(request.company_register_no, request.change_history),
+      registerNo,
     },
     issuingDate: dateParts(issuedAt),
     expiringDate: dateParts(expiringAt),
