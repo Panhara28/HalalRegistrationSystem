@@ -10,6 +10,7 @@
 // pages them (GET /admin/activities), so the log is never cut short.
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   Building2,
   CheckCircle2,
@@ -48,7 +49,7 @@ type LogRow = {
   whenLabel: string;
 };
 
-const ACTIONS = [
+export const ACTIONS = [
   { value: "SUBMIT", label: "Submitted", icon: Send },
   { value: "REVIEW", label: "Opened for review", icon: Eye },
   { value: "ALLOCATE", label: "Allocated", icon: UserCog },
@@ -106,6 +107,7 @@ function buildRows(list: any[]): LogRow[] {
 }
 
 export default function ActivitiesLog() {
+  const router = useRouter();
   const [rows, setRows] = useState<LogRow[]>([]);
   const [totalItems, setTotalItems] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
@@ -254,7 +256,19 @@ export default function ActivitiesLog() {
                   const meta = actionMeta(row.action);
                   const Icon = meta.icon;
                   return (
-                    <tr key={row.id} className="bg-white hover:bg-gray-50 transition-colors">
+                    <tr
+                      key={`${row.kind}-${row.id}`}
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => router.push(`/activities-log/${row.kind}/${row.id}`)}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter" || event.key === " ") {
+                          event.preventDefault();
+                          router.push(`/activities-log/${row.kind}/${row.id}`);
+                        }
+                      }}
+                      className="cursor-pointer bg-white hover:bg-gray-50 transition-colors"
+                    >
                       <td className="px-4 py-3">
                         <span className="inline-flex items-center gap-1.5 text-gray-700">
                           <Icon className="h-4 w-4 text-gray-400 shrink-0" />

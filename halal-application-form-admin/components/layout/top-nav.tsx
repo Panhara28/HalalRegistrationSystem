@@ -292,6 +292,8 @@ export default function TopNav() {
     ["/pending-applications", tr("nav.pendingApplication")],
     ["/requests", tr("nav.requests")],
     ["/applications", tr("nav.applications")],
+    ["/payments", tr("nav.payments")],
+    ["/notifications", tr("nav.notificationManagement")],
     ["/reports", tr("nav.reports")],
     ["/activities-log", tr("nav.activitiesLog")],
     ["/external-users", tr("nav.externalUsers")],

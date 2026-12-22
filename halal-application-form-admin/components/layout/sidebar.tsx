@@ -36,6 +36,8 @@ import {
   Hourglass,
   Stamp,
   PenLine,
+  Wallet,
+  BellRing,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -170,6 +172,20 @@ function buildMenuData(locale: "en" | "km"): MenuSection[] {
               icon: Stamp,
             },
           ],
+          roles: ["admin"],
+        },
+        {
+          id: "notification-management",
+          label: n("notificationManagement"),
+          href: "/notifications",
+          icon: BellRing,
+          roles: ["admin"],
+        },
+        {
+          id: "payments",
+          label: n("payments"),
+          href: "/payments",
+          icon: Wallet,
           roles: ["admin"],
         },
         {
