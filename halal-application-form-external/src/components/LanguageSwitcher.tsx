@@ -6,6 +6,9 @@ import { useRouter, usePathname } from "next/navigation";
 import { type Locale } from "../../i18n.config";
 import { useSwitchLocale } from "@/components/LocaleShell";
 
+const locales: Locale[] = ["km", "en"];
+const languageNames: Record<Locale, string> = { km: "ខ្មែរ", en: "EN" };
+
 export default function LanguageSwitcher({
   variant = "dropdown",
 }: {
@@ -47,7 +50,7 @@ export default function LanguageSwitcher({
                 locale === lang ? "font-bold text-slate-900" : "text-slate-500 hover:text-slate-900"
               }
             >
-              {lang === "en" ? "EN" : languageNames[lang]}
+              {languageNames[lang]}
             </button>
           </span>
         ))}
