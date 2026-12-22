@@ -1,5 +1,6 @@
 "use client";
 
+import { Globe } from "lucide-react";
 import { useLocale } from "next-intl";
 import { useRouter, usePathname } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -16,7 +17,11 @@ const languageNames: Record<string, string> = {
   km: "ខ្មែរ",
 };
 
-export default function LanguageSwitcher() {
+export default function LanguageSwitcher({
+  variant = "dropdown",
+}: {
+  variant?: "dropdown" | "inline";
+}) {
   const locale = useLocale();
   const router = useRouter();
   const pathname = usePathname();
@@ -31,6 +36,29 @@ export default function LanguageSwitcher() {
 
     router.push(newPath);
   };
+
+  if (variant === "inline") {
+    return (
+      <div className="flex items-center gap-2 text-sm">
+        <Globe className="h-4 w-4 text-slate-500" aria-hidden />
+        {locales.map((lang, i) => (
+          <span key={lang} className="flex items-center gap-2">
+            {i > 0 && <span className="text-slate-400">/</span>}
+            <button
+              type="button"
+              onClick={() => handleLanguageChange(lang)}
+              aria-current={locale === lang ? "true" : undefined}
+              className={
+                locale === lang ? "font-bold text-slate-900" : "text-slate-500 hover:text-slate-900"
+              }
+            >
+              {lang === "en" ? "EN" : languageNames[lang]}
+            </button>
+          </span>
+        ))}
+      </div>
+    );
+  }
 
   return (
     <DropdownMenu>

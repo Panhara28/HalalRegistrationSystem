@@ -68,7 +68,8 @@ export function LoginForm() {
             <User className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 h-5 w-5" />
             <Input
               id="username"
-              type="text"
+              type="email"
+              autoComplete="email"
               required
               className="pl-10"
               placeholder={t("usernamePlaceholder")}
@@ -124,7 +125,7 @@ export function LoginForm() {
 
         <Button
           type="submit"
-          className="w-full bg-gradient-to-br from-blue-800 via-blue-700 to-blue-600 hover:from-blue-700 hover:via-blue-600 hover:to-blue-500 text-white"
+          className="w-full bg-[#3b4fa0] hover:bg-[#2f4189] text-white"
           disabled={isLoading}
         >
           {isLoading ? t("submitting") : t("submit")}

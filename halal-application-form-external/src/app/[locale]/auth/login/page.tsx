@@ -25,7 +25,7 @@ export default async function LoginPage({ params }: Props) {
       <AuthBrandSection />
       <div className="relative w-full lg:w-1/2 flex items-center justify-center p-8 bg-white">
         <div className="absolute top-4 right-4">
-          <LanguageSwitcher />
+          <LanguageSwitcher variant="inline" />
         </div>
         <div className="w-full max-w-md">
           <Suspense fallback={<div className="text-center">Loading...</div>}>
