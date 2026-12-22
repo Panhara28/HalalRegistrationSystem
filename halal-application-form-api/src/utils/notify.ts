@@ -22,6 +22,7 @@ export const PLACEHOLDERS: Record<string, string> = {
   fee: "Fee (application, re-audit or certificate)",
   bank: "Bank",
   receipt_no: "Receipt number",
+  certificate_no: "Certificate number (certificate approval)",
   reason: "Reason or note from the officer",
   link: "Link to the request page in the applicant app",
   receipt_link: "Link to the receipt (payment notifications)",
@@ -36,6 +37,7 @@ export const SAMPLE_VARS: Record<string, string> = {
   fee: "application fee",
   bank: "ABA",
   receipt_no: "HAL-RCP-2026-0001",
+  certificate_no: "HC-2026-0001",
   reason: "Please add the missing document.",
   link: "https://halal.example/en/applications/6b0000000000000000000001",
   receipt_link: "https://halal.example/en/payments/6b0000000000000000000002/receipt",
@@ -92,6 +94,7 @@ export async function varsFor(requestId: unknown, data: Record<string, unknown>)
     fee: String(data.fee ?? ""),
     bank: String(data.bank ?? ""),
     receipt_no: String(data.receipt_no ?? ""),
+    certificate_no: String(data.certificate_no ?? ""),
     reason: String(data.reason ?? ""),
     link: "",
     receipt_link: "",
@@ -120,7 +123,11 @@ async function deliver({ template, requestId, data }: Send): Promise<void> {
   };
   const paymentId = data.payment_id;
   const en = withLinks(vars, "en", request._id, paymentId);
-  const km = withLinks(vars, "km", request._id, paymentId);
+  const km = {
+    ...withLinks(vars, "km", request._id, paymentId),
+    // The Khmer text writes the certificate number in Khmer digits.
+    certificate_no: String(data.certificate_no_km ?? vars.certificate_no),
+  };
   const title_en = render(template.title_en, en);
   const title_km = render(template.title_km || template.title_en, km);
   const message_en = render(template.message_en, en);
@@ -358,6 +365,36 @@ const DEFAULTS: Default[] = [
       "Your payment for {{single_id}} is being checked by our team. We will tell you the result.",
     message_km:
       "ការទូទាត់របស់អ្នកសម្រាប់ {{single_id}} កំពុងត្រូវបានក្រុមការងារពិនិត្យ។ យើងនឹងជូនដំណឹងលទ្ធផល។",
+  },
+  {
+    key: "CERTIFICATE_OKNHA_APPROVED",
+    category: "Certificate",
+    name: "Certificate: Oknha approved",
+    description:
+      "The President of HICIRAC (Oknha Expert) approved the certificate. It now waits for the Minister (Cabinet).",
+    trigger: { kind: "EVENT", value: "CERTIFICATE_OKNHA_APPROVED" },
+    channels: { in_app: true, sms: false },
+    title_en: "Certificate approved by the President of HICIRAC",
+    title_km: "វិញ្ញាបនបត្របានអនុម័តដោយប្រធាន HICIRAC",
+    message_en:
+      "The President of HICIRAC approved the certificate for {{single_id}}. It now waits for the final approval of the Minister. {{link}}",
+    message_km:
+      "ប្រធាន HICIRAC បានអនុម័តវិញ្ញាបនបត្រសម្រាប់ {{single_id}}។ ឥឡូវកំពុងរង់ចាំការអនុម័តចុងក្រោយពីរដ្ឋមន្ត្រី។ {{link}}",
+  },
+  {
+    key: "CERTIFICATE_APPROVED",
+    category: "Certificate",
+    name: "Certificate: Cabinet approved (final)",
+    description:
+      "The Minister of Commerce (Cabinet) gave the final approval: the halal certificate is ready.",
+    trigger: { kind: "EVENT", value: "CERTIFICATE_APPROVED" },
+    channels: { in_app: true, sms: true },
+    title_en: "Your halal certificate is approved",
+    title_km: "វិញ្ញាបនបត្រហាឡាលរបស់អ្នកត្រូវបានអនុម័ត",
+    message_en:
+      "Your halal certificate {{certificate_no}} for {{single_id}} was approved. You can view and download it now. {{link}}",
+    message_km:
+      "វិញ្ញាបនបត្រហាឡាល {{certificate_no}} សម្រាប់ {{single_id}} ត្រូវបានអនុម័ត។ អ្នកអាចមើល និងទាញយកបានឥឡូវនេះ។ {{link}}",
   },
 ];
 

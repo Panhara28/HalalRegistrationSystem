@@ -36,6 +36,8 @@ export const EVENT_KM: Record<string, string> = {
   PAYMENT_FAILED: "ធនាគារបដិសេធ ឬលុបចោលការទូទាត់",
   PAYMENT_EXPIRED: "ការទូទាត់អស់ពេល",
   PAYMENT_UNDER_REVIEW: "ការទូទាត់ត្រូវបានរង់ចាំការពិនិត្យ",
+  CERTIFICATE_OKNHA_APPROVED: "ប្រធាន HICIRAC (Oknha) អនុម័តវិញ្ញាបនបត្រ",
+  CERTIFICATE_APPROVED: "គណៈរដ្ឋមន្ត្រីអនុម័តវិញ្ញាបនបត្រចុងក្រោយ",
 };
 
 export const category = (name: string | undefined, km: boolean) =>
@@ -63,6 +65,7 @@ export const PLACEHOLDER_KM: Record<string, string> = {
   fee: "ប្រភេទថ្លៃសេវា",
   bank: "ធនាគារ",
   receipt_no: "លេខបង្កាន់ដៃ",
+  certificate_no: "លេខវិញ្ញាបនបត្រ (ពេលអនុម័តវិញ្ញាបនបត្រ)",
   reason: "មូលហេតុ ឬកំណត់ចំណាំពីមន្ត្រី",
   link: "តំណទៅទំព័រសំណើក្នុងកម្មវិធីអ្នកដាក់ពាក្យ",
   receipt_link: "តំណទៅបង្កាន់ដៃ (ការជូនដំណឹងអំពីការទូទាត់)",

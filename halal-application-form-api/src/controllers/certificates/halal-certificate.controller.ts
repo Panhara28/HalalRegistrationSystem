@@ -17,6 +17,7 @@ import {
 import RequestModel, { RequestDocument } from "../../models/request.model";
 import RequestTrackingModel from "../../models/request-tracking.model";
 import UserModel from "../../models/user.model";
+import { fireEvent } from "../../utils/notify";
 import { notifyUser } from "../notifications/user-notification.controller";
 import { APP_STATUS, CERT_APPROVAL_STATUS, ROLES, TRACKING_STATUS } from "../../utils/constants";
 import { CONFIREL_SAMPLE } from "../../documents/halal-certificate.sample";
@@ -474,6 +475,7 @@ export const approveCertificate = async (req: Request, res: Response) => {
           }),
         ),
       );
+      await fireEvent("CERTIFICATE_OKNHA_APPROVED", request._id, {});
       return CommonUtil.success(
         res,
         "Approved — sent to the Minister Of Commerce, Chairman of CHSC.",
@@ -502,12 +504,21 @@ export const approveCertificate = async (req: Request, res: Response) => {
       // The certificate number is given once, here, by the server: the first
       // final approval numbers it, and a renewal or amendment keeps that number.
       if (!request.certificate_number) {
-        const number = await nextCertificateNumber(updated.certificate_approval?.cabinet_at ?? new Date());
+        const number = await nextCertificateNumber(
+          updated.certificate_approval?.cabinet_at ?? new Date(),
+        );
         await RequestModel.updateOne(
           { _id: id, certificate_number: null },
           { $set: { certificate_number: number } },
         );
       }
+      const number =
+        request.certificate_number ??
+        (await RequestModel.findById(id).select("certificate_number").lean())?.certificate_number;
+      await fireEvent("CERTIFICATE_APPROVED", request._id, {
+        certificate_no: number?.en ?? "",
+        certificate_no_km: number?.khmer ?? "",
+      });
       return CommonUtil.success(res, "Certificate approved.", updated.certificate_approval);
     }
 

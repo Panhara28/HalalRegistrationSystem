@@ -26,6 +26,8 @@ export const SYSTEM_EVENTS: Record<string, string> = {
   PAYMENT_FAILED: "A bank payment was declined or cancelled",
   PAYMENT_EXPIRED: "A bank payment ran out of time",
   PAYMENT_UNDER_REVIEW: "A payment was held for a person to check",
+  CERTIFICATE_OKNHA_APPROVED: "The Oknha Expert approved the certificate",
+  CERTIFICATE_APPROVED: "The Cabinet gave the final certificate approval",
 };
 
 // Workflow actions the timeline logs on a request (not the retired audit ones).

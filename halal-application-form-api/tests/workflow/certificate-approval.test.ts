@@ -3,7 +3,10 @@ import { Types } from "mongoose";
 import { describe, expect, it } from "vitest";
 import app from "../../src/app";
 import FileModel from "../../src/models/file.model";
+import ApplicantNotificationModel from "../../src/models/applicant-notification.model";
+import NotificationLogModel from "../../src/models/notification-log.model";
 import RequestModel from "../../src/models/request.model";
+import { ensureNotificationTemplates } from "../../src/utils/notify";
 import { APP_STATUS, CERT_APPROVAL_STATUS, ROLES } from "../../src/utils/constants";
 import { useDatabase } from "../helpers/db";
 import {
@@ -159,5 +162,39 @@ describe("certificate approval", () => {
 
     expect((await approve(oknha.token, record._id)).body.status).not.toBe(1);
     expect((await approvalOf(record._id)).status).toBe(CERT_APPROVAL_STATUS.PENDING_OKNHA);
+  });
+});
+
+describe("certificate approval tells the applicant", () => {
+  it("sends a message when the Oknha approves and again at the Cabinet's final approval", async () => {
+    await seedDefaultRoles();
+    await ensureNotificationTemplates();
+    const oknha = await createUser(ROLES.OKNHA_EXPERT);
+    const cabinet = await createUser(ROLES.CABINET);
+    const applicant = await createApplicant();
+    const record = await createCertificate(CERT_APPROVAL_STATUS.PENDING_OKNHA, {
+      applicant: applicant.applicant._id,
+    });
+    await RequestModel.updateOne({ _id: record._id }, { applicant: applicant.applicant._id });
+
+    const sent = async (template: string) =>
+      NotificationLogModel.find({ template, request: record._id, channel: "IN_APP" }).lean();
+
+    expect((await approve(oknha.token, record._id)).body.status).toBe(1);
+    expect(await sent("CERTIFICATE_OKNHA_APPROVED")).toHaveLength(1);
+    expect(await sent("CERTIFICATE_APPROVED")).toHaveLength(0);
+
+    expect((await approve(cabinet.token, record._id)).body.status).toBe(1);
+    expect(await sent("CERTIFICATE_APPROVED")).toHaveLength(1);
+    const note = await ApplicantNotificationModel.findOne({
+      applicant: applicant.applicant._id,
+      template: "CERTIFICATE_APPROVED",
+    }).lean();
+    const saved = await RequestModel.findById(record._id).lean();
+    expect(saved?.certificate_number).toBeTruthy();
+    const number = saved?.certificate_number as { en: string; khmer: string };
+    expect(note?.message_en).toContain(number.en);
+    expect(note?.message_en).not.toContain("[object");
+    expect(note?.message_km).toContain(number.khmer);
   });
 });
