@@ -1,7 +1,6 @@
 import { Route } from "../../utils/route-applier";
 import * as BankPaymentController from "../../controllers/payments/bank-payment.controller";
 import { ROLES } from "../../utils/constants";
-import * as WingPaymentController from "../../controllers/payments/wing-payment.controller";
 
 const routes: Route[] = [
   {
@@ -59,26 +58,6 @@ const routes: Route[] = [
     authentication: true,
     authorized_roles: [ROLES.ADMIN],
     handler: BankPaymentController.adminList,
-  },
-  {
-    path: "/requests/:id/wing-payment",
-    method: "post",
-    authentication: true,
-    applicant_only: true,
-    handler: WingPaymentController.start,
-  },
-  {
-    path: "/requests/:id/wing-payment/verify",
-    method: "post",
-    authentication: true,
-    applicant_only: true,
-    handler: WingPaymentController.verify,
-  },
-  {
-    // Called by Wing: this is the "Callback URL (Webhook)" given to them.
-    path: "/payments/wing/webhook",
-    method: "post",
-    handler: WingPaymentController.webhook,
   },
 ];
 

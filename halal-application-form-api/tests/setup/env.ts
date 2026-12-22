@@ -10,8 +10,6 @@ delete process.env.AUTH_DEBUG_CODES;
 delete process.env.FILE_STORAGE;
 // Keep the real Wing keys in .env out of the tests. Empty rather than deleted,
 // because dotenv would fill a missing value back in.
-process.env.WING_CLIENT_ID = "";
-process.env.WING_CLIENT_SECRET = "";
 // Same for the banks: a test that pays through one sets its own.
 process.env.ACLEDA_SECRET_KEY = "";
 process.env.ABA_API_KEY = "";

@@ -81,11 +81,30 @@ export const applicantLoginLimiter = accountLimiter((body) => body.username ?? b
 
 // The banks' payment callbacks: public, and each one makes us ask the bank. A
 // refused callback loses nothing, the reconcile job asks again.
+// Per IP: a flood from one address.
 export const paymentCallbackLimiter = rateLimit({
   windowMs: 60 * 1000,
-  limit: 120,
+  limit: intFromEnv("PAYMENT_CALLBACK_LIMIT_PER_IP", 60),
   standardHeaders: "draft-7",
   legacyHeaders: false,
+  handler: tooManyRequests,
+});
+
+// Per payment number: however many addresses it comes from, one payment is never
+// checked with the bank more than a few times a minute. Callbacks without a
+// number share the IP's count.
+export const paymentCallbackTxLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  limit: intFromEnv("PAYMENT_CALLBACK_LIMIT_PER_PAYMENT", 6),
+  standardHeaders: "draft-7",
+  legacyHeaders: false,
+  keyGenerator: (req: Request) => {
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const txid = body.tran_id ?? body._transactionid;
+    return typeof txid === "string" && txid
+      ? `tx:${txid.slice(0, 64)}`
+      : ipKeyGenerator(req.ip ?? "");
+  },
   handler: tooManyRequests,
 });
 

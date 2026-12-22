@@ -14,6 +14,7 @@ import {
   authAccountLimiter,
   applicantLoginLimiter,
   paymentCallbackLimiter,
+  paymentCallbackTxLimiter,
 } from "./middleware/security";
 
 const app = express();
@@ -57,7 +58,9 @@ app.use(
   ["/v1/auth/admin-login", "/v1/auth/verify-otp", "/v1/auth/resend-otp", "/v1/forgot-password"],
   authAccountLimiter,
 );
-app.use(["/v1/payments/acleda/callback", "/v1/payments/aba/callback"], paymentCallbackLimiter);
+const callbackPaths = ["/v1/payments/acleda/callback", "/v1/payments/aba/callback"];
+app.use(callbackPaths, paymentCallbackLimiter);
+app.use(callbackPaths, paymentCallbackTxLimiter);
 
 applyRoutes("/v1", v1Routes, app);
 

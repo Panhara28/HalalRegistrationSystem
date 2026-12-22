@@ -1,8 +1,7 @@
 # Bank payments: ACLEDA KHQR and ABA PayWay
 
 Applicants pay Halal fees by choosing a bank and scanning its KHQR. Both banks run
-through the same code; Wing's integration is still in the code but isn't offered
-while a bank is set up.
+through the same code.
 
 ## Flow
 

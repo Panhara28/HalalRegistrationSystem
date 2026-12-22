@@ -75,7 +75,6 @@ import ProductChangesEditor, {
 } from "@/components/application/halal-cert/ProductChangesEditor";
 import AgreementDialog from "@/components/application/halal-cert/AgreementDialog";
 import { ReferenceSections } from "@/components/application/OldDataDialog";
-import { startWingPayment } from "@/components/application/WingPayment";
 import BankPayment, {
   fetchPaymentConfig,
   type BankOption,
@@ -1288,7 +1287,6 @@ export default function HalalCertForm({
             setPayDialogOpen(true);
             return;
           }
-          if (needsPayment && (await startWingPayment(requestId, locale))) return;
         } catch {
           // The request is saved: its page has the Pay button to retry.
         }

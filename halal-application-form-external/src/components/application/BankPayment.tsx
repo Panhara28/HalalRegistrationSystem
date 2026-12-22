@@ -10,7 +10,7 @@ import { apiFetch } from "@/lib/api";
 
 export type BankCode = "ACLEDA" | "ABA";
 export type BankOption = { code: BankCode; ready: boolean };
-export type PaymentConfig = { gateway: "BANK" | "WING"; banks: BankOption[] };
+export type PaymentConfig = { gateway: "BANK"; banks: BankOption[] };
 export type PaymentStatus = {
   _id: string;
   request: string;
