@@ -1,4 +1,5 @@
 import { HalalCertificate } from "./halal-certificate.document";
+import { CERT_APPROVAL_STATUS } from "../utils/constants";
 import { certificateQrUrl } from "../utils/certificate-qr";
 import {
   HALAL_REQUEST_TYPES,
@@ -112,8 +113,10 @@ export function certificateFromRequest(
     product_register_nos?: { category: string; name: string; register_no: string }[];
     company_register_no?: string | null;
     change_history?: { request_type?: string; outcome?: string }[];
-    // With an id the certificate gets a QR code that opens it.
+    // The certificate gets a QR code that opens it, but only once the Cabinet has
+    // approved it (its status is APPROVED); before that it prints without one.
     _id?: unknown;
+    certificate_approval?: { status?: string } | null;
     certificate_number?: { khmer: string; en: string } | null;
   },
   issuedAt?: Date | null,
@@ -137,7 +140,10 @@ export function certificateFromRequest(
 
   const registerNo = companyRegisterNo(request.company_register_no, request.change_history);
   return {
-    qrUrl: request._id ? certificateQrUrl(request._id) : undefined,
+    qrUrl:
+      request._id && request.certificate_approval?.status === CERT_APPROVAL_STATUS.APPROVED
+        ? certificateQrUrl(request._id)
+        : undefined,
     // The certificate page's Register No.: the company's, as on the annex.
     registerNo,
     certNumberKhmer: request.certificate_number?.khmer,
