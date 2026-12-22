@@ -184,9 +184,15 @@ export type ProductEntry = {
   // required before Approve/Expert Approve, see request-tracking.controller.ts.
   food_category?: { code: string; name_en: string; name_kh?: string };
 };
-export type BusinessEntry = { type: string; products: ProductEntry[] };
+export type BusinessEntry = {
+  type: string;
+  food_category?: { code?: string };
+  products: ProductEntry[];
+};
 export type AuthorizedProduct = {
   category: string;
+  // Codex food category code of the product's group, e.g. "11.0".
+  food_code?: string;
   name: string;
   name_kh?: string;
   name_en?: string;
@@ -258,6 +264,7 @@ export function flattenBusinessData(raw: unknown): AuthorizedProduct[] {
       .filter((p) => productName(p))
       .map((p) => ({
         category: entry.type,
+        food_code: entry.food_category?.code,
         name: productName(p),
         name_kh: p.name_kh?.trim() || undefined,
         name_en: p.name_en?.trim() || undefined,
@@ -905,10 +912,7 @@ export function validateHalalSubmission(
   } else if (requestType !== HALAL_REQUEST_TYPES.RENEWAL) {
     // A renewal's documents are all optional.
     const missing = DOCUMENT_CATALOG.filter(
-      (d) =>
-        d.required &&
-        d.appliesTo.includes(requestType) &&
-        !hasDocFile(docs, d.no),
+      (d) => d.required && d.appliesTo.includes(requestType) && !hasDocFile(docs, d.no),
     );
     if (missing.length)
       return `Required documents are missing: #${missing.map((d) => d.no).join(", #")}.`;

@@ -7,6 +7,7 @@ import {
   registerNoFor,
 } from "../../documents/halal-certificate.from-request";
 import { certificateStamps } from "../../utils/certificate-stamps";
+import { withGeneratedRegisterNos } from "../../utils/product-register-no";
 import { nextCertificateNumber } from "../../utils/certificate-number";
 import {
   REF_KEYS,
@@ -186,6 +187,16 @@ export const certificateProducts = async (req: Request, res: Response) => {
     const loaded = await loadCertifiableRequest(req);
     if ("error" in loaded) return CommonUtil.fail(res, loaded.code ?? -1, loaded.error!);
     const { request } = loaded;
+    if (!request.certificate_approval) {
+      const generated = await withGeneratedRegisterNos(request);
+      if (generated.changed) {
+        await RequestModel.updateOne(
+          { _id: request._id },
+          { $set: { product_register_nos: generated.rows } },
+        );
+        request.product_register_nos = generated.rows;
+      }
+    }
     const products = flattenBusinessData(
       (request.reference as Record<string, unknown>)?.[REF_KEYS.businessData],
     ).map((p, i) => ({
@@ -330,6 +341,14 @@ export async function startCertificateApproval(requestId: mongoose.Types.ObjectI
       (request.reference as Record<string, unknown>)?.[REF_KEYS.businessData],
     );
     if (!products.length) return;
+
+    const generated = await withGeneratedRegisterNos(request);
+    if (generated.changed) {
+      await RequestModel.updateOne(
+        { _id: requestId },
+        { $set: { product_register_nos: generated.rows } },
+      );
+    }
 
     const approval = { status: CERT_APPROVAL_STATUS.PENDING_OKNHA, submitted_at: new Date() };
     await RequestModel.updateOne({ _id: requestId }, { $set: { certificate_approval: approval } });
