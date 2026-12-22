@@ -8,6 +8,7 @@ import mongoose from "mongoose";
 import app from "./app";
 import { startAutoRejectUnpaidScheduler } from "./jobs/auto-reject-unpaid";
 import { runMigrations } from "./utils/migrate";
+import { ensureNotificationTemplates } from "./utils/notify";
 import { reconcileBankPayments } from "./controllers/payments/bank-payment.controller";
 import { seedGazetteer } from "./scripts/seed-gazetteer";
 import CommuneModel from "./models/commune.model";
@@ -53,6 +54,7 @@ async function start() {
     );
   }, 60 * 1000);
   void ensureGazetteer();
+  void ensureNotificationTemplates();
 }
 
 start().catch((err) => {

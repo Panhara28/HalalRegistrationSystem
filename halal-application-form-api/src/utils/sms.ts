@@ -44,7 +44,12 @@ export async function sendSms(phone: string, text: string): Promise<void> {
   }
   // Counted before sending: a timed-out message may still arrive.
   await SmsSendModel.create({ phone });
+  await postSms(phone, text);
+}
 
+// Sends one text message. Not rate limited: for notifications to an applicant
+// about their own request (the sign-up code uses sendSms above).
+export async function postSms(phone: string, text: string): Promise<void> {
   const { url, apiKey, label } = config();
   const res = await fetch(url.endsWith("/send") ? url : `${url}/send`, {
     method: "POST",

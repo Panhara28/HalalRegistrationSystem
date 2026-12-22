@@ -17,6 +17,7 @@ import adminRequestRoute from "./admin/request.route";
 import adminDecidedRecordRoute from "./admin/decided-record.route";
 import adminActivityRoute from "./admin/activity.route";
 import adminNotificationRoute from "./admin/notification.route";
+import adminNotificationTemplateRoute from "./admin/notification-template.route";
 import adminHalalCertificateRoute from "./admin/halal-certificate.route";
 import adminApplicationTrackingRoute from "./admin/application-tracking.route";
 import adminRequestTrackingRoute from "./admin/request-tracking.route";
@@ -50,6 +51,7 @@ export default [
   ...adminDecidedRecordRoute,
   ...adminActivityRoute,
   ...adminNotificationRoute,
+  ...adminNotificationTemplateRoute,
   ...adminHalalCertificateRoute,
   ...adminApplicationTrackingRoute,
   ...adminRequestTrackingRoute,

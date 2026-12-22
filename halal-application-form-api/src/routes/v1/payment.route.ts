@@ -59,6 +59,20 @@ const routes: Route[] = [
     authorized_roles: [ROLES.ADMIN],
     handler: BankPaymentController.adminList,
   },
+  {
+    path: "/admin/payment-logs",
+    method: "get",
+    authentication: true,
+    authorized_roles: [ROLES.ADMIN],
+    handler: BankPaymentController.adminLogs,
+  },
+  {
+    path: "/admin/payments/:id",
+    method: "get",
+    authentication: true,
+    authorized_roles: [ROLES.ADMIN],
+    handler: BankPaymentController.adminGet,
+  },
 ];
 
 export default routes;

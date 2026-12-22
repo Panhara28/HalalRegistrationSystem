@@ -58,4 +58,16 @@ const schema = new Schema(
   { timestamps: true },
 );
 
+// Every logged workflow action may call for a notification the admin set up
+// (utils/notify.ts). Loaded on demand: that file reads the request model.
+schema.pre("save", function () {
+  this.$locals.wasNew = this.isNew;
+});
+schema.post("save", function (doc) {
+  if (!doc.$locals.wasNew) return;
+  void import("../utils/notify").then(({ fireTracking }) =>
+    fireTracking(doc.status, doc.ref_id, { reason: doc.description ?? "" }),
+  );
+});
+
 export default model<RequestTrackingDocument>("request-tracking", schema, "request-tracking");

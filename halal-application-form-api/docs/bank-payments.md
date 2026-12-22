@@ -73,6 +73,13 @@ payment and never changes. Payments held for review have none.
 Compare `bank_reference` with the banks' portals: it is ACLEDA's `coreRefNum` and
 ABA's `apv`.
 
+## Which banks are offered
+
+`PAYMENT_BANKS` lists the banks applicants can choose, first one on top. Default:
+`ABA` only. Set `PAYMENT_BANKS=ABA,ACLEDA` to show ACLEDA as well. A bank that is left
+out is hidden and the API refuses to start a payment with it; payments already made
+with it are still checked.
+
 ## Setup
 
 Environment variables are described in `.env.example`. Going to production changes

@@ -15,3 +15,5 @@ process.env.ACLEDA_SECRET_KEY = "";
 process.env.ABA_API_KEY = "";
 // And the SMS service: tests that register set a key and replace fetch.
 process.env.NOMSA_API_KEY = "";
+// Both banks are on in the tests (the default is ABA only).
+process.env.PAYMENT_BANKS = "ABA,ACLEDA";

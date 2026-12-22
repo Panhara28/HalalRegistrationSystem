@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import app from "../../src/app";
 import { reconcileBankPayments } from "../../src/controllers/payments/bank-payment.controller";
 import { runAutoRejectUnpaidJob } from "../../src/jobs/auto-reject-unpaid";
+import PaymentEventModel from "../../src/models/payment-event.model";
 import PaymentModel from "../../src/models/payment.model";
 import RequestModel from "../../src/models/request.model";
 import RequestTrackingModel from "../../src/models/request-tracking.model";
@@ -609,5 +610,88 @@ describe("finance's list", () => {
     expect((await list("?bank=ABA")).body.data.total).toBe(0);
     expect((await list(`?request=${record.single_id}&status=PENDING`)).body.data.total).toBe(1);
     expect((await list("", applicant.token)).status).not.toBe(200);
+  });
+
+  it("shows one payment to admins, without the bank's tokens or answers", async () => {
+    const { token } = await createUser(ROLES.ADMIN);
+    const record = await due();
+    const { body } = await start(record._id);
+    const id = body.data.payment_id;
+    const one = (as = token, target = id) =>
+      request(app).get(`/v1/admin/payments/${target}`).set(bearer(as));
+
+    const found = await one();
+    expect(found.body.data.single_id).toBe(record.single_id);
+    expect(found.body.data.attempts).toHaveLength(1);
+    expect(found.body.data.raw_callback).toBeUndefined();
+    expect(JSON.stringify(found.body)).not.toMatch(/token-1|session-1/);
+    expect((await one(token, "64b000000000000000000000")).body.status).toBe(0);
+    expect((await one(applicant.token)).status).not.toBe(200);
+  });
+});
+
+describe("payment log", () => {
+  const logOf = (token: string, query = "") =>
+    request(app).get(`/v1/admin/payment-logs${query}`).set(bearer(token));
+
+  it("records how each attempt went, for both banks, and is for admins", async () => {
+    const { token } = await createUser(ROLES.ADMIN);
+
+    // ACLEDA: started, pending, then paid and applied.
+    const acleda = await due();
+    const first = (await start(acleda._id)).body.data.payment_id;
+    await statusOf(first);
+    paid = {};
+    await letCheck();
+    await statusOf(first);
+
+    // ABA: the bank is down when starting.
+    const aba = await due();
+    down = true;
+    await start(aba._id, "ABA");
+    down = false;
+
+    const types = async (id: unknown) =>
+      (await PaymentEventModel.find({ payment: id }).sort({ createdAt: 1, _id: 1 }).lean()).map(
+        (event) => `${event.type}:${event.outcome}`,
+      );
+    expect(await types(first)).toEqual([
+      "CREATED:INFO",
+      "SESSION_OPENED:SUCCESS",
+      "CHECK:PENDING",
+      "CHECK:SUCCESS",
+      "PAID:SUCCESS",
+      "APPLIED:SUCCESS",
+    ]);
+
+    const all = await logOf(token);
+    expect(all.body.data.total).toBeGreaterThanOrEqual(7);
+    expect(JSON.stringify(all.body)).not.toMatch(/token-1|session-1/);
+    const failed = await logOf(token, "?bank=ACLEDA&outcome=FAILED");
+    expect(failed.body.data.total).toBe(0);
+    const abaLog = await logOf(token, `?request=${aba.single_id}`);
+    const events = abaLog.body.data.events.map((e: { type: string }) => e.type);
+    expect(events).toContain("CREATED");
+    expect((await logOf(applicant.token)).status).not.toBe(200);
+
+    // The same attempt on its detail page, oldest first.
+    const detail = await request(app).get(`/v1/admin/payments/${first}`).set(bearer(token));
+    expect(detail.body.data.events.map((e: { type: string }) => e.type)[0]).toBe("CREATED");
+  });
+});
+
+describe("which banks are offered", () => {
+  it("lists them in PAYMENT_BANKS order, and refuses one that is left out", async () => {
+    vi.stubEnv("PAYMENT_BANKS", "ABA");
+    const config = await request(app).get("/v1/payments/config").set(bearer(applicant.token));
+    expect(config.body.data.banks.map((b: { code: string }) => b.code)).toEqual(["ABA"]);
+    const record = await due();
+    expect((await start(record._id, "ACLEDA")).body.status).toBe(-1);
+    expect(await PaymentModel.countDocuments()).toBe(0);
+    expect((await start(record._id, "ABA")).body.status).toBe(1);
+
+    vi.stubEnv("PAYMENT_BANKS", "ABA,ACLEDA");
+    const both = await request(app).get("/v1/payments/config").set(bearer(applicant.token));
+    expect(both.body.data.banks.map((b: { code: string }) => b.code)).toEqual(["ABA", "ACLEDA"]);
   });
 });

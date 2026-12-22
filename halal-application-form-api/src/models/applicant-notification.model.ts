@@ -34,6 +34,9 @@ export const APPLICANT_NOTIFICATION_TYPES = [
   "NC_APPROVED",
   // An officer reviewed the application and sent it back to the applicant.
   "REQUEST_RETURNED",
+  // Sent by a template the admin manages (notification-template.model.ts): the
+  // text is in the notification itself.
+  "CUSTOM",
 ] as const;
 export type ApplicantNotificationType = (typeof APPLICANT_NOTIFICATION_TYPES)[number];
 
@@ -43,6 +46,12 @@ export interface IApplicantNotification {
   request: Types.ObjectId;
   // e.g. { single_id, date, location } — whatever the type's text needs.
   data: Record<string, unknown>;
+  // CUSTOM only: the template and the text as it was sent.
+  template?: string | null;
+  title_en?: string;
+  title_km?: string;
+  message_en?: string;
+  message_km?: string;
   read_at?: Date | null;
 }
 
@@ -54,6 +63,11 @@ const schema = new Schema(
     type: { type: String, enum: APPLICANT_NOTIFICATION_TYPES, required: true },
     request: { type: Types.ObjectId, ref: "requests", required: true },
     data: { type: Schema.Types.Mixed, default: {} },
+    template: { type: String, default: null },
+    title_en: { type: String, default: "" },
+    title_km: { type: String, default: "" },
+    message_en: { type: String, default: "" },
+    message_km: { type: String, default: "" },
     read_at: { type: Date, default: null },
   },
   { timestamps: true },

@@ -10,6 +10,13 @@ const routes: Route[] = [
     authorized_roles: [ROLES.ADMIN, ROLES.REVIEWER, ROLES.HALAL_EXPERT],
     handler: ActivityController.list,
   },
+  {
+    path: "/admin/activities/:kind/:id",
+    method: "get",
+    authentication: true,
+    authorized_roles: [ROLES.ADMIN, ROLES.REVIEWER, ROLES.HALAL_EXPERT],
+    handler: ActivityController.get,
+  },
 ];
 
 export default routes;

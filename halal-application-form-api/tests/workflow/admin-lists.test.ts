@@ -102,6 +102,23 @@ describe("admin activities list", () => {
     expect(item.from_user.password).toBeUndefined();
   });
 
+  it("opens one action with its record, actor and the record's other actions", async () => {
+    const [item] = (await get("activities", { search: "third" })).body.data.activities;
+    const res = await get(`activities/requests/${item._id}`);
+    expect(res.body.status).toBe(1);
+    expect(res.body.data.kind).toBe("requests");
+    expect(res.body.data.description).toBe("third (done)");
+    expect(res.body.data.ref_id.single_id).toBe("REQ-RICE");
+    expect(res.body.data.from_user.first_name_en).toBe("Root");
+    expect(res.body.data.from_user.password).toBeUndefined();
+    expect(res.body.data.timeline.map((t: { description: string }) => t.description)).toEqual([
+      "third (done)",
+      "first",
+    ]);
+    expect((await get(`activities/other/${item._id}`)).body.status).toBe(-1);
+    expect((await get("activities/requests/64b000000000000000000000")).body.status).toBe(0);
+  });
+
   it("pages the merged list", async () => {
     expect(await notes({ limit: "2", page: "1" })).toEqual(["third (done)", "second"]);
     expect(await notes({ limit: "2", page: "2" })).toEqual(["first"]);

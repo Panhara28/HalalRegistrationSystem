@@ -1,5 +1,5 @@
 import { Request, Response } from "express";
-import { PipelineStage, Types } from "mongoose";
+import mongoose, { PipelineStage, Types } from "mongoose";
 import ApplicationModel from "../../models/application.model";
 import ApplicationTrackingModel from "../../models/application-tracking.model";
 import RequestModel from "../../models/request.model";
@@ -122,6 +122,48 @@ export const list = async (req: Request, res: Response) => {
     });
 
     return CommonUtil.success(res, "Success", { activities, total });
+  } catch (error) {
+    return CommonUtil.serverError(res, error);
+  }
+};
+
+const PERSON = "first_name_en last_name_en first_name_kh last_name_kh email role";
+const DEPARTMENT = "name_en name_kh";
+
+// One logged action in full, with the other actions on the same record.
+//   GET /admin/activities/:kind/:id    kind: requests | applications
+export const get = async (req: Request, res: Response) => {
+  try {
+    const { kind, id } = req.params;
+    if (kind !== "requests" && kind !== "applications") {
+      return CommonUtil.fail(res, -1, "Invalid activity kind");
+    }
+    if (!mongoose.isValidObjectId(id)) return CommonUtil.fail(res, -1, "Invalid activity id");
+    // The two models have the same shape.
+    const Tracking = (
+      kind === "requests" ? RequestTrackingModel : ApplicationTrackingModel
+    ) as typeof RequestTrackingModel;
+
+    const activity = await Tracking.findById(id)
+      .populate("ref_id", "single_id name_en name_kh status request_type")
+      .populate("from_user", PERSON)
+      .populate("to_user", PERSON)
+      .populate("from_department", DEPARTMENT)
+      .populate("to_department", DEPARTMENT)
+      .lean();
+    if (!activity) return CommonUtil.fail(res, 0, "Activity not found");
+
+    const record = activity.ref_id as unknown as { _id?: Types.ObjectId } | null;
+    const timeline = record?._id
+      ? await Tracking.find({ ref_id: record._id })
+          .select("status description createdAt from_user")
+          .populate("from_user", PERSON)
+          .sort({ createdAt: -1, _id: -1 })
+          .limit(50)
+          .lean()
+      : [];
+
+    return CommonUtil.success(res, "Success", { ...activity, kind, timeline });
   } catch (error) {
     return CommonUtil.serverError(res, error);
   }
