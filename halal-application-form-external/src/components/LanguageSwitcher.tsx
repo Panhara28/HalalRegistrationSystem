@@ -6,7 +6,11 @@ import { useRouter, usePathname } from "next/navigation";
 import { type Locale } from "../../i18n.config";
 import { useSwitchLocale } from "@/components/LocaleShell";
 
-export default function LanguageSwitcher() {
+export default function LanguageSwitcher({
+  variant = "dropdown",
+}: {
+  variant?: "dropdown" | "inline";
+}) {
   const locale = useLocale();
   const router = useRouter();
   const pathname = usePathname();
@@ -27,6 +31,29 @@ export default function LanguageSwitcher() {
 
     router.push(newPath);
   };
+
+  if (variant === "inline") {
+    return (
+      <div className="flex items-center gap-2 text-sm">
+        <Globe className="h-4 w-4 text-slate-500" aria-hidden />
+        {locales.map((lang, i) => (
+          <span key={lang} className="flex items-center gap-2">
+            {i > 0 && <span className="text-slate-400">/</span>}
+            <button
+              type="button"
+              onClick={() => handleLanguageChange(lang)}
+              aria-current={locale === lang ? "true" : undefined}
+              className={
+                locale === lang ? "font-bold text-slate-900" : "text-slate-500 hover:text-slate-900"
+              }
+            >
+              {lang === "en" ? "EN" : languageNames[lang]}
+            </button>
+          </span>
+        ))}
+      </div>
+    );
+  }
 
   return (
     <button

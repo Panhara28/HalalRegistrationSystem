@@ -50,7 +50,7 @@
       "submitting": "Signing in...",
       "noAccount": "Don't have an account?",
       "registerLink": "Register here",
-      "error": "Invalid username or password.",
+      "error": "Invalid email or password.",
       "successToast": "Signed in successfully."
     },
     "register": {
