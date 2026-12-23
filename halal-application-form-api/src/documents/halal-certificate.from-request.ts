@@ -88,7 +88,7 @@ function dateParts(date: Date | null | undefined) {
   return { day, month, year };
 }
 
-// The company's Register No.: {company no.}{registration count}{renewal count}CHSC.
+// The certificate page's Register No.: {company no.}{registration count}{renewal count}CHSC.
 // Registration count 1 = the first registration, +1 for every approved
 // renewal. Renewal count is that minus 1, but never below 1 (the policy skips
 // 0): 19911CHSC, then 19921CHSC, 19932CHSC ... 199109CHSC, 1991110CHSC.
@@ -97,12 +97,13 @@ export function companyRegisterNo(
   history?: { request_type?: string; outcome?: string }[],
 ): string | undefined {
   if (!companyNo) return undefined;
+  const number = companyNo.split("/")[0]; // "001/2026" -> "001"
   const registrations =
     1 +
     (history ?? []).filter(
       (h) => h.outcome === "APPROVED" && h.request_type === HALAL_REQUEST_TYPES.RENEWAL,
     ).length;
-  return `${companyNo}${registrations}${Math.max(1, registrations - 1)}CHSC`;
+  return `${number}${registrations}${Math.max(1, registrations - 1)}CHSC`;
 }
 
 export function certificateFromRequest(
@@ -144,7 +145,6 @@ export function certificateFromRequest(
       request._id && request.certificate_approval?.status === CERT_APPROVAL_STATUS.APPROVED
         ? certificateQrUrl(request._id)
         : undefined,
-    // The certificate page's Register No.: the company's, as on the annex.
     registerNo,
     certNumberKhmer: request.certificate_number?.khmer,
     certNumberEn: request.certificate_number?.en,
@@ -164,7 +164,8 @@ export function certificateFromRequest(
       factoryTelNo: str("proInfo_phone"),
       email: str("ci_email"),
       contactNo: str("ad_phone_number"),
-      registerNo,
+      // The annex's Company's Register No. (001/2026).
+      registerNo: request.company_register_no || undefined,
     },
     issuingDate: dateParts(issuedAt),
     expiringDate: dateParts(expiringAt),
