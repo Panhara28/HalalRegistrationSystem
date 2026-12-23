@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import { setRequestLocale, getTranslations } from "next-intl/server";
-import { AuthBrandSection } from "@/components/auth/auth-brand-section";
+import { AuthCard } from "@/components/auth/auth-card";
 import ForgotPasswordForm from "@/components/auth/forgot-password-form";
-import LanguageSwitcher from "@/components/LanguageSwitcher";
 
 type Props = { params: Promise<{ locale: string }> };
 
@@ -20,14 +19,8 @@ export default async function ForgotPasswordPage({ params }: Props) {
   setRequestLocale(locale);
 
   return (
-    <div className="min-h-screen flex">
-      <AuthBrandSection />
-      <div className="relative flex flex-1 items-center justify-center p-8 bg-white">
-        <div className="absolute top-4 right-4">
-          <LanguageSwitcher />
-        </div>
-        <ForgotPasswordForm />
-      </div>
-    </div>
+    <AuthCard>
+      <ForgotPasswordForm />
+    </AuthCard>
   );
 }

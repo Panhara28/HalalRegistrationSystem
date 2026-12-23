@@ -112,7 +112,7 @@ export default function ForgotPasswordForm() {
   };
 
   return (
-    <div className="w-full max-w-md">
+    <div className="w-full">
       <div className="text-center mb-8">
         <h2 className="text-3xl font-bold text-slate-900 mb-2">{t("title")}</h2>
         <p className="text-slate-600">
@@ -160,7 +160,7 @@ export default function ForgotPasswordForm() {
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder={t("phonePlaceholder")}
-                    className="w-full rounded-lg border border-slate-300 pl-10 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="h-11 w-full rounded-md border border-slate-200 bg-slate-50 pl-10 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
                   />
                 </div>
               </div>
@@ -168,14 +168,14 @@ export default function ForgotPasswordForm() {
               <div className="flex gap-3 pt-2">
                 <Link
                   href={`/${locale}/auth/login`}
-                  className="flex-1 rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 text-center transition-colors"
+                  className="flex h-11 flex-1 items-center justify-center rounded-md border border-slate-300 px-4 text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors"
                 >
                   {t("cancel")}
                 </Link>
                 <button
                   type="submit"
                   disabled={isLoading}
-                  className="flex-1 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60 transition-colors"
+                  className="h-11 flex-1 rounded-md bg-gradient-to-r from-[#3b4fa0] to-[#4a63b5] px-4 text-sm font-medium text-white hover:from-[#2f4189] hover:to-[#3d539f] disabled:opacity-60 transition-colors"
                 >
                   {isLoading ? t("submitting") : t("submit")}
                 </button>
@@ -230,7 +230,7 @@ export default function ForgotPasswordForm() {
               <button
                 type="submit"
                 disabled={isLoading}
-                className="w-full rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-60 transition-colors"
+                className="h-11 w-full rounded-md bg-gradient-to-r from-[#3b4fa0] to-[#4a63b5] px-4 text-sm font-medium text-white hover:from-[#2f4189] hover:to-[#3d539f] disabled:opacity-60 transition-colors"
               >
                 {isLoading ? t("resetting") : t("reset")}
               </button>

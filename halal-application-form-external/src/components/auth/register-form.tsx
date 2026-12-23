@@ -261,7 +261,7 @@ export function RegisterForm() {
     hasErr(key) ? "border-red-400 focus-visible:border-red-400 focus-visible:ring-red-200" : "";
 
   return (
-    <div className="relative w-full max-w-2xl">
+    <div className="relative w-full">
       <button
         type="button"
         onClick={handleAutoFill}
@@ -289,7 +289,7 @@ export function RegisterForm() {
             <Input
               id="last_name_kh"
               type="text"
-              className="mt-1"
+              className="mt-1 h-11 bg-slate-50"
               value={form.last_name_kh}
               onKeyPress={filterKhmerKey}
               onChange={(e) => setField("last_name_kh", formatKhmerName(e.target.value))}
@@ -302,7 +302,7 @@ export function RegisterForm() {
             <Input
               id="first_name_kh"
               type="text"
-              className="mt-1"
+              className="mt-1 h-11 bg-slate-50"
               value={form.first_name_kh}
               onKeyPress={filterKhmerKey}
               onChange={(e) => setField("first_name_kh", formatKhmerName(e.target.value))}
@@ -319,7 +319,7 @@ export function RegisterForm() {
             <Input
               id="last_name_en"
               type="text"
-              className={`mt-1 ${inputCls("last_name_en")}`}
+              className={`mt-1 h-11 bg-slate-50 ${inputCls("last_name_en")}`}
               value={form.last_name_en}
               onKeyPress={filterEnglishKey}
               onChange={(e) => setField("last_name_en", formatEnglishName(e.target.value, true))}
@@ -334,7 +334,7 @@ export function RegisterForm() {
             <Input
               id="first_name_en"
               type="text"
-              className={`mt-1 ${inputCls("first_name_en")}`}
+              className={`mt-1 h-11 bg-slate-50 ${inputCls("first_name_en")}`}
               value={form.first_name_en}
               onKeyPress={filterEnglishKey}
               onChange={(e) => setField("first_name_en", formatEnglishName(e.target.value))}
@@ -352,7 +352,7 @@ export function RegisterForm() {
           <Input
             id="phone_number"
             type="tel"
-            className={`mt-1 ${inputCls("phone_number")}`}
+            className={`mt-1 h-11 bg-slate-50 ${inputCls("phone_number")}`}
             autoComplete="tel"
             placeholder="012 345 678"
             value={form.phone_number}
@@ -395,7 +395,7 @@ export function RegisterForm() {
             <Input
               id="username"
               type="text"
-              className={`mt-1 ${inputCls("username")}`}
+              className={`mt-1 h-11 bg-slate-50 ${inputCls("username")}`}
               value={form.username}
               onChange={(e) => setField("username", e.target.value)}
               onBlur={() => touchField("username")}
@@ -409,7 +409,7 @@ export function RegisterForm() {
             <Input
               id="email"
               type="email"
-              className={`mt-1 ${inputCls("email")}`}
+              className={`mt-1 h-11 bg-slate-50 ${inputCls("email")}`}
               value={form.email}
               onChange={(e) => setField("email", e.target.value)}
               onBlur={() => touchField("email")}
@@ -428,7 +428,7 @@ export function RegisterForm() {
               <Input
                 id="password"
                 type={showPassword ? "text" : "password"}
-                className={`pr-10 ${inputCls("password")}`}
+                className={`h-11 bg-slate-50 pr-10 ${inputCls("password")}`}
                 autoComplete="new-password"
                 value={form.password}
                 onChange={(e) => setField("password", e.target.value)}
@@ -453,7 +453,7 @@ export function RegisterForm() {
               <Input
                 id="c_password"
                 type={showConfirm ? "text" : "password"}
-                className={`pr-10 ${inputCls("c_password")}`}
+                className={`h-11 bg-slate-50 pr-10 ${inputCls("c_password")}`}
                 autoComplete="new-password"
                 value={form.c_password}
                 onChange={(e) => setField("c_password", e.target.value)}
@@ -480,7 +480,11 @@ export function RegisterForm() {
           >
             {t("cancel")}
           </Link>
-          <Button type="submit" disabled={isLoading}>
+          <Button
+            type="submit"
+            disabled={isLoading}
+            className="h-11 bg-gradient-to-r from-[#3b4fa0] to-[#4a63b5] text-white hover:from-[#2f4189] hover:to-[#3d539f]"
+          >
             {isLoading ? t("submitting") : t("submit")}
           </Button>
         </div>
