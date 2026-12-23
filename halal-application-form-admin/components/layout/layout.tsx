@@ -8,6 +8,7 @@ import { Suspense, useEffect, useState } from "react";
 import Sidebar from "./sidebar";
 import TopNav from "./top-nav";
 import NewRequestAlert from "./new-request-alert";
+import QuickTour from "./quick-tour";
 
 export default function Layout({ children }: { children: ReactNode }) {
   const [mounted, setMounted] = useState(false);
@@ -44,6 +45,7 @@ export default function Layout({ children }: { children: ReactNode }) {
     // print: variants — only the page content is printed, full length (not
     // just the visible part of the scrolling <main>).
     <div className="flex h-screen print:block print:h-auto">
+      <QuickTour />
       <div className="print:hidden">
         <NewRequestAlert />
         <Suspense fallback={null}>

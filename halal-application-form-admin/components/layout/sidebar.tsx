@@ -38,6 +38,7 @@ import {
   PenLine,
   Wallet,
   BellRing,
+  BookOpen,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -87,6 +88,7 @@ function buildMenuData(locale: "en" | "km"): MenuSection[] {
           icon: LayoutDashboard,
           roles: ["admin", "reviewer", "halal_expert"],
         },
+        { id: "user-guide", label: n("userGuide"), href: "/guide", icon: BookOpen },
       ],
     },
     {
@@ -420,6 +422,7 @@ export default function Sidebar() {
         <div>
           <button
             type="button"
+            data-tour={item.id}
             onClick={() => setOpenSections((prev) => ({ ...prev, [item.id]: !isOpen }))}
             className={cn(rowClasses, hasActiveChild && "font-semibold bg-white/10")}
             title={menuState === "collapsed" && !isHovered && !isMobile ? item.label : undefined}
@@ -480,6 +483,7 @@ export default function Sidebar() {
     return (
       <Link
         href={item.href!}
+        data-tour={item.id}
         className={rowClasses}
         onClick={() => handleNavigation()}
         title={menuState === "collapsed" && !isHovered && !isMobile ? item.label : undefined}

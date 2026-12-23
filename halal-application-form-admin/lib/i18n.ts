@@ -23,6 +23,8 @@ const messages = {
       rolePermission: "Role & Permission",
       logout: "Logout",
       home: "Home",
+      userGuide: "User Guide",
+      quickTour: "Quick Tour",
     },
     common: {
       search: "Search",
@@ -269,6 +271,8 @@ const messages = {
       rolePermission: "តួនាទី និងការអនុញ្ញាត",
       logout: "ចាកចេញ",
       home: "ទំព័រដើម",
+      userGuide: "ការណែនាំប្រើប្រាស់",
+      quickTour: "ការណែនាំរហ័ស",
     },
     common: {
       search: "ស្វែងរក",

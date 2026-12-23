@@ -17,6 +17,7 @@ import {
   ShieldCheck,
   UserRound,
   FileCheck2,
+  CircleHelp,
 } from "lucide-react";
 import LanguageSwitcher from "@/components/layout/language-switcher";
 import { useLocale } from "@/components/locale-provider";
@@ -36,6 +37,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { getStoredUser, clearAuthSession, apiFetch } from "@/lib/api";
 import { isCertificateOnly } from "@/lib/roles";
+import { startQuickTour } from "@/components/layout/quick-tour";
 
 export default function TopNav() {
   const router = useRouter();
@@ -214,7 +216,9 @@ export default function TopNav() {
     }
     if (n.type === "REQUEST_SUBMITTED") {
       return {
-        title: n.data.resubmitted ? "Application resubmitted after correction" : "New application submitted",
+        title: n.data.resubmitted
+          ? "Application resubmitted after correction"
+          : "New application submitted",
         body: `${n.data.single_id ?? "A new application"} ${n.data.name_en ?? n.data.name_kh ?? ""} was just ${n.data.resubmitted ? "resubmitted" : "submitted"}.`,
       };
     }
@@ -300,6 +304,7 @@ export default function TopNav() {
     ["/administrators/create", tr("nav.createUser")],
     ["/administrators", tr("nav.allAdministrators")],
     ["/role-permission", tr("nav.rolePermission")],
+    ["/guide", tr("nav.userGuide")],
     ["/profile", "My Profile"],
   ];
   const pageLabel =
@@ -342,12 +347,25 @@ export default function TopNav() {
       </div>
 
       <div className="flex items-center space-x-2">
-        <LanguageSwitcher />
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => startQuickTour()}
+          className="hidden h-9 gap-1.5 px-2 text-gray-600 sm:flex"
+          title={tr("nav.quickTour")}
+        >
+          <CircleHelp className="h-4 w-4" />
+          <span className="text-sm">{tr("nav.quickTour")}</span>
+        </Button>
+        <div data-tour="topbar-language">
+          <LanguageSwitcher />
+        </div>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button
               variant="ghost"
               size="sm"
+              data-tour="topbar-notifications"
               className="relative h-9 w-9 rounded-full p-0 text-slate-500 hover:bg-slate-100 hover:text-slate-500"
               title={`${badgeCount} notification${badgeCount === 1 ? "" : "s"}`}
             >
@@ -465,7 +483,11 @@ export default function TopNav() {
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" className="flex items-center space-x-2 p-2">
+            <Button
+              variant="ghost"
+              data-tour="topbar-profile"
+              className="flex items-center space-x-2 p-2"
+            >
               <Avatar className="h-8 w-8">
                 <AvatarFallback>{initials}</AvatarFallback>
               </Avatar>
