@@ -16,6 +16,10 @@ export interface IUser {
   department: Types.ObjectId | null;
   role: "reviewer" | "admin" | "halal_expert" | "oknha_expert" | "cabinet";
   is_active?: boolean;
+  // A pending sign-in code (admin-session.controller.ts).
+  otp_code?: string | null;
+  otp_expires_at?: Date | null;
+  otp_attempts?: number;
   id: number;
 }
 
@@ -40,6 +44,9 @@ const schema = new Schema(
       default: "reviewer",
     },
     is_active: { type: Boolean, default: true },
+    otp_code: { type: String, default: null, select: false },
+    otp_expires_at: { type: Date, default: null, select: false },
+    otp_attempts: { type: Number, default: 0, select: false },
     id: Number,
   },
   { timestamps: true },

@@ -47,6 +47,14 @@ export async function sendSms(phone: string, text: string): Promise<void> {
   await postSms(phone, text);
 }
 
+// A code that was just used needs no wait before the next: drops the newest
+// send record, so the applicant isn't told to wait a minute right after
+// resetting a password and logging in. The daily limit still counts the rest.
+export async function releaseCooldown(phone: string): Promise<void> {
+  const latest = await SmsSendModel.findOne({ phone }).sort({ createdAt: -1 }).select("_id");
+  if (latest) await SmsSendModel.deleteOne({ _id: latest._id });
+}
+
 // Sends one text message. Not rate limited: for notifications to an applicant
 // about their own request (the sign-up code uses sendSms above).
 export async function postSms(phone: string, text: string): Promise<void> {

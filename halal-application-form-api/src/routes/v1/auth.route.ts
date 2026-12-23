@@ -28,6 +28,17 @@ const routes: Route[] = [
     method: "post",
     handler: RegisterController.resendOtp,
   },
+  // Applicant sign-in by phone: text a code, then exchange it for a session.
+  {
+    path: "/auth/login/request-otp",
+    method: "post",
+    handler: RegisterController.requestLoginOtp,
+  },
+  {
+    path: "/auth/login/verify-otp",
+    method: "post",
+    handler: RegisterController.verifyLoginOtp,
+  },
   {
     path: "/auth/login",
     method: "post",
@@ -41,6 +52,11 @@ const routes: Route[] = [
     method: "post",
     validators: loginValidateRules,
     handler: AdminSessionController.login,
+  },
+  {
+    path: "/auth/admin-login/verify-otp",
+    method: "post",
+    handler: AdminSessionController.verifyLoginOtp,
   },
   // AAS/MOC OAuth login for internal officers — resolves to the same
   // user.model.ts collection as /auth/admin-login, matched by email.

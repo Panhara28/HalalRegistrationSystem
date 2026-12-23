@@ -21,6 +21,7 @@ export interface IApplicant {
   // for 10 minutes.
   otp_code: string | null;
   otp_expires_at: Date | null;
+  otp_attempts?: number;
   // No mailer yet — see
   // forgot-password.controller.ts.
   reset_password_token: string | null;
@@ -44,6 +45,7 @@ const schema = new Schema(
     is_verified: { type: Boolean, default: false },
     otp_code: { type: String, default: null, select: false },
     otp_expires_at: { type: Date, default: null, select: false },
+    otp_attempts: { type: Number, default: 0, select: false },
     reset_password_token: { type: String, default: null, select: false },
     reset_password_expires_at: { type: Date, default: null, select: false },
   },

@@ -5,7 +5,7 @@ import ApplicantModel from "../../models/applicant.model";
 import CommonUtil from "../../utils/common";
 import { signAccessToken, signRefreshToken } from "./token.util";
 import { authDebugCodesEnabled } from "../../utils/config";
-import { normalizePhone, sendSms, SmsRefused, smsReady } from "../../utils/sms";
+import { normalizePhone, releaseCooldown, sendSms, SmsRefused, smsReady } from "../../utils/sms";
 
 // Applicant register — writes to applicant.model.ts. The account stays
 // unverified, and can't sign in, until the 6-digit code texted to its phone is
@@ -21,7 +21,7 @@ const OTP_TTL_MS = 10 * 60 * 1000;
 
 // Texts a new code. Returns what to store and what to tell the applicant, or why
 // it couldn't be sent.
-async function issueOtp(phone: string) {
+export async function issueOtp(phone: string) {
   const otp_code = generateOtp();
   if (smsReady()) {
     try {
@@ -178,6 +178,120 @@ export const verifyOtp = async (req: Request, res: Response) => {
     return res.json({
       status: 1,
       message: "Account verified.",
+      token,
+      refresh_token,
+      user: userJson,
+    });
+  } catch (error) {
+    return CommonUtil.serverError(res, error);
+  }
+};
+
+// Sign in with phone number + password, then a code texted to that phone. The
+// code is only sent once the password is right.
+const MAX_LOGIN_OTP_ATTEMPTS = 5;
+
+// What an account holds while a code is pending (applicants and staff alike).
+export type OtpHolder = {
+  otp_code?: string | null;
+  otp_expires_at?: Date | null;
+  otp_attempts?: number;
+};
+
+// Why a texted code can't be accepted, or null when it matches. A wrong guess is
+// counted; after five the code is dead.
+export async function otpProblem(
+  applicant: OtpHolder,
+  otp: unknown,
+  countWrongGuess: () => PromiseLike<unknown>,
+) {
+  if (
+    !applicant.otp_code ||
+    !applicant.otp_expires_at ||
+    applicant.otp_expires_at.getTime() < Date.now() ||
+    (applicant.otp_attempts ?? 0) >= MAX_LOGIN_OTP_ATTEMPTS
+  ) {
+    return "This code has expired. Please ask for a new one.";
+  }
+  if (String(otp).trim() !== applicant.otp_code) {
+    await countWrongGuess();
+    return "Incorrect verification code.";
+  }
+  return null;
+}
+
+export async function findVerifiedByPhone(raw: unknown) {
+  const phone = normalizePhone(raw);
+  if (!phone) return { ok: false as const, problem: "Enter a valid phone number." };
+  // Accounts register with the +855 form; match the digits as typed too, for any
+  // older one saved differently (012345678, 85512345678).
+  const typed = typeof raw === "string" ? raw.trim() : "";
+  const applicant = await ApplicantModel.findOne({
+    mobile_phone: { $in: [phone, typed, `0${phone.slice(4)}`, phone.slice(1)] },
+  }).select("+password +otp_code +otp_expires_at +otp_attempts");
+  if (!applicant) {
+    return {
+      ok: false as const,
+      problem: "No account uses this phone number. Please register first.",
+    };
+  }
+  if (applicant.is_verified === false) {
+    return {
+      ok: false as const,
+      problem: "This account is not verified yet. Please register again to get a new code.",
+    };
+  }
+  return { ok: true as const, phone, applicant };
+}
+
+export const requestLoginOtp = async (req: Request, res: Response) => {
+  try {
+    const found = await findVerifiedByPhone(req.body.phone);
+    // Same answer for an unknown phone and a wrong password.
+    const wrong = () => CommonUtil.fail(res, 0, "Invalid phone number or password", null, 401);
+    if (!found.ok) return wrong();
+    const { password } = req.body;
+    if (typeof password !== "string" || !found.applicant.password) return wrong();
+    if (!(await bcrypt.compare(password, found.applicant.password))) return wrong();
+    const otp = await issueOtp(found.phone);
+    if (!otp.fields) return CommonUtil.fail(res, -1, otp.problem);
+    await ApplicantModel.updateOne(
+      { _id: found.applicant._id },
+      { $set: { ...otp.fields, otp_attempts: 0 } },
+    );
+    return res.json({ status: 1, message: "A code was sent.", ...otp.reply });
+  } catch (error) {
+    return CommonUtil.serverError(res, error);
+  }
+};
+
+export const verifyLoginOtp = async (req: Request, res: Response) => {
+  try {
+    const { otp } = req.body;
+    if (typeof otp !== "string" && typeof otp !== "number") {
+      return CommonUtil.fail(res, -1, "Enter the verification code.");
+    }
+    const found = await findVerifiedByPhone(req.body.phone);
+    if (!found.ok) return CommonUtil.fail(res, -1, found.problem);
+    const { applicant } = found;
+
+    const problem = await otpProblem(applicant, otp, () =>
+      ApplicantModel.updateOne({ _id: applicant._id }, { $inc: { otp_attempts: 1 } }),
+    );
+    if (problem) return CommonUtil.fail(res, -1, problem);
+
+    applicant.otp_code = null;
+    applicant.otp_expires_at = null;
+    applicant.otp_attempts = 0;
+    await applicant.save();
+    await releaseCooldown(found.phone);
+
+    const token = signAccessToken(String(applicant._id), "applicant");
+    const refresh_token = signRefreshToken(String(applicant._id), "applicant");
+    const { password: _password, ...userJson } = applicant.toObject();
+    return res.json({
+      status: 1,
+      message: "Login successfully",
       token,
       refresh_token,
       user: userJson,
