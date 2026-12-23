@@ -20,18 +20,22 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function LoginPage({ params }: Props) {
   const { locale } = await params;
   return (
-    <div className="h-screen overflow-hidden flex">
-      <AuthBrandSection />
-      <div className="relative w-full lg:w-1/2 flex items-center justify-center p-8 bg-white">
-        <div className="absolute top-4 right-4">
-          <LanguageSwitcher variant="inline" />
+    // The sign-in card sits centred on a plain white page, blue brand panel on
+    // the left and the form on the right.
+    <div className="flex min-h-screen items-center justify-center bg-white p-4 lg:p-8">
+      <div className="flex w-full max-w-[1200px] overflow-hidden bg-white shadow-[0_2px_24px_rgba(0,0,0,0.18)] lg:aspect-[1525/1031]">
+        <AuthBrandSection />
+        <div className="relative flex w-full items-center justify-center bg-white p-8 lg:w-1/2">
+          <div className="absolute right-8 top-8 lg:right-10">
+            <LanguageSwitcher variant="inline" />
+          </div>
+          <div className="w-full max-w-[500px]">
+            <Suspense fallback={<div className="text-center">Loading...</div>}>
+              <LoginForm />
+            </Suspense>
+          </div>
+          <AuthFooter />
         </div>
-        <div className="w-full max-w-md">
-          <Suspense fallback={<div className="text-center">Loading...</div>}>
-            <LoginForm />
-          </Suspense>
-        </div>
-        <AuthFooter />
       </div>
     </div>
   );

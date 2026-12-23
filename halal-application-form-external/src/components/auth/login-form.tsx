@@ -99,9 +99,9 @@ export function LoginForm() {
   };
 
   return (
-    <div className="w-full max-w-md">
+    <div className="w-full">
       <div className="text-center mb-8">
-        <h2 className="text-3xl font-bold text-slate-900 mb-2">{t("title")}</h2>
+        <h2 className="text-4xl font-bold text-slate-900 mb-2">{t("title")}</h2>
         <p className="text-slate-600">
           {step === "phone"
             ? t("subtitle")
@@ -116,7 +116,9 @@ export function LoginForm() {
       {step === "phone" ? (
         <form onSubmit={handlePhoneSubmit} className="space-y-6">
           <div>
-            <Label htmlFor="phone">{t("phone")}</Label>
+            <Label htmlFor="phone" className="font-semibold text-slate-800">
+              {t("phone")}
+            </Label>
             <div className="relative mt-1">
               <Phone className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 h-5 w-5" />
               <Input
@@ -125,7 +127,7 @@ export function LoginForm() {
                 inputMode="tel"
                 autoComplete="tel"
                 required
-                className="pl-10"
+                className="h-11 border-slate-200 bg-slate-50 pl-10"
                 placeholder={t("phonePlaceholder")}
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
@@ -134,7 +136,9 @@ export function LoginForm() {
           </div>
 
           <div>
-            <Label htmlFor="password">{t("password")}</Label>
+            <Label htmlFor="password" className="font-semibold text-slate-800">
+              {t("password")}
+            </Label>
             <div className="relative mt-1">
               <Lock className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 h-5 w-5" />
               <Input
@@ -142,7 +146,7 @@ export function LoginForm() {
                 type={showPassword ? "text" : "password"}
                 autoComplete="current-password"
                 required
-                className="pl-10 pr-10"
+                className="h-11 border-slate-200 bg-slate-50 pl-10 pr-10"
                 placeholder={t("passwordPlaceholder")}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
@@ -157,7 +161,17 @@ export function LoginForm() {
             </div>
           </div>
 
-          <div className="text-right">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-2">
+              <Checkbox
+                id="remember"
+                checked={rememberMe}
+                onCheckedChange={(checked) => setRememberMe(checked as boolean)}
+              />
+              <Label htmlFor="remember" className="text-sm font-medium text-slate-700">
+                {t("rememberMe")}
+              </Label>
+            </div>
             <Link
               href={`/${locale}/auth/forgot-password`}
               className="text-sm text-slate-900 hover:text-slate-700 font-medium"
@@ -168,7 +182,7 @@ export function LoginForm() {
 
           <Button
             type="submit"
-            className="w-full bg-[#3b4fa0] hover:bg-[#2f4189] text-white"
+            className="h-11 w-full bg-gradient-to-r from-[#3b4fa0] to-[#4a63b5] text-white hover:from-[#2f4189] hover:to-[#3d539f]"
             disabled={isLoading}
           >
             {isLoading ? t("sending") : t("sendCode")}
@@ -201,20 +215,9 @@ export function LoginForm() {
             {codeError && <p className="mt-1 text-xs text-red-600">{codeError}</p>}
           </div>
 
-          <div className="flex items-center space-x-2">
-            <Checkbox
-              id="remember"
-              checked={rememberMe}
-              onCheckedChange={(checked) => setRememberMe(checked as boolean)}
-            />
-            <Label htmlFor="remember" className="text-sm text-slate-600">
-              {t("rememberMe")}
-            </Label>
-          </div>
-
           <Button
             type="submit"
-            className="w-full bg-[#3b4fa0] hover:bg-[#2f4189] text-white"
+            className="h-11 w-full bg-gradient-to-r from-[#3b4fa0] to-[#4a63b5] text-white hover:from-[#2f4189] hover:to-[#3d539f]"
             disabled={isLoading}
           >
             {isLoading ? t("submitting") : t("submit")}
