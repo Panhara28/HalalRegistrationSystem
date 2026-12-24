@@ -62,9 +62,9 @@ export const registrationBox = {
 };
 
 export const videos = [
-  { title: "Video on the benefits of using the Cambodia Halal logo" },
-  { title: "Video on the application procedure flow" },
   { title: "Video on the opening of the Halal affairs promotion campaign" },
+  { title: "Video on what Halal is" },
+  { title: "Video on the benefits of using the Cambodia Halal logo" },
 ];
 
 export const products = [

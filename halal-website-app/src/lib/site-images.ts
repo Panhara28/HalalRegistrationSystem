@@ -25,10 +25,10 @@ export const siteImages = {
   halalIllustration: "/images/what-is-halal.jpg" as string | null,
 
   // Video thumbnails (right column)
-  videoThumbs: ["/images/video-1-thumb.jpg", "/images/video-2-thumb.jpg", "/images/video-3-thumb.jpg"] as (string | null)[],
+  videoThumbs: ["/images/video-1-thumb-v2.jpg", "/images/video-2-thumb-v2.jpg", "/images/video-3-thumb-v2.jpg"] as (string | null)[],
 
   // Video files, same order as the thumbnails. Put files in public/videos/.
-  videoFiles: ["/videos/halal-logo-benefits.mp4", null, null] as (string | null)[],
+  videoFiles: [null, null, "/videos/halal-logo-benefits.mp4"] as (string | null)[],
 
   // Cambodian halal product categories
   // Same image on all four cards, as in the design. Replace per category later.
